@@ -1224,3 +1224,96 @@ textarea {
 .cube.can {
   pointer-events: none;
 }
+
+/* ---------- game layout: board fills the screen, chrome is slim ---------- */
+.game {
+  height: 100dvh;
+  gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);
+}
+.game button.icon {
+  width: 44px;
+  height: 44px;
+}
+.game .topbar {
+  min-height: 44px;
+  gap: 6px;
+}
+.game .player {
+  min-height: 46px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  gap: 8px;
+}
+.game .avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+.game .who .line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.game .player .status {
+  white-space: normal;
+  -webkit-line-clamp: 2;
+}
+.game .player.you {
+  height: 54px;
+}
+.game .score {
+  min-width: 30px;
+  height: 30px;
+  font-size: 16px;
+}
+.boardwrap {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.boardwrap .board {
+  width: 100%;
+  height: 100%;
+}
+.game .slot {
+  height: 62px;
+  overflow: hidden;
+}
+.game .advice {
+  font-size: 13px;
+  -webkit-line-clamp: 3;
+}
+.game .actions {
+  margin-top: 0;
+  height: 52px;
+}
+.game .actions button {
+  min-height: 44px;
+}
+.game .actions .secondary {
+  min-width: 96px;
+}
+
+/* Landscape phones: board on the left, a slim column of chrome on the right. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .game {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr minmax(200px, 270px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'board top' 'board opp' 'board slot' 'board you' 'board act';
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+  .game .topbar { grid-area: top; }
+  .game .player:not(.you) { grid-area: opp; }
+  .boardwrap { grid-area: board; }
+  .game .slot { grid-area: slot; height: auto; min-height: 0; }
+  .game .player.you { grid-area: you; }
+  .game .actions { grid-area: act; }
+}

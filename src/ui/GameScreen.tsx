@@ -537,6 +537,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         </div>
       </div>
 
+      <div class="boardwrap">
       <Board
         pos={pos}
         movable={movable}
@@ -555,6 +556,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}
         onDrop={onDrop}
       />
+      </div>
 
       <div class="slot">
         {hint && phase === 'move' && turn && (
