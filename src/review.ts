@@ -69,6 +69,26 @@ export const countTones = (entries: ReviewEntry[]) => {
   return c;
 };
 
+/** XG-style error rate: 500 × equity lost per rated decision. Forced checker plays (a single ranked alt) don't count; old saves without `alts` do. */
+const rated = (e: ReviewEntry) => e.kind === 'cube' || !e.alts || e.alts.length > 1;
+const rate = (es: ReviewEntry[]) => (es.length ? (500 * es.reduce((t, e) => t + e.loss, 0)) / es.length : null);
+
+/** Overall PR plus checker and cube error rates (null when there were no such decisions). */
+export const errorRates = (entries: ReviewEntry[]) => {
+  const r = entries.filter(rated);
+  return { pr: rate(r), checker: rate(r.filter((e) => e.kind !== 'cube')), cube: rate(r.filter((e) => e.kind === 'cube')) };
+};
+// shortcut: bot decisions aren't rated (a 2-ply search per bot turn), add them to the worker queue after the bot's turn to show bot PR.
+
+export const PR_BANDS: [number, string][] = [[4, 'World class'], [8, 'Expert'], [14, 'Intermediate'], [Infinity, 'Beginner']];
+export const prBand = (pr: number) => PR_BANDS.find(([max]) => pr < max)![1];
+const f1 = (x: number | null) => (x === null ? '–' : x.toFixed(1));
+export const prLine = (entries: ReviewEntry[]) => {
+  const { pr, checker, cube } = errorRates(entries);
+  return pr === null ? '' : `PR ${f1(pr)} (${prBand(pr)}) · Checker ${f1(checker)} · Cube ${f1(cube)}`;
+};
+export const PR_LEGEND = 'PR = 500 × equity lost per decision; lower is better. World class < 4, expert < 8, intermediate < 14, beginner above.';
+
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const NUM = ['', 'a', 'two', 'three', 'four'];
 

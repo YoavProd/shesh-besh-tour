@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
-import { accuracy, countTones, describe, notate, pointsOf, TONE_LABEL, TONES, toneOf } from '../review';
+import { accuracy, countTones, describe, notate, pointsOf, prLine, PR_LEGEND, TONE_LABEL, TONES, toneOf } from '../review';
 import { xgid } from '../engine/ids';
 import { newMatch } from '../engine/game';
 import { Board, playArrows } from './Board';
@@ -52,6 +52,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <small>score</small>
         </div>
         <div class="tone-counts">
+          <span class="pr-line">{prLine(lr.entries)}</span>
+          <small class="pr-legend">{PR_LEGEND}</small>
           {TONES.map((t) => (
             <span class={`chip ${t}`}>
               <i /> {counts[t]} {TONE_LABEL[t]}

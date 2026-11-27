@@ -1121,6 +1121,15 @@ textarea {
   gap: 4px 12px;
   font-size: 13px;
 }
+.pr-line {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.pr-legend {
+  flex-basis: 100%;
+  font-size: 10px;
+  color: var(--muted);
+}
 .chip {
   display: inline-flex;
   align-items: center;

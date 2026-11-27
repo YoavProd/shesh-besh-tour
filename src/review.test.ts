@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { initialPosition } from './engine/board';
 import type { CubeDecision } from './engine/gnubg';
 import { legalPlays } from './engine/moves';
-import { assembleAlts, cubeEntry, notate } from './review';
+import { assembleAlts, cubeEntry, errorRates, notate, prBand } from './review';
 
 const dec = (nd: number, dt: number, win = 0.7): CubeDecision => ({
   nd,
@@ -62,5 +62,18 @@ describe('assembleAlts', () => {
     expect(out.map((a) => a.plies)).toEqual([2, 2, 0, 0, 2]);
     expect(out[4].equity).toBe(-0.3);
     expect(assembleAlts(top2, top0, r(1, 0.1), 4)).toHaveLength(4);
+  });
+});
+
+describe('errorRates', () => {
+  const mv = (loss: number, n?: number) => ({ loss, alts: n ? Array(n).fill({}) : undefined }) as never;
+  const cb = (loss: number) => ({ kind: 'cube', loss }) as never;
+  it('uses 500 × mean loss, skipping forced plays', () => {
+    const r = errorRates([mv(0.02, 3), mv(0, 1), mv(0.01), cb(0.04)]);
+    expect(r.checker).toBeCloseTo(7.5);
+    expect(r.cube).toBeCloseTo(20);
+    expect(r.pr).toBeCloseTo((500 * 0.07) / 3);
+    expect(errorRates([]).pr).toBeNull();
+    expect(prBand(7.4)).toBe('Expert');
   });
 });
