@@ -213,7 +213,7 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
-    else if (rollable && !dice && x >= colX(6) && x <= colX(6) + 6 * CW && Math.abs(y - MID) < 34) onDiceTap?.();
+    else if (rollable && !dice && Math.abs(x - (colX(6) + 3 * CW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
     else onTap(pipAt(x, y));
   };
 
