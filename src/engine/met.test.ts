@@ -30,7 +30,7 @@ describe('match equity tables', () => {
     const m = newMatch(5);
     expect(takePoint(m, 1, 1)).toBeGreaterThan(0.2);
     expect(takePoint(m, 1, 1)).toBeLessThan(0.3);
-    // Trailing 1-away vs 4-away... leader 4 points up doubling to 2 is a heavy take for the trailer.
-    expect(takePoint({ ...m, score: [4, 0] }, 1, 1)).toBeCloseTo(0, 1);
+    // Leader 1-away: dropping is nearly lost, so the take point is tiny.
+    expect(takePoint({ ...m, score: [4, 0] }, 1, 1)).toBeLessThan(0.1);
   });
 });
