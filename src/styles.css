@@ -1316,6 +1316,7 @@ textarea {
   .game .slot { grid-area: slot; height: auto; min-height: 0; }
   .game .player.you { grid-area: you; }
   .game .actions { grid-area: act; }
+}
 .alts {
   background: var(--panel);
   border-radius: 14px;
