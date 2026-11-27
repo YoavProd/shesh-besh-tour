@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { botDoubles, botTakes, choosePlay } from '../bots';
-import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, toIndex } from '../engine/board';
+import { botDoubles, botTakes, choosePlay, Level } from '../bots';
+import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
-import { bestPlay } from './hint';
+import { bestPlay, playedEquity } from './hint';
 import {
   addCoins,
   botById,
@@ -33,7 +33,7 @@ export interface GameProps {
   profile: Profile;
   update: (fn: (p: Profile) => Profile) => Profile;
   onExit: (tab?: 'play' | 'tour') => void;
-  onAgain: (tableId: string) => void;
+  onAgain: (id: string | Level) => void;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -49,6 +49,22 @@ function lift(s: Position, owner: Player, pip: number): Position {
 
 const moveText = (m: Move) => `${m.from === BAR ? 'bar' : m.from}/${m.to === 0 ? 'off' : m.to}${m.hit ? '*' : ''}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+interface Coach {
+  tone: 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
+  title: string;
+  detail: string;
+}
+
+/** GNU Backgammon's own skill thresholds (equity lost vs the best play). */
+function grade(loss: number, best: RankedPlay): Coach {
+  const bestText = `Best: ${best.play.moves.map(moveText).join('  ')}`;
+  const cost = `you gave up ${loss.toFixed(3)} equity`;
+  if (loss < 0.04) return { tone: 'good', title: '👍 Good move', detail: `${bestText} · ${cost}` };
+  if (loss < 0.08) return { tone: 'doubtful', title: '🤔 Doubtful', detail: `${bestText} · ${cost}` };
+  if (loss < 0.16) return { tone: 'error', title: '⚠️ Error', detail: `${bestText} · ${cost}` };
+  return { tone: 'blunder', title: '❌ Blunder', detail: `${bestText} · ${cost}` };
+}
 
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
   const values = diceToUse(d);
@@ -69,6 +85,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   const ctx = g.current.ctx;
   const bot = botById(g.current.botId);
   const table = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)! : null;
+  const training = ctx.type === 'train' ? ctx : null;
   const tier = ctx.type === 'champ' && profile.champ ? tierById(profile.champ.tier) : null;
 
   const [pos, setPos] = useState(g.current.pos);
@@ -85,6 +102,8 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   const [thinking, setThinking] = useState(false);
   // GNU Backgammon's answer for the current roll, started in the background as soon as the dice land.
   const hintJob = useRef<Promise<RankedPlay | null> | null>(null);
+  const [coach, setCoach] = useState<Coach | null>(null);
+  const rateSeq = useRef(0);
   const price = hintPrice(ctx, profile.champ?.tier);
 
   const persist = (patch: Partial<GameSave>) => {
@@ -130,6 +149,8 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     setTurn(t);
     setSelected(null);
     setHint(null);
+    setCoach(null);
+    rateSeq.current++;
     setDice(diceView(0, d, t.remaining));
     if (t.maxLen === 0) {
       setPhase('busy');
@@ -148,14 +169,31 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
         setDice(diceView(0, d, t.remaining));
       }
       await wait(500);
-      return finishHuman(t);
+      return finishHuman(t, false);
     }
     setNote('');
     setPhase('move');
     hintJob.current = bestPlay(p, 0, d, g.current.cube.owner);
   };
 
-  const finishHuman = (t: Turn) => {
+  /** Training: compare the play just made with GNU Backgammon's 2-ply best (started when the dice landed). */
+  const rateMove = async (t: Turn) => {
+    const seq = ++rateSeq.current;
+    const stale = () => !alive.current || rateSeq.current !== seq;
+    const cubeOwner = g.current.cube.owner;
+    const best = await (hintJob.current ?? bestPlay(t.start, 0, t.dice, cubeOwner));
+    if (!best || stale()) return;
+    if (positionKey(best.play.result) === positionKey(t.pos))
+      return setCoach({ tone: 'best', title: '✅ Best move!', detail: `GNU Backgammon agrees · ${pct(best.win)} to win` });
+    const eq = await playedEquity(t.start, 0, t.dice, cubeOwner, t.pos);
+    if (eq === null || stale()) return;
+    // A play the 0-ply filter skipped can score at or above the hint's pick at 2-ply: that's a best move too.
+    if (eq >= best.equity) return setCoach({ tone: 'best', title: '✅ Best move!', detail: 'As strong as GNU Backgammon\'s pick' });
+    setCoach(grade(best.equity - eq, best));
+  };
+
+  const finishHuman = (t: Turn, rate = true) => {
+    if (training && rate && t.made.length > 0) rateMove(t);
     setTurn(null);
     setSelected(null);
     setDice(null);
@@ -248,6 +286,20 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
           ? 'Backgammon! Worth triple.'
           : '';
     const cubeLine = g.current.cube.value > 1 && !dropped ? `Cube was at ${g.current.cube.value}×.` : '';
+
+    if (training) {
+      update((p) => ({ ...p, game: null, tutorialDone: true })); // practice: no coins, no stats
+      setCard({
+        emoji: won ? '🎉' : '📚',
+        title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
+        lines: [how, cubeLine].filter(Boolean),
+        actions: [
+          { label: 'Lobby', run: () => onExit('play') },
+          { label: 'Train again', primary: true, run: () => onAgain(training.level) },
+        ],
+      });
+      return;
+    }
 
     if (table) {
       const delta = table.stake * points * (won ? 1 : -1);
@@ -368,8 +420,10 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
       return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
     }
     if (!alive.current || g.current.pos !== start) return; // turn moved on while thinking: don't charge
-    update((p) => addCoins(p, -price)); // charged only once an answer is ready
-    sfx('coin');
+    if (price > 0) {
+      update((p) => addCoins(p, -price)); // charged only once an answer is ready
+      sfx('coin');
+    }
     setHint(best);
   };
 
@@ -413,7 +467,13 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     } else if (phase === 'bot') status = `${bot.name} is thinking…`;
   }
 
-  const label = table ? `${table.emoji} ${table.name} · ${fmt(table.stake)}/pt` : tier ? `${tier.emoji} ${tier.name} · first to ${match.length}` : '';
+  const label = training
+    ? `🎓 Training · ${LEVEL_NAMES[training.level]}`
+    : table
+      ? `${table.emoji} ${table.name} · ${fmt(table.stake)}/pt`
+      : tier
+        ? `${tier.emoji} ${tier.name} · first to ${match.length}`
+        : '';
   const stakeNow = table ? table.stake * cube.value : cube.value;
 
   return (
@@ -455,6 +515,13 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}
         onDrop={onDrop}
       />
+
+      {coach && phase !== 'move' && phase !== 'card' && (
+        <div class={`coach ${coach.tone}`} role="status">
+          <strong>{coach.title}</strong>
+          <small>{coach.detail}</small>
+        </div>
+      )}
 
       {hint && phase === 'move' && (
         <div class="hint-panel">
@@ -504,7 +571,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
               ↶ Undo
             </button>
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
-              {thinking ? '🤔 …' : `💡 ${fmt(price)}`}
+              {thinking ? '🤔 …' : price ? `💡 ${fmt(price)}` : '💡 Free'}
             </button>
             <button class={`primary big${complete ? ' pulse' : ''}`} onClick={() => complete && finishHuman(turn!)} disabled={!complete}>
               ✓ Done

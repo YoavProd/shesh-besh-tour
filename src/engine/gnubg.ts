@@ -13,7 +13,7 @@
  * Board convention (gnubg's TanBoard): b[0] = side NOT on roll, b[1] = side on
  * roll; each is 25 counts indexed by that side's own pip - 1, index 24 = bar.
  */
-import { CHECKERS, other, own, Player, Position } from './board';
+import { CHECKERS, other, own, Player, Position, positionKey } from './board';
 import { legalPlays, Play, uniquePlays } from './moves';
 
 export type GBoard = [number[], number[]];
@@ -798,4 +798,13 @@ export function rankPlays(pos: Position, player: Player, dice: [number, number],
     else scored = scored.slice(0, 1);
   }
   return scored.map((s) => ({ play: s.play, equity: s.score, win: s.out[0], winGammon: s.out[1], loseGammon: s.out[3] }));
+}
+
+/** Equity (same scale as rankPlays) of the play that leads to `result`, searched `plies` deep. */
+export function playEquity(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, result: Position, plies: 0 | 2 = 2): number {
+  const ci: CI = { nCube: 1, owner: cubeOwner === null ? -1 : cubeOwner === player ? 0 : 1, fMove: 0 };
+  const key = positionKey(result);
+  const play = uniquePlays(legalPlays(pos, player, dice)).find((pl) => positionKey(pl.result) === key);
+  if (!play) throw new Error('not a legal play');
+  return scoreMove(play, player, ci, plies, plies).score;
 }

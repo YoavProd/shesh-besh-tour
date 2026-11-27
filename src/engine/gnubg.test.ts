@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import fixture from './gnubg.fixture.json';
-import { evaluate, loadNets, rankPlays, toGBoard } from './gnubg';
+import { evaluate, loadNets, playEquity, rankPlays, toGBoard } from './gnubg';
 import type { Player, Position } from './board';
 
 // Reference values captured from the real GNU Backgammon 1.08.003 (see fixture "source").
@@ -29,5 +29,12 @@ describe('GNU Backgammon port', () => {
       const best = rankPlays(c.pos as Position, c.p as Player, c.dice as [number, number], null, 2)[0];
       expect(Math.abs(best.equity - c.bestEq)).toBeLessThan(1e-4);
     }
+  }, 60_000);
+
+  it("scores a given play at 2-ply the same as the hint's ranking", () => {
+    const c = fixture.twoPly.cases[0];
+    const [pos, p, dice] = [c.pos as Position, c.p as Player, c.dice as [number, number]];
+    const best = rankPlays(pos, p, dice, null, 2)[0];
+    expect(playEquity(pos, p, dice, null, best.play.result)).toBeCloseTo(best.equity, 9);
   }, 60_000);
 });

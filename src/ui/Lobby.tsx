@@ -19,6 +19,7 @@ import {
   tierById,
   TIERS,
 } from '../economy';
+import type { Level } from '../bots';
 import { sfx } from '../sound';
 import { fmt } from './GameScreen';
 
@@ -30,6 +31,7 @@ interface LobbyProps {
   tab: Tab;
   setTab: (t: Tab) => void;
   startTable: (id: string) => string | null;
+  startTraining: (level: Level) => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -71,7 +73,8 @@ export function Lobby(props: LobbyProps) {
 function ResumeBanner({ profile, resume }: LobbyProps) {
   if (!profile.game) return null;
   const b = botById(profile.game.botId);
-  const where = profile.game.ctx.type === 'table' ? TABLES.find((t) => t.id === (profile.game!.ctx as { id: string }).id)!.name : 'Championship';
+  const ctx = profile.game.ctx;
+  const where = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)!.name : ctx.type === 'train' ? 'Training' : 'Championship';
   return (
     <button class="tile resume" onClick={resume}>
       <span class="tile-emoji">▶️</span>
@@ -87,11 +90,44 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable } = props;
+  const { profile, update, startTable, startTraining } = props;
   const [err, setErr] = useState<string | null>(null);
+  const [training, setTraining] = useState(false);
   return (
     <>
       <ResumeBanner {...props} />
+      <div class="segmented" role="tablist">
+        <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
+          🪙 Competitive
+        </button>
+        <button role="tab" aria-selected={training} class={training ? 'on' : ''} onClick={() => setTraining(true)}>
+          🎓 Training
+        </button>
+      </div>
+      {training ? (
+        <>
+          <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
+          {([1, 2, 3, 4] as Level[]).map((lv) => (
+            <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
+              <span class="tile-emoji">{['', '🐣', '🧔', '🦈', '🥋'][lv]}</span>
+              <span class="tile-main">
+                <strong>{LEVEL_NAMES[lv]}</strong>
+                <small>{['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'][lv]}</small>
+              </span>
+              <span class="tile-side">Train ›</span>
+            </button>
+          ))}
+        </>
+      ) : (
+        <CompetitiveTables profile={profile} update={update} startTable={startTable} err={err} setErr={setErr} />
+      )}
+    </>
+  );
+}
+
+function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<LobbyProps, 'profile' | 'update' | 'startTable'> & { err: string | null; setErr: (e: string | null) => void }) {
+  return (
+    <>
       {canLoan(profile) && (
         <div class="notice">
           <span>Out of coins? The house will spot you {LOAN}. Once a day.</span>
@@ -141,7 +177,7 @@ function TourTab(props: LobbyProps) {
   if (c) {
     const tier = tierById(c.tier);
     const roundNo = c.rounds.length - 1;
-    const blocked = profile.game?.ctx.type === 'table';
+    const blocked = !!profile.game && profile.game.ctx.type !== 'champ';
     return (
       <>
         <div class="champ-head">
@@ -158,7 +194,7 @@ function TourTab(props: LobbyProps) {
             <button class="primary block" disabled={blocked} onClick={startChampMatch}>
               {profile.game?.ctx.type === 'champ' ? 'Resume match' : `Play ${ROUND_NAMES[roundNo]} vs ${name(champOpponent(c))}`}
             </button>
-            {blocked && <p class="error">Finish your table game first.</p>}
+            {blocked && <p class="error">Finish your current game first.</p>}
           </>
         ) : (
           <div class={`result ${c.result}`}>

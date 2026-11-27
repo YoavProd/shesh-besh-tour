@@ -883,3 +883,55 @@ textarea {
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* ---------- training feedback ---------- */
+.segmented {
+  display: flex;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 3px;
+  margin-top: 8px;
+}
+.segmented button {
+  flex: 1;
+  padding: 9px 6px;
+  font-size: 14px;
+  background: none;
+  color: var(--muted);
+  border-radius: 10px;
+}
+.segmented button.on {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  animation: pop 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.coach small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.coach.best {
+  border-color: #6fcf8e88;
+  background: #16301f;
+}
+.coach.good {
+  border-color: #6fcf8e55;
+}
+.coach.doubtful {
+  border-color: #f0b54a88;
+  background: #33280f;
+}
+.coach.error,
+.coach.blunder {
+  border-color: #e0574a99;
+  background: #3a1714;
+}

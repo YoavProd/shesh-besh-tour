@@ -6,7 +6,7 @@ import netsUrl from '../engine/gnubg-nets.bin?url';
 let worker: Worker | null = null;
 let ready: Promise<boolean> | null = null;
 let seq = 0;
-const pending = new Map<number, (best: RankedPlay | null) => void>();
+const pending = new Map<number, (result: unknown) => void>();
 
 /** Start the hint worker and hand it GNU Backgammon's weights (cached offline by the service worker). */
 function init(): Promise<boolean> {
@@ -17,7 +17,7 @@ function init(): Promise<boolean> {
       const buf = await r.arrayBuffer();
       worker = new Worker(new URL('../engine/hint.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e) => {
-        pending.get(e.data.id)?.(e.data.best ?? null);
+        pending.get(e.data.id)?.(e.data.result ?? null);
         pending.delete(e.data.id);
       };
       worker.postMessage({ nets: buf }, [buf]);
@@ -30,12 +30,19 @@ function init(): Promise<boolean> {
   return ready;
 }
 
-/** GNU Backgammon's 2-ply best play, computed in the background. null if the engine isn't available. */
-export async function bestPlay(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null): Promise<RankedPlay | null> {
+async function ask<T>(msg: object): Promise<T | null> {
   if (!(await init())) return null;
   const id = ++seq;
   return new Promise((res) => {
-    pending.set(id, res);
-    worker!.postMessage({ id, pos, player, dice, cubeOwner });
+    pending.set(id, res as (r: unknown) => void);
+    worker!.postMessage({ id, ...msg });
   });
 }
+
+/** GNU Backgammon's 2-ply best play, computed in the background. null if the engine isn't available. */
+export const bestPlay = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null) =>
+  ask<RankedPlay>({ pos, player, dice, cubeOwner });
+
+/** 2-ply equity of the play the human actually made (ends in `played`). */
+export const playedEquity = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, played: Position) =>
+  ask<number>({ pos, player, dice, cubeOwner, played });

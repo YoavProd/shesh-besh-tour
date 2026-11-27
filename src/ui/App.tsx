@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
+import type { Level } from '../bots';
 import { setSoundEnabled } from '../sound';
 import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
@@ -36,6 +37,14 @@ export function App() {
     return null;
   };
 
+  const startTraining = (level: Level) => {
+    if (ref.current.game) return;
+    const pool = BOTS.filter((b) => b.level === level);
+    const opp = pool[Math.floor(Math.random() * pool.length)];
+    update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, 0) }));
+    play();
+  };
+
   const startChampMatch = () => {
     const c = ref.current.champ!;
     if (!ref.current.game) {
@@ -59,6 +68,7 @@ export function App() {
             setScreen('lobby');
           }}
           onAgain={(id) => {
+            if (typeof id === 'number') return startTraining(id);
             const err = startTable(id);
             if (err) {
               setTab('play');
@@ -73,6 +83,7 @@ export function App() {
           tab={tab}
           setTab={setTab}
           startTable={startTable}
+          startTraining={startTraining}
           resume={play}
           startChampMatch={startChampMatch}
         />
