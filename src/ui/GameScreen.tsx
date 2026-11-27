@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
-import { destinations, diceToUse, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
+import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import { bestPlay, playedEquity } from './hint';
 import {
@@ -378,7 +378,18 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
       setDice(diceView(0, u.dice, u.remaining));
     }
     setTurn(u);
-    if (turnComplete(u) && gameResult(u.pos)) return finishHuman(u);
+    // No Done button: a finished turn ends by itself, and a forced remainder is played for you.
+    if (turnComplete(u)) {
+      await wait(350);
+      return finishHuman(u);
+    }
+    const rest = forcedRest(u);
+    if (rest && rest.length) {
+      setNote('Only one way to finish. Moving for you.');
+      await wait(300);
+      setNote('');
+      return playPath(rest, true, u);
+    }
     setPhase('move');
   };
 
@@ -457,14 +468,12 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
 
   // ---- render ---------------------------------------------------------
 
-  const complete = turn !== null && phase === 'move' && turnComplete(turn);
   const canOffer = phase === 'roll' && canDouble(cube, 0, match);
   let status = note;
   if (!status) {
     if (phase === 'roll') status = canOffer ? 'Your turn: roll, or double the stakes first.' : 'Your turn: roll the dice.';
     else if (phase === 'move') {
-      if (complete) status = 'All dice used. Tap Done, or Undo to change.';
-      else if (selected !== null) status = 'Tap a glowing spot to move there.';
+      if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
       else status = 'Drag a checker, or tap it to see its moves.';
     } else if (phase === 'bot') status = `${bot.name} is thinking…`;
@@ -589,9 +598,6 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
             </button>
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
               {thinking ? '🤔 …' : price ? `💡 ${fmt(price)}` : '💡 Free'}
-            </button>
-            <button class={`primary big${complete ? ' pulse' : ''}`} onClick={() => complete && finishHuman(turn!)} disabled={!complete}>
-              ✓ Done
             </button>
           </>
         )}

@@ -126,6 +126,25 @@ export function makeStep(t: Turn, from: number, die: number): Turn {
 
 export const turnComplete = (t: Turn) => t.made.length >= t.maxLen;
 
+/** If the rest of the turn can only end one way, the steps to get there (else null). */
+export function forcedRest(t: Turn): Move[] | null {
+  let first: Move[] | null = null;
+  let key: string | null = null;
+  let multiple = false;
+  const walk = (u: Turn, path: Move[]) => {
+    if (multiple) return;
+    if (turnComplete(u)) {
+      const k = positionKey(u.pos);
+      if (key === null) [key, first] = [k, path];
+      else if (key !== k) multiple = true;
+      return;
+    }
+    for (const m of nextSteps(u)) walk(makeStep(u, m.from, m.die), path.concat(m));
+  };
+  walk(t, []);
+  return multiple ? null : first;
+}
+
 /** Take back the last step of the turn. */
 export function undoLast(t: Turn): Turn {
   let u: Turn = { ...t, pos: t.start, remaining: diceToUse(t.dice), made: [] };

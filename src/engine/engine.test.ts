@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAR, initialPosition, own, pipCount, Player, Position, toIndex } from './board';
 import { afterGame, canDouble, gameResult, matchWinner, newMatch } from './game';
-import { destinations, legalPlays, makeStep, nextSteps, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
+import { destinations, forcedRest, legalPlays, makeStep, nextSteps, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
 
 /** Build a position from per-player maps of pip → count (in each player's own pips). */
 function pos(p0: Record<number, number>, p1: Record<number, number>, extra: Partial<Position> = {}): Position {
@@ -120,6 +120,14 @@ describe('turn helpers', () => {
     t = undoLast(t);
     expect(t.made.length).toBe(1);
     expect(own(t.pos, 0, 18)).toBe(1);
+  });
+});
+
+describe('forced remainder', () => {
+  it('detects a single way to finish, and none when there is a choice', () => {
+    const forced = pos({ 9: 1 }, { [25 - 2]: 2, 10: 13 });
+    expect(forcedRest(startTurn(forced, 0, [6, 1]))).toHaveLength(1);
+    expect(forcedRest(startTurn(initialPosition(), 0, [6, 5]))).toBeNull();
   });
 });
 
