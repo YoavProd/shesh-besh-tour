@@ -1,0 +1,283 @@
+:root {
+  --bg: #1d120b;
+  --panel: #2c1b10;
+  --text: #f6ead6;
+  --muted: #bda98c;
+  --accent: #e9b44c;
+  --frame: #5a3519;
+  --felt: #2f5d45;
+  --point-a: #a3412f;
+  --point-b: #e8d6b0;
+  --bar: #4a2b14;
+  --tray: #3b2314;
+  --p0: #f6ead6;
+  --p0-edge: #b9a888;
+  --p1: #2a2a2e;
+  --p1-edge: #0e0e10;
+  --die: #fdfaf3;
+  --die-dot: #1d120b;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+#app {
+  height: 100%;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);
+}
+
+.opponent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--p1);
+  border: 2px solid var(--accent);
+  flex: none;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.small {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pips {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pips strong {
+  color: var(--text);
+}
+
+.board {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+}
+
+.frame {
+  fill: var(--frame);
+}
+.felt {
+  fill: var(--felt);
+}
+.bar {
+  fill: var(--bar);
+}
+.tray {
+  fill: var(--tray);
+}
+.tray-line {
+  fill: var(--frame);
+}
+.hit {
+  fill: transparent;
+}
+.point.a {
+  fill: var(--point-a);
+}
+.point.b {
+  fill: var(--point-b);
+}
+.point.target,
+.tray.target {
+  fill: var(--accent);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+.pipnum {
+  font-size: 6px;
+  fill: var(--muted);
+  opacity: 0.7;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Taps go to the point / bar / tray underneath, not the drawn checkers. */
+.checker,
+.slab,
+.pipnum {
+  pointer-events: none;
+}
+
+.checker circle {
+  stroke-width: 1.5;
+}
+.checker.p0 circle {
+  fill: var(--p0);
+  stroke: var(--p0-edge);
+}
+.checker.p1 circle {
+  fill: var(--p1);
+  stroke: var(--p1-edge);
+}
+.checker .inner {
+  fill: none !important;
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.checker text {
+  font-size: 12px;
+  font-weight: 700;
+}
+.checker.p0 text {
+  fill: #3b2314;
+}
+.checker.p1 text {
+  fill: var(--text);
+}
+.checker.selected circle:first-child {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.movable {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  pointer-events: none;
+}
+.slab.p0 {
+  fill: var(--p0);
+}
+.slab.p1 {
+  fill: var(--p1);
+  stroke: var(--p0-edge);
+  stroke-width: 0.5;
+}
+
+.die rect {
+  fill: var(--die);
+  stroke: #0006;
+}
+.die circle {
+  fill: var(--die-dot);
+}
+.die.used {
+  opacity: 0.35;
+}
+.die {
+  pointer-events: none;
+}
+
+.banner {
+  min-height: 22px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.controls .you {
+  margin-right: auto;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 22px;
+  min-width: 96px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+button.primary {
+  background: var(--accent);
+  color: #2a1608;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #000a;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.card {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 24px;
+  text-align: center;
+  width: min(320px, 100%);
+}
+
+.card h2 {
+  margin: 0 0 6px;
+}
+
+.card p {
+  color: var(--muted);
+  margin: 0 0 18px;
+}
