@@ -145,6 +145,11 @@ export function forcedRest(t: Turn): Move[] | null {
   return multiple ? null : first;
 }
 
+/** Rebuild a turn in progress by re-applying saved steps (used to resume after the app was killed). */
+export function resumeTurn(t: Turn, made: Move[]): Turn {
+  return made.reduce((u, m) => makeStep(u, m.from, m.die), t);
+}
+
 /** Take back the last step of the turn. */
 export function undoLast(t: Turn): Turn {
   let u: Turn = { ...t, pos: t.start, remaining: diceToUse(t.dice), made: [] };
