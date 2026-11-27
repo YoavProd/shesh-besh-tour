@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
-import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
+import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import { bestPlay, playedEquity } from './hint';
 import {
@@ -141,9 +141,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     else botTurn(p0, [d[1], d[0]]);
   };
 
-  const beginHuman = async (p: Position, d: [number, number]) => {
-    persist({ pos: p, toAct: 0, dice: d });
-    let t = startTurn(p, 0, d);
+  const beginHuman = async (p: Position, d: [number, number], made: Move[] = []) => {
+    persist({ pos: p, toAct: 0, dice: d, made });
+    let t = resumeTurn(startTurn(p, 0, d), made);
+    setPos(t.pos);
     setTurn(t);
     setSelected(null);
     setHint(null);
@@ -151,13 +152,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCoachMarks([]);
     rateSeq.current++;
     setDice(diceView(0, d, t.remaining));
+    if (made.length > 0 && turnComplete(t)) return finishHuman(t, false);
     if (t.maxLen === 0) {
       setPhase('busy');
       setNote('No legal moves. Your turn passes.');
       await wait(1600);
       return botTurn(p);
     }
-    if (t.targets.size === 1) {
+    if (t.targets.size === 1 && made.length === 0) {
       setPhase('busy');
       setNote('Only one way to play. Moving for you.');
       await wait(600);
@@ -217,7 +219,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setNote('');
     const r = gameResult(t.pos);
     if (r) return endGame(r.winner, r.multiplier * g.current.cube.value, r.kind);
-    persist({ pos: t.pos, toAct: 1, dice: null });
+    persist({ pos: t.pos, toAct: 1, dice: null, made: [] });
     botTurn(t.pos);
   };
 
@@ -239,6 +241,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       setPhase('bot');
     }
     const d = opening ?? rollDice();
+    persist({ pos: p, toAct: 1, dice: d }); // a resumed bot turn keeps these dice
     const remaining = diceToUse(d);
     sfx('roll');
     setNote('');
@@ -263,7 +266,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     await wait(350);
     setDice(null);
     setNote('');
-    persist({ pos: now, toAct: 0, dice: null });
+    persist({ pos: now, toAct: 0, dice: null, made: [] });
     setPhase('roll');
   };
 
@@ -377,8 +380,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   useEffect(() => {
     const s = g.current;
     if (s.fresh) startGame();
-    else if (s.toAct === 1) botTurn(s.pos);
-    else if (s.dice) beginHuman(s.pos, s.dice);
+    else if (s.toAct === 1) botTurn(s.pos, s.dice ?? undefined);
+    else if (s.dice) beginHuman(s.pos, s.dice, s.made);
     else setPhase('roll');
   }, []);
 
@@ -400,6 +403,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       cur = await animateStep(cur, 0, m, animate ? 180 : 0);
       u = makeStep(u, m.from, m.die);
       setDice(diceView(0, u.dice, u.remaining));
+      persist({ made: u.made });
     }
     setTurn(u);
     // No Done button: a finished turn ends by itself, and a forced remainder is played for you.
@@ -438,6 +442,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const undo = () => {
     if (!turn || turn.made.length === 0) return;
     const u = undoLast(turn);
+    persist({ made: u.made });
     setTurn(u);
     setPos(u.pos);
     setDice(diceView(0, u.dice, u.remaining));

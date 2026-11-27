@@ -1,5 +1,5 @@
 import type { Level } from './bots';
-import { initialPosition, Player, Position } from './engine/board';
+import { initialPosition, Move, Player, Position } from './engine/board';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 
@@ -123,6 +123,8 @@ export interface GameSave {
   toAct: Player;
   /** Dice rolled for the human turn in progress. */
   dice: [number, number] | null;
+  /** Steps already made in the human turn in progress (`pos` is the turn's start position). */
+  made?: Move[];
   /** A game that hasn't had its opening roll yet. */
   fresh: boolean;
   /** Training: every rated turn so far, for the end-of-game review. */
