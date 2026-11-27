@@ -1224,3 +1224,27 @@ textarea {
 .cube.can {
   pointer-events: none;
 }
+
+.cube-eq {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.cube-eq caption {
+  text-align: left;
+  font-size: 12px;
+  opacity: 0.7;
+  padding-bottom: 4px;
+}
+.cube-eq td {
+  padding: 4px 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+}
+.cube-eq td + td {
+  text-align: right;
+}
+.cube-eq tr.best {
+  font-weight: 700;
+  background: rgba(80, 180, 90, 0.2);
+}

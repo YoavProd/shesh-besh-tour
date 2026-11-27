@@ -1,4 +1,5 @@
-import { BAR, Move, own, Position } from './engine/board';
+import { BAR, Move, own, Player, Position } from './engine/board';
+import type { CubeDecision } from './engine/gnubg';
 
 export type Tone = 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
 export const TONES: Tone[] = ['best', 'good', 'doubtful', 'error', 'blunder'];
@@ -7,8 +8,9 @@ export const TONE_LABEL: Record<Tone, string> = { best: 'Best', good: 'Good', do
 /** GNU Backgammon's skill thresholds on equity lost against the best play. */
 export const toneOf = (loss: number): Tone => (loss < 0.0005 ? 'best' : loss < 0.04 ? 'good' : loss < 0.08 ? 'doubtful' : loss < 0.16 ? 'error' : 'blunder');
 
-/** One rated human turn of a training game. */
-export interface ReviewEntry {
+/** One rated human checker play of a training game (`kind` is absent in older saves). */
+export interface MoveEntry {
+  kind?: 'move';
   start: Position;
   dice: [number, number];
   played: Move[];
@@ -19,6 +21,26 @@ export interface ReviewEntry {
   why: string;
   bestWin: number;
 }
+
+export type CubeLabel = 'Missed double' | 'Wrong double' | 'Wrong take' | 'Wrong pass';
+
+/** One rated cube decision: the human doubling (or not), or taking/passing the bot's double. */
+export interface CubeEntry {
+  kind: 'cube';
+  start: Position;
+  /** The cube before the decision. */
+  cube: { value: number; owner: Player | null };
+  /** Who was deciding whether to double (the human, or the bot when the human answers a double). */
+  doubler: Player;
+  action: 'double' | 'no double' | 'take' | 'pass';
+  /** gnubg's normalised cubeful equities for the doubler. */
+  d: CubeDecision;
+  loss: number;
+  label: CubeLabel | null;
+  why: string;
+}
+
+export type ReviewEntry = MoveEntry | CubeEntry;
 
 export interface LastReview {
   botId: string;
@@ -76,3 +98,38 @@ export function why(start: Position, bestMoves: Move[], bestResult: Position, pl
 
 /** Board points (1–24) a play touches, for highlighting. */
 export const pointsOf = (moves: Move[]): number[] => [...new Set(moves.flatMap((m) => [m.from, m.to]).filter((p) => p >= 1 && p <= 24))];
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/**
+ * Rate one cube decision from gnubg's analysis `d` (equities are the doubler's). null when it isn't worth reviewing:
+ * a "no double" that wasn't close. Loss = equity given up against the proper action.
+ */
+export function cubeEntry(start: Position, cube: CubeEntry['cube'], doubler: Player, action: CubeEntry['action'], d: CubeDecision, opp: string): CubeEntry | null {
+  const doubled = Math.min(d.dt, 1); // the opponent picks the take or pass that is worse for the doubler
+  const closeCall = d.nd - doubled < 0.08;
+  if (action === 'no double' && !closeCall) return null;
+  const loss = Math.max(0, action === 'no double' ? doubled - d.nd : action === 'double' ? d.nd - doubled : action === 'take' ? d.dt - 1 : 1 - d.dt);
+  const label: CubeLabel | null = loss < 0.0005 ? null : action === 'no double' ? 'Missed double' : action === 'double' ? 'Wrong double' : action === 'take' ? 'Wrong take' : 'Wrong pass';
+  const takerWin = pct(1 - d.win);
+  const takePt = pct(1 - d.takeLimit);
+  const why =
+    action === 'take' || action === 'pass'
+      ? d.dt > 1
+        ? `You should pass: you're only about ${takerWin} to win, below the roughly ${takePt} you need to take.`
+        : `You should take: you're about ${takerWin} to win, above the roughly ${takePt} you need, so it's worth playing on at the higher stakes.`
+      : d.proper === 'too good'
+        ? `You're so far ahead that it's better not to double: play on and try to win a gammon.${action === 'double' ? ` ${opp} would have passed and you'd only win 1 point.` : ''}`
+        : d.proper === 'no double'
+          ? action === 'double'
+            ? `It was too early to double: you're about ${pct(d.win)} to win, not enough of a lead, and the cube would give ${opp} the chance to double you back.`
+            : `Right to wait: you're about ${pct(d.win)} to win, not quite enough of a lead to double yet.`
+          : d.proper === 'double, take'
+            ? action === 'double'
+              ? `Good double: you're a clear favourite (about ${pct(d.win)} to win) and ${opp} can still take.`
+              : `You should have doubled: you're a clear favourite (about ${pct(d.win)} to win) and ${opp} should still take.`
+            : action === 'double'
+              ? `Good double: you're so far ahead that ${opp} should give up the game.`
+              : `You should have doubled: you're so far ahead that ${opp} should give up the game, and you'd win right away.`;
+  return { kind: 'cube', start, cube, doubler, action, d, loss, label, why };
+}

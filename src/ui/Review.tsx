@@ -3,6 +3,7 @@ import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
 import { accuracy, countTones, pointsOf, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board, playArrows } from './Board';
+import { CubeReview } from './CubeReview';
 
 const noop = () => {};
 
@@ -21,7 +22,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
       if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return setI(j);
     }
   };
-  const values = diceToUse(e.dice);
+  const m = e.kind === 'cube' ? null : e; // the checker play, absent for a cube decision
+  const values = m ? diceToUse(m.dice) : [];
 
   return (
     <div class="game review">
@@ -59,20 +61,23 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         movable={[]}
         selected={null}
         dests={[]}
-        dice={{ owner: 0, values, used: values.map(() => false), still: true }}
-        cube={{ value: 1, owner: null }}
+        dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
+        cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
         flight={null}
-        arrows={[...playArrows(e.start, e.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, e.played, 'played'))]}
-        marks={pointsOf(e.best)}
+        arrows={m ? [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))] : []}
+        marks={m ? pointsOf(m.best) : []}
         onTap={noop}
         onDragStart={noop}
         onDrop={noop}
       />
 
+      {e.kind === 'cube' ? (
+        <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />
+      ) : m && (
       <div class="review-text">
         <div class="review-head">
           <strong>
-            Move {i + 1} of {lr.entries.length} · rolled {e.dice[0]}-{e.dice[1]}
+            Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
           </strong>
           <span class={`chip ${tone}`}>
             <i /> {TONE_LABEL[tone]}
@@ -80,19 +85,20 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         </div>
         {tone === 'best' ? (
           <p>
-            <span class="key best" /> <b>You played the best move.</b> {e.playedText}
+            <span class="key best" /> <b>You played the best move.</b> {m.playedText}
           </p>
         ) : (
           <>
             <p>
-              <span class="key played" /> <b>You played:</b> {e.playedText}
+              <span class="key played" /> <b>You played:</b> {m.playedText}
             </p>
             <p>
-              <span class="key best" /> <b>Best was:</b> {e.bestText} {e.why}
+              <span class="key best" /> <b>Best was:</b> {m.bestText} {m.why}
             </p>
           </>
         )}
       </div>
+      )}
 
       <div class="actions">
         <button class="secondary" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>

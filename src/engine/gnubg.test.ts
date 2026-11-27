@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import fixture from './gnubg.fixture.json';
-import { evaluate, loadNets, playEquity, rankPlays, toGBoard } from './gnubg';
+import cubeFixture from './gnubg.cube.fixture.json';
+import { cubeDecision, evaluate, loadNets, playEquity, rankPlays, toGBoard } from './gnubg';
 import type { Player, Position } from './board';
 
 // Reference values captured from the real GNU Backgammon 1.08.003 (see fixture "source").
@@ -37,4 +38,16 @@ describe('GNU Backgammon port', () => {
     const best = rankPlays(pos, p, dice, null, 2)[0];
     expect(playEquity(pos, p, dice, null, best.play.result)).toBeCloseTo(best.equity, 9);
   }, 60_000);
+});
+
+describe('cube decision', () => {
+  it(`matches gnubg's 2-ply No Double / Double-Take on ${cubeFixture.cases.length} positions`, () => {
+    for (const c of cubeFixture.cases) {
+      const d = cubeDecision(c.pos as Position, c.p as Player, null, 2);
+      expect(Math.abs(d.nd - c.nd)).toBeLessThan(1e-3);
+      expect(Math.abs(d.dt - c.dt)).toBeLessThan(1e-3);
+      const proper = c.dt >= c.nd && 1 >= c.nd ? (c.dt >= 1 ? 'double, pass' : 'double, take') : c.nd > 1 ? 'too good' : 'no double';
+      expect(d.proper).toBe(proper);
+    }
+  }, 120_000);
 });

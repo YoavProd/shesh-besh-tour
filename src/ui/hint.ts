@@ -1,5 +1,5 @@
 import type { Player, Position } from '../engine/board';
-import type { RankedPlay } from '../engine/gnubg';
+import type { CubeDecision, RankedPlay } from '../engine/gnubg';
 // Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
 import netsUrl from '../engine/gnubg-nets.bin?url';
 
@@ -46,3 +46,6 @@ export const bestPlay = (pos: Position, player: Player, dice: [number, number], 
 /** 2-ply equity of the play the human actually made (ends in `played`). */
 export const playedEquity = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, played: Position) =>
   ask<number>({ pos, player, dice, cubeOwner, played });
+
+/** GNU Backgammon's 2-ply cube analysis for `player` about to roll (money equities), computed in the background. */
+export const cubeAnalysis = (pos: Position, player: Player, cubeOwner: Player | null) => ask<CubeDecision>({ cube: true, pos, player, cubeOwner });

@@ -4,7 +4,8 @@ import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player,
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
-import { bestPlay, playedEquity } from './hint';
+import type { CubeDecision } from '../engine/gnubg';
+import { bestPlay, cubeAnalysis, playedEquity } from './hint';
 import {
   addCoins,
   botById,
@@ -17,7 +18,7 @@ import {
   TABLES,
   tierById,
 } from '../economy';
-import { accuracy, countTones, describe, pointsOf, ReviewEntry, why } from '../review';
+import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, pointsOf, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
 
@@ -188,7 +189,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     // A play the 0-ply filter skipped can score at or above the hint's pick at 2-ply: that's a best move too.
     const loss = Math.max(0, best.equity - eq);
     const playedBest = same || loss === 0;
-    const entry: ReviewEntry = {
+    const entry: MoveEntry = {
       start: t.start,
       dice: t.dice,
       played: t.made,
@@ -204,6 +205,25 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
     setCoach(playedBest ? { title: 'Great move!', text: 'That is as good as the engine\'s best play.' } : grade(loss, `${entry.bestText} ${entry.why}`));
   };
+
+  /** Training: rate a cube decision (analysis started earlier as `job`) once the earlier ratings are done. */
+  const rateCube = (job: Promise<CubeDecision | null> | null, doubler: Player, action: CubeEntry['action']) => {
+    if (!training || !job) return;
+    const { pos: start, cube } = g.current;
+    rating.current = rating.current
+      .then(async () => {
+        const d = await job;
+        const e = d && cubeEntry(start, cube, doubler, action, d, doubler === 0 ? bot.name : 'you');
+        if (e) persist({ review: [...(g.current.review ?? []), e] });
+      })
+      .catch(() => {});
+  };
+
+  // Training: analyse the cube while the human decides whether to double or just roll.
+  const cubeJob = useRef<Promise<CubeDecision | null> | null>(null);
+  useEffect(() => {
+    cubeJob.current = training && phase === 'roll' && canDouble(cube, 0, match) ? cubeAnalysis(pos, 0, cube.owner) : null;
+  }, [phase]);
 
   const finishHuman = (t: Turn, rate = true) => {
     if (training && rate && t.made.length > 0) {
@@ -231,7 +251,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1)) {
       sfx('coin');
       setPhase('offer');
+      const job = training ? cubeAnalysis(p, 1, cur.cube.owner) : null;
       const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
+      rateCube(job, 1, take ? 'take' : 'pass');
       if (!take) return endGame(1, cur.cube.value, 'single', true);
       const c = { value: cur.cube.value * 2, owner: 0 as Player };
       setCube(c);
@@ -269,6 +291,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   const offerDouble = async () => {
     setPhase('busy');
+    rateCube(cubeJob.current, 0, 'double');
     setNote(`You offer ${bot.name} a double…`);
     await wait(1000);
     const cur = g.current;
@@ -486,6 +509,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   const roll = () => {
     if (phase !== 'roll') return;
+    rateCube(cubeJob.current, 0, 'no double');
     sfx('roll');
     beginHuman(pos, rollDice());
   };

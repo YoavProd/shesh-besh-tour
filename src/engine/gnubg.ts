@@ -682,6 +682,8 @@ function getECF3(cf: number[], aci: CI[]): number[] {
 interface Node {
   out: Outputs;
   cf: number[];
+  /** Before the double/no-double choice: [no double, doubled (opponent owns the 2-cube)] for the first cube position. */
+  raw: number[];
 }
 
 /** Cubeless outputs and cubeful equities (one per cube position) for `roller` on roll at `pos`. */
@@ -702,12 +704,14 @@ function cubeful(pos: Position, roller: Player, cubes: CI[], move: CI, ctx: numb
         for (let i = 0; i < next.length; i++) sumC[i] += w * r.cf[i];
       }
     const out: Outputs = [1 - sumO[0] / 36, sumO[3] / 36, sumO[4] / 36, sumO[1] / 36, sumO[2] / 36];
-    return { out, cf: getECF3(sumC.map((x) => -x / 36), makeCubePos(cubes, false)) };
+    const raw = sumC.map((x) => -x / 36);
+    return { out, cf: getECF3(raw, makeCubePos(cubes, false)), raw };
   }
   const out = evaluate(g);
   const x = efficiency(g, pc, ctx);
   const here = makeCubePos(cubes, false);
-  return { out, cf: getECF3(here.map((c) => (c.nCube > 0 ? cl2cf(out, cubeSide(c), x) : 0)), here) };
+  const raw = here.map((c) => (c.nCube > 0 ? cl2cf(out, cubeSide(c), x) : 0));
+  return { out, cf: getECF3(raw, here), raw };
 }
 
 interface Scored {
@@ -807,4 +811,34 @@ export function playEquity(pos: Position, player: Player, dice: [number, number]
   const play = uniquePlays(legalPlays(pos, player, dice)).find((pl) => positionKey(pl.result) === key);
   if (!play) throw new Error('not a legal play');
   return scoreMove(play, player, ci, plies, plies).score;
+}
+
+export type CubeAction = 'no double' | 'double, take' | 'double, pass' | 'too good';
+
+export interface CubeDecision {
+  /** Normalised cubeful money equities for `player` (per unit of the current cube), as gnubg shows them. */
+  nd: number;
+  dt: number;
+  dp: 1;
+  proper: CubeAction;
+  /** Cubeless win chance and the highest win chance at which the opponent can still take (Janowski live-cube take point). */
+  win: number;
+  takeLimit: number;
+  plies: 0 | 2;
+}
+
+/**
+ * gnubg's cube decision for `player` about to roll at `pos` (FindCubeDecision), money play, no Jacoby.
+ * shortcut: money equity even in matches, add match equities when the MET lands.
+ */
+export function cubeDecision(pos: Position, player: Player, cubeOwner: Player | null, plies: 0 | 2 = 2): CubeDecision {
+  const ci: CI = { nCube: 1, owner: cubeOwner === null ? -1 : cubeOwner === player ? 0 : 1, fMove: 0 };
+  const r = cubeful(pos, player, [ci], ci, plies, plies);
+  const nd = r.raw[0];
+  const dt = 2 * r.raw[1];
+  const proper: CubeAction = nd > 1 && dt > 1 ? 'too good' : dt >= nd && 1 >= nd ? (dt >= 1 ? 'double, pass' : 'double, take') : 'no double';
+  const o = evaluate(toGBoard(pos, player));
+  const w = 1 + (o[3] + o[4]) / (1 - o[0] || 1); // the taker's average win, per game won
+  const l = 1 + (o[1] + o[2]) / (o[0] || 1);
+  return { nd, dt, dp: 1, proper, win: o[0], takeLimit: 1 - (l - 0.5) / (w + l + 0.5), plies };
 }
