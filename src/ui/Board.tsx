@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BAR, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
 import type { Cube } from '../engine/game';
 
@@ -79,6 +79,9 @@ export interface BoardProps {
   cube: Cube;
   flight: Flight | null;
   hint?: string;
+  /** Dice rest on your side before you roll; tap them to roll (or double first). */
+  rollable?: boolean;
+  onDiceTap?: () => void;
   /** Suggested move, drawn as numbered arrows. */
   arrows?: { from: [number, number]; to: [number, number] }[];
   onTap: (pip: number | null) => void;
@@ -95,13 +98,27 @@ const DOTS: Record<number, [number, number][]> = {
   6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
 };
 
-function Die({ x, y, value, used, size }: { x: number; y: number; value: number; used: boolean; size: number }) {
+/** A die that tumbles (spins and flickers through faces) when it first appears. */
+function Die({ x, y, value, used, size, spin = false, idle = false }: { x: number; y: number; value: number; used: boolean; size: number; spin?: boolean; idle?: boolean }) {
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (!spin) return;
+    let n = 0;
+    const id = setInterval(() => {
+      n++;
+      setShown(n >= 9 ? value : 1 + Math.floor(Math.random() * 6));
+      if (n >= 9) clearInterval(id);
+    }, 60);
+    return () => clearInterval(id);
+  }, []);
   return (
-    <g class={used ? 'die used' : 'die'} transform={`translate(${x},${y})`}>
-      <rect x={-size / 2} y={-size / 2} width={size} height={size} rx={size * 0.2} />
-      {DOTS[value].map(([dx, dy]) => (
-        <circle cx={dx * size * 0.26} cy={dy * size * 0.26} r={size * 0.09} />
-      ))}
+    <g class={`die${used ? ' used' : ''}${idle ? ' idle' : ''}`} transform={`translate(${x},${y})`}>
+      <g class={spin ? 'die-roll' : ''}>
+        <rect x={-size / 2} y={-size / 2} width={size} height={size} rx={size * 0.2} />
+        {DOTS[shown].map(([dx, dy]) => (
+          <circle cx={dx * size * 0.26} cy={dy * size * 0.26} r={size * 0.09} />
+        ))}
+      </g>
     </g>
   );
 }
@@ -121,7 +138,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, arrows = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, arrows = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -175,6 +192,7 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
+    else if (rollable && !dice && x >= colX(6) && x <= colX(6) + 6 * CW && Math.abs(y - MID) < 34) onDiceTap?.();
     else onTap(pipAt(x, y));
   };
 
@@ -237,7 +255,15 @@ export function Board(props: BoardProps) {
     const gap = size + 8;
     const cx = (dice.owner === 0 ? colX(6) : colX(0)) + 3 * CW;
     const left = cx - ((dice.values.length - 1) * gap) / 2;
-    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} />));
+    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin />));
+  } else if (rollable) {
+    const cx = colX(6) + 3 * CW;
+    diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
+    diceEls.push(
+      <text key="it" x={cx} y={MID + 32} class="board-hint" text-anchor="middle">
+        TAP TO ROLL
+      </text>,
+    );
   }
 
   const cubeY = cube.owner === null ? MID : cube.owner === 0 ? MID + 34 : MID - 34;
@@ -275,13 +301,15 @@ export function Board(props: BoardProps) {
       <rect x={barX + BW} y={MID + 4} width={6 * CW} height={PH + MIDH / 2 - 4} class="home" />
       <rect x={barX} y={M} width={BW} height={VIEW_H - 2 * M} class="bar" />
       <rect x={trayX} y={M} width={TW} height={VIEW_H - 2 * M} rx={4} class={`tray${offTarget ? ' target' : ''}`} />
-      <text x={barX + BW + 3 * CW} y={VIEW_H - 3} class="label" text-anchor="middle">
-        YOUR HOME ▸ BEAR OFF
-      </text>
-      <text x={colX(0) + 3 * CW} y={VIEW_H - 3} class="label" text-anchor="middle">
-        ◂ move this way
-      </text>
       {points}
+      {Array.from({ length: 24 }, (_, i) => {
+        const { top, x } = geom(i);
+        return (
+          <text key={`n${i}`} x={x + CW / 2} y={top ? 9 : VIEW_H - 4} class="pipnum" text-anchor="middle">
+            {toPip(0, i)}
+          </text>
+        );
+      })}
       {slabs}
       {checkers}
       {ghosts}

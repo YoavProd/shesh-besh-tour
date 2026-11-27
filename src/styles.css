@@ -995,3 +995,61 @@ textarea {
   flex: none;
   height: 58px;
 }
+
+.slot {
+  height: 78px;
+  align-items: flex-start;
+}
+.advice {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.advice b {
+  color: var(--text);
+}
+.waiting.small {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.pipnum {
+  font-size: 6.5px;
+  fill: var(--label);
+  pointer-events: none;
+}
+.die-roll {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tumble 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes tumble {
+  0% {
+    transform: translate(-34px, -14px) rotate(-260deg) scale(0.6);
+    opacity: 0.2;
+  }
+  55% {
+    transform: translate(5px, 3px) rotate(25deg) scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(-1px, -1px) rotate(-6deg) scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+.die.idle {
+  cursor: pointer;
+  animation: bob 1.4s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  to {
+    transform-box: fill-box;
+    opacity: 0.8;
+  }
+}

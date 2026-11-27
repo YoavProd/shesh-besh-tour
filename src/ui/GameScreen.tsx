@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, BAR, clonePosition, initialPosition, Move, own, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
@@ -47,26 +47,54 @@ function lift(s: Position, owner: Player, pip: number): Position {
   return n;
 }
 
-const moveText = (m: Move) => `${m.from === BAR ? 'bar' : m.from}/${m.to === 0 ? 'off' : m.to}${m.hit ? '*' : ''}`;
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 interface Coach {
-  tone: 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
   title: string;
-  /** What GNU Backgammon would play (when different), and the equity given up. */
-  move?: string;
-  note?: string;
-  cost?: string;
+  text: string;
 }
 
-/** GNU Backgammon's own skill thresholds (equity lost vs the best play). */
-function grade(loss: number, best: RankedPlay): Coach {
-  const move = best.play.moves.map(moveText).join('  ');
-  const cost = `−${loss.toFixed(2)}`;
-  if (loss < 0.04) return { tone: 'good', title: 'Good move', move, cost };
-  if (loss < 0.08) return { tone: 'doubtful', title: 'Doubtful', move, cost };
-  if (loss < 0.16) return { tone: 'error', title: 'Error', move, cost };
-  return { tone: 'blunder', title: 'Blunder', move, cost };
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+const NUM = ['', 'a', 'two', 'three', 'four'];
+
+function sentence(m: Move, n: number) {
+  const c = n > 1 ? `${NUM[n]} checkers` : 'a checker';
+  if (m.from === BAR) return `bring ${c} in from the bar onto point ${m.to}`;
+  if (m.to === 0) return `bear ${c} off from point ${m.from}`;
+  return `move ${c} from point ${m.from} to point ${m.to}${m.hit ? ', hitting the opponent' : ''}`;
+}
+
+/** Collapse identical consecutive moves (doubles) into one phrase. */
+function sentences(moves: Move[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < moves.length; ) {
+    let n = 1;
+    while (moves[i + n] && moves[i + n].from === moves[i].from && moves[i + n].to === moves[i].to) n++;
+    out.push(sentence(moves[i], n));
+    i += n;
+  }
+  return out;
+}
+
+/** Plain-English description of a play and why it is strong (point numbers are printed on the board). */
+function explain(start: Position, best: RankedPlay, played: Position | null, bot: string): string {
+  const res = best.play.result;
+  const how = sentences(best.play.moves).join(', then ');
+  const why: string[] = [];
+  const hits = best.play.moves.filter((m) => m.hit).length;
+  if (hits) why.push(`it hits ${bot}'s ${hits > 1 ? 'checkers and sends them' : 'checker and sends it'} back to the start`);
+  const made: number[] = [];
+  for (let p = 1; p <= 24; p++) if (own(res, 0, p) >= 2 && own(start, 0, p) < 2) made.push(p);
+  if (made.length) why.push(`it builds ${made.length > 1 ? 'safe points' : 'a safe point'} on ${made.join(' and ')} that ${bot} can't land on`);
+  const blots = (q: Position) => Array.from({ length: 24 }, (_, i) => own(q, 0, i + 1)).filter((n) => n === 1).length;
+  if (played && blots(res) < blots(played)) why.push('it leaves fewer of your checkers alone where they could be hit');
+  if (best.play.moves.some((m) => m.to === 0)) why.push('it gets checkers off the board');
+  return `${cap(how || 'Pass')}.${why.length ? ` Why: ${why.join('; ')}.` : ' Overall it gives you the strongest position.'}`;
+}
+
+function grade(loss: number, text: string): Coach {
+  const lead = loss < 0.04 ? 'Good move, but there was a slightly better one:' : loss < 0.08 ? 'Not ideal. A better move was:' : loss < 0.16 ? 'That was a mistake. A better move was:' : 'That was a big mistake. A much better move was:';
+  return { title: lead, text };
 }
 
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
@@ -106,6 +134,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   // GNU Backgammon's answer for the current roll, started in the background as soon as the dice land.
   const hintJob = useRef<Promise<RankedPlay | null> | null>(null);
   const [coach, setCoach] = useState<Coach | null>(null);
+  const [askDouble, setAskDouble] = useState(false);
   const rateSeq = useRef(0);
   const price = hintPrice(ctx, profile.champ?.tier);
 
@@ -187,12 +216,12 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     const best = await (hintJob.current ?? bestPlay(t.start, 0, t.dice, cubeOwner));
     if (!best || stale()) return;
     if (positionKey(best.play.result) === positionKey(t.pos))
-      return setCoach({ tone: 'best', title: 'Best move', note: `${pct(best.win)} to win` });
+      return setCoach({ title: 'Great move!', text: 'That is exactly what the engine would play.' });
     const eq = await playedEquity(t.start, 0, t.dice, cubeOwner, t.pos);
     if (eq === null || stale()) return;
     // A play the 0-ply filter skipped can score at or above the hint's pick at 2-ply: that's a best move too.
-    if (eq >= best.equity) return setCoach({ tone: 'best', title: 'Best move', note: 'Equal to the engine\'s pick' });
-    setCoach(grade(best.equity - eq, best));
+    if (eq >= best.equity) return setCoach({ title: 'Great move!', text: 'That is as good as the engine\'s best play.' });
+    setCoach(grade(best.equity - eq, explain(t.start, best, t.pos, bot.name)));
   };
 
   const finishHuman = (t: Turn, rate = true) => {
@@ -471,7 +500,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   const canOffer = phase === 'roll' && canDouble(cube, 0, match);
   let status = note;
   if (!status) {
-    if (phase === 'roll') status = canOffer ? 'Your turn: roll, or double the stakes first.' : 'Your turn: roll the dice.';
+    if (phase === 'roll') status = 'Your turn: tap the dice to roll.';
     else if (phase === 'move') {
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
@@ -521,7 +550,8 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
         dice={dice}
         cube={cube}
         flight={flight}
-        hint={phase === 'roll' && !dice ? 'YOUR TURN' : undefined}
+        rollable={phase === 'roll'}
+        onDiceTap={() => (canOffer ? setAskDouble(true) : roll())}
         arrows={phase === 'move' ? arrows : []}
         onTap={onTap}
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}
@@ -529,40 +559,16 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
       />
 
       <div class="slot">
-      {coach && phase !== 'move' && phase !== 'card' && (
-        <div class={`coach ${coach.tone}`} role="status">
-          <span class="coach-mark">{coach.tone === 'best' || coach.tone === 'good' ? '✓' : '!'}</span>
-          <div class="coach-body">
-            <div class="coach-title">{coach.title}</div>
-            <div class="coach-sub">
-              {coach.move ? (
-                <>
-                  Best was <b class="mv">{coach.move}</b>
-                </>
-              ) : (
-                coach.note
-              )}
-            </div>
-          </div>
-          {coach.cost && <span class="coach-cost">{coach.cost}</span>}
-        </div>
-      )}
-
-      {hint && phase === 'move' && (
-        <div class="hint-panel">
-          <div class="what">
-            <span class="hint-label">Suggested</span>
-            <strong class="mv">{hint.play.moves.map(moveText).join('  ')}</strong>
-            <small>
-              {pct(hint.win)} to win
-              {hint.winGammon >= 0.01 ? ` · ${pct(hint.winGammon)} gammon` : ''}
-            </small>
-          </div>
-          <button class="primary small" onClick={playHint}>
-            Play it
-          </button>
-        </div>
-      )}
+        {hint && phase === 'move' && turn && (
+          <p class="advice">
+            <b>Suggested:</b> {explain(turn.start, hint, null, bot.name)}
+          </p>
+        )}
+        {coach && phase !== 'move' && phase !== 'card' && (
+          <p class="advice">
+            <b>{coach.title}</b> {coach.text}
+          </p>
+        )}
       </div>
 
       <div class="player you">
@@ -579,18 +585,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
       </div>
 
       <div class="actions">
-        {phase === 'roll' && (
-          <>
-            {canOffer && (
-              <button class="secondary" onClick={offerDouble}>
-                Double ×{cube.value * 2}
-              </button>
-            )}
-            <button class="primary big" onClick={roll}>
-              🎲 Roll
-            </button>
-          </>
-        )}
+        {phase === 'roll' && <div class="waiting small">Tap the dice to roll</div>}
         {phase === 'move' && (
           <>
             <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
@@ -599,10 +594,46 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
               {thinking ? '🤔 …' : price ? `💡 ${fmt(price)}` : '💡 Free'}
             </button>
+            {hint && (
+              <button class="primary big" onClick={playHint}>
+                Play it
+              </button>
+            )}
           </>
         )}
         {(phase === 'busy' || phase === 'bot') && <div class="waiting">…</div>}
       </div>
+
+      {askDouble && phase === 'roll' && (
+        <div class="overlay">
+          <div class="card">
+            <h2>Double the stakes?</h2>
+            <p>
+              {bot.name} can accept (the game is then worth {cube.value * 2}×) or give up the game.
+            </p>
+            <div class="row">
+              <button
+                class="secondary"
+                onClick={() => {
+                  setAskDouble(false);
+                  roll();
+                }}
+              >
+                Just roll
+              </button>
+              <button
+                class="primary"
+                onClick={() => {
+                  setAskDouble(false);
+                  offerDouble();
+                }}
+              >
+                Double ×{cube.value * 2}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {phase === 'offer' && (
         <div class="overlay">
