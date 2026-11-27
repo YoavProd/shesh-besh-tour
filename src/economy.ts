@@ -228,6 +228,12 @@ export function enterChamp(p: Profile, tier: Tier, rng = Math.random): Profile {
 
 export const tierById = (id: string) => TIERS.find((t) => t.id === id)!;
 
+/** Price of one best-move hint: 2× the table stake, or 5% of the championship entry fee. */
+export function hintPrice(ctx: GameCtx, champTier: string | undefined): number {
+  if (ctx.type === 'table') return TABLES.find((t) => t.id === ctx.id)!.stake * 2;
+  return champTier ? tierById(champTier).fee * 0.05 : 0;
+}
+
 /** Your opponent in the current round. */
 export function champOpponent(c: Champ): string {
   const r = c.rounds[c.rounds.length - 1];

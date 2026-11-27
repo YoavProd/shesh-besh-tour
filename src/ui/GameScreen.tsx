@@ -3,11 +3,13 @@ import { botDoubles, botTakes, choosePlay } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
+import { loadNets, netsLoaded, rankPlays, RankedPlay } from '../engine/gnubg';
 import {
   addCoins,
   botById,
   finishChampMatch,
   GameSave,
+  hintPrice,
   LEVEL_NAMES,
   Profile,
   recordGame,
@@ -44,6 +46,22 @@ function lift(s: Position, owner: Player, pip: number): Position {
   return n;
 }
 
+/** Load GNU Backgammon's nets once (cached by the service worker for offline use). */
+async function ensureNets(): Promise<boolean> {
+  if (netsLoaded()) return true;
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}gnubg-nets.bin`);
+    if (!r.ok) return false;
+    loadNets(await r.arrayBuffer());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const moveText = (m: Move) => `${m.from === BAR ? 'bar' : m.from}/${m.to === 0 ? 'off' : m.to}${m.hit ? '*' : ''}`;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
   const values = diceToUse(d);
   const usedLeft: Record<number, number> = {};
@@ -75,6 +93,8 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
+  const [hint, setHint] = useState<RankedPlay | null>(null);
+  const price = hintPrice(ctx, profile.champ?.tier);
 
   const persist = (patch: Partial<GameSave>) => {
     g.current = { ...g.current, ...patch };
@@ -118,6 +138,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     let t = startTurn(p, 0, d);
     setTurn(t);
     setSelected(null);
+    setHint(null);
     setDice(diceView(0, d, t.remaining));
     if (t.maxLen === 0) {
       setPhase('busy');
@@ -146,6 +167,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     setTurn(null);
     setSelected(null);
     setDice(null);
+    setHint(null);
     setNote('');
     const r = gameResult(t.pos);
     if (r) return endGame(r.winner, r.multiplier * g.current.cube.value, r.kind);
@@ -297,12 +319,12 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     [turn, phase, selected],
   );
 
-  const playPath = async (path: Move[], animate: boolean) => {
-    if (!turn) return;
+  const playPath = async (path: Move[], animate: boolean, base = turn) => {
+    if (!base) return;
     setPhase('busy');
     setSelected(null);
-    let u = turn;
-    let cur = turn.pos;
+    let u = base;
+    let cur = base.pos;
     for (const m of path) {
       cur = await animateStep(cur, 0, m, animate ? 180 : 0);
       u = makeStep(u, m.from, m.die);
@@ -339,6 +361,36 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     setDice(diceView(0, u.dice, u.remaining));
     setSelected(null);
   };
+
+  /** Pay for GNU Backgammon's best play for this roll (charged once per turn). */
+  const askHint = async () => {
+    if (!turn || hint || phase !== 'move') return;
+    if (profile.coins < price) return setNote(`A hint costs ${fmt(price)} coins.`);
+    if (!(await ensureNets())) return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
+    const best = rankPlays(turn.start, 0, turn.dice, g.current.cube.owner)[0];
+    update((p) => addCoins(p, -price));
+    sfx('coin');
+    setHint(best);
+  };
+
+  const playHint = () => {
+    if (!turn || !hint) return;
+    const fresh = startTurn(turn.start, 0, turn.dice);
+    setPos(fresh.pos);
+    playPath(hint.play.moves, true, fresh);
+  };
+
+  // Arrows for the hint, drawn while the board is still at the start of the turn.
+  const arrows = useMemo(() => {
+    if (!hint || !turn || turn.made.length > 0) return [];
+    let s = turn.start;
+    return hint.play.moves.map((m) => {
+      const after = applyStep(s, 0, m.from, m.die).pos;
+      const a = { from: topSpot(s, 0, m.from), to: topSpot(after, 0, m.to) };
+      s = after;
+      return a;
+    });
+  }, [hint, turn]);
 
   const roll = () => {
     if (phase !== 'roll') return;
@@ -398,10 +450,27 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
         cube={cube}
         flight={flight}
         hint={phase === 'roll' && !dice ? 'YOUR TURN' : undefined}
+        arrows={phase === 'move' ? arrows : []}
         onTap={onTap}
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}
         onDrop={onDrop}
       />
+
+      {hint && phase === 'move' && (
+        <div class="hint-panel">
+          <span>💡</span>
+          <div class="what">
+            <strong>{hint.play.moves.map(moveText).join('  ')}</strong>
+            <small>
+              GNU Backgammon's best play · {pct(hint.win)} to win
+              {hint.winGammon >= 0.01 ? ` · ${pct(hint.winGammon)} gammon` : ''}
+            </small>
+          </div>
+          <button class="primary small" onClick={playHint}>
+            Play it
+          </button>
+        </div>
+      )}
 
       <div class="player you">
         <div class="avatar me">🙂</div>
@@ -433,6 +502,9 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
           <>
             <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
               ↶ Undo
+            </button>
+            <button class="secondary hint" onClick={askHint} disabled={!!hint || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
+              💡 {fmt(price)}
             </button>
             <button class={`primary big${complete ? ' pulse' : ''}`} onClick={() => complete && finishHuman(turn!)} disabled={!complete}>
               ✓ Done

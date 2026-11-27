@@ -79,6 +79,8 @@ export interface BoardProps {
   cube: Cube;
   flight: Flight | null;
   hint?: string;
+  /** Suggested move, drawn as numbered arrows. */
+  arrows?: { from: [number, number]; to: [number, number] }[];
   onTap: (pip: number | null) => void;
   onDragStart: (pip: number) => void;
   onDrop: (from: number, to: number | null) => void;
@@ -119,7 +121,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, arrows = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -263,6 +265,9 @@ export function Board(props: BoardProps) {
           <stop offset="0%" class="g1a" />
           <stop offset="100%" class="g1b" />
         </radialGradient>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
+        </marker>
       </defs>
       <rect width={VIEW_W} height={VIEW_H} rx={14} class="frame" />
       <rect x={M} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
@@ -292,6 +297,15 @@ export function Board(props: BoardProps) {
           {hint}
         </text>
       )}
+      {arrows.map((a, k) => (
+        <g key={`a${k}`} class="hint-arrow">
+          <line x1={a.from[0]} y1={a.from[1]} x2={a.to[0]} y2={a.to[1]} marker-end="url(#arrowhead)" />
+          <circle cx={a.from[0]} cy={a.from[1]} r={7} />
+          <text x={a.from[0]} y={a.from[1] + 3.5} text-anchor="middle">
+            {k + 1}
+          </text>
+        </g>
+      ))}
       {flight && (
         <g ref={flyRef} class="flying">
           <Checker x={0} y={0} owner={flight.owner} />

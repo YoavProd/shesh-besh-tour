@@ -26,7 +26,8 @@ export default defineConfig({
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      // .bin = GNU Backgammon's neural-net weights, cached so hints work offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,bin}'] },
     }),
   ],
   test: { include: ['src/**/*.test.ts'] },
