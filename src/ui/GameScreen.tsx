@@ -18,7 +18,7 @@ import {
   TABLES,
   tierById,
 } from '../economy';
-import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, pointsOf, why } from '../review';
+import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, pointsOf, prLine, PR_LEGEND, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
 
@@ -343,7 +343,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           lines: [
             how,
             acc === null ? 'No moves to rate this game.' : `Your score: ${acc} / 100`,
+            prLine(entries),
             acc === null ? '' : `${c.best} best · ${c.good} good · ${c.doubtful} doubtful · ${c.error} errors · ${c.blunder} blunders`,
+            acc === null ? '' : PR_LEGEND,
           ].filter(Boolean),
           actions: [
             ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
