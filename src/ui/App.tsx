@@ -1,0 +1,82 @@
+import { useRef, useState } from 'preact/hooks';
+import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
+import { setSoundEnabled } from '../sound';
+import { GameScreen } from './GameScreen';
+import { Lobby, Tab } from './Lobby';
+
+export function App() {
+  const ref = useRef<Profile>(loadProfile());
+  const [profile, setProfile] = useState(ref.current);
+  const [screen, setScreen] = useState<'lobby' | 'game'>(ref.current.game ? 'game' : 'lobby');
+  const [tab, setTab] = useState<Tab>('play');
+  const [gameKey, setGameKey] = useState(0);
+  setSoundEnabled(profile.sound);
+
+  /** Synchronous update: returns the new profile and saves it. */
+  const update = (fn: (p: Profile) => Profile): Profile => {
+    ref.current = fn(ref.current);
+    saveProfile(ref.current);
+    setProfile(ref.current);
+    return ref.current;
+  };
+
+  const play = () => {
+    setGameKey((k) => k + 1);
+    setScreen('game');
+  };
+
+  const startTable = (tableId: string): string | null => {
+    const t = TABLES.find((x) => x.id === tableId)!;
+    if (ref.current.game) return 'Finish your current game first.';
+    if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
+    const pool = BOTS.filter((b) => b.level === t.level);
+    const opp = pool[Math.floor(Math.random() * pool.length)];
+    update((p) => ({ ...p, game: newGame({ type: 'table', id: t.id }, opp.id, 0) }));
+    play();
+    return null;
+  };
+
+  const startChampMatch = () => {
+    const c = ref.current.champ!;
+    if (!ref.current.game) {
+      const opp = botById(champOpponent(c));
+      update((p) => ({ ...p, game: newGame({ type: 'champ' }, opp.id, tierById(c.tier).length) }));
+    }
+    play();
+  };
+
+  const theme = `app ${profile.equip.board} ${profile.equip.checkers} ${profile.equip.dice}`;
+
+  return (
+    <div class={theme}>
+      {screen === 'game' ? (
+        <GameScreen
+          key={gameKey}
+          profile={profile}
+          update={update}
+          onExit={(t) => {
+            if (t) setTab(t);
+            setScreen('lobby');
+          }}
+          onAgain={(id) => {
+            const err = startTable(id);
+            if (err) {
+              setTab('play');
+              setScreen('lobby');
+            }
+          }}
+        />
+      ) : (
+        <Lobby
+          profile={profile}
+          update={update}
+          tab={tab}
+          setTab={setTab}
+          startTable={startTable}
+          resume={play}
+          startChampMatch={startChampMatch}
+        />
+      )}
+    </div>
+  );
+}

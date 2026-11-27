@@ -1,0 +1,307 @@
+import type { Level } from './bots';
+import { initialPosition, Player, Position } from './engine/board';
+import { Cube, MatchState, newCube, newMatch } from './engine/game';
+
+// ---- catalogue ---------------------------------------------------------
+
+export interface Bot {
+  id: string;
+  name: string;
+  emoji: string;
+  level: Level;
+  line: string;
+  takesAll?: boolean;
+}
+
+const bot = (level: Level, name: string, emoji: string, line: string, takesAll = false): Bot => ({
+  id: name.toLowerCase().replace(/\W+/g, '-'),
+  name,
+  emoji,
+  level,
+  line,
+  takesAll,
+});
+
+export const BOTS: Bot[] = [
+  bot(1, 'Rosa', '🐣', 'I just like the clicky sound of the dice.'),
+  bot(1, 'Benny', '🧢', "Is it my turn? It's always my turn."),
+  bot(1, 'Noa', '🌻', 'I count pips on my fingers.'),
+  bot(1, 'Gil', '🎈', 'Doubles are lucky, right?'),
+  bot(2, 'Moshe', '🧔', 'Moshe never drops a double.', true),
+  bot(2, 'Dana', '🎧', 'I play the café circuit on Fridays.'),
+  bot(2, 'Omar', '☕', "Three coffees in. Let's go."),
+  bot(2, 'Yael', '📚', 'I read a book about this once.'),
+  bot(3, 'Viktor', '🦈', 'Blots are just invitations.'),
+  bot(3, 'Leila', '🕶️', "I don't bluff. I just double."),
+  bot(3, 'Marco', '🎲', 'The dice owe me.'),
+  bot(3, 'Tamar', '🧊', 'Cold math, warm coffee.'),
+  bot(4, 'Sensei Hiro', '🥋', 'Every checker has a purpose.'),
+  bot(4, 'The Professor', '🎩', "I've computed your next three moves."),
+  bot(4, 'Zohar', '👑', 'Undefeated in Jaffa since 1987.'),
+  bot(4, 'Ada', '🤖', 'Probability is my love language.'),
+  bot(4, 'Old Nissim', '🧓', 'I learned on a board my grandfather carved.'),
+  bot(4, 'Mira', '♟️', 'Chess was too easy.'),
+  bot(4, 'The Ghost', '👻', 'You never see my moves coming.'),
+  bot(4, 'Lady Luck', '🍀', 'Skill? Never heard of her.'),
+];
+
+export const botById = (id: string) => BOTS.find((b) => b.id === id)!;
+export const LEVEL_NAMES = ['', 'Rookie', 'Regular', 'Shark', 'Grandmaster'];
+
+export interface Table {
+  id: string;
+  name: string;
+  emoji: string;
+  stake: number;
+  level: Level;
+  unlock: number;
+}
+
+export const TABLES: Table[] = [
+  { id: 'cafe', name: 'Café', emoji: '☕', stake: 10, level: 1, unlock: 0 },
+  { id: 'club', name: 'Club', emoji: '🎱', stake: 50, level: 2, unlock: 2000 },
+  { id: 'casino', name: 'Casino', emoji: '🎰', stake: 250, level: 3, unlock: 10000 },
+  { id: 'high', name: 'High Roller', emoji: '💎', stake: 1000, level: 4, unlock: 50000 },
+];
+
+export interface Tier {
+  id: string;
+  name: string;
+  emoji: string;
+  fee: number;
+  length: number;
+  levels: Level[];
+}
+
+export const TIERS: Tier[] = [
+  { id: 'local', name: 'Local Cup', emoji: '🥉', fee: 100, length: 3, levels: [1, 2] },
+  { id: 'national', name: 'National', emoji: '🥈', fee: 1000, length: 5, levels: [2, 3] },
+  { id: 'world', name: 'World Open', emoji: '🥇', fee: 10000, length: 7, levels: [3, 4] },
+  { id: 'legends', name: 'Legends', emoji: '🏆', fee: 50000, length: 7, levels: [4] },
+];
+
+/** Pool = 8 entry fees. Winner takes 70%, runner-up 30%. */
+export const prizes = (t: Tier) => ({ first: t.fee * 8 * 0.7, second: t.fee * 8 * 0.3 });
+
+export type ItemKind = 'board' | 'checkers' | 'dice';
+export interface Item {
+  id: string;
+  kind: ItemKind;
+  name: string;
+  price: number;
+  swatch: string[];
+}
+
+export const ITEMS: Item[] = [
+  { id: 'board-classic', kind: 'board', name: 'Cedar', price: 0, swatch: ['#6b3f1d', '#2f5d45', '#a3412f', '#e8d6b0'] },
+  { id: 'board-night', kind: 'board', name: 'Midnight', price: 1500, swatch: ['#1b1f2e', '#232a40', '#5560a8', '#9aa3c7'] },
+  { id: 'board-marble', kind: 'board', name: 'Marble', price: 4000, swatch: ['#8d8a85', '#e9e6df', '#3f4a5a', '#b9a37a'] },
+  { id: 'board-ocean', kind: 'board', name: 'Lagoon', price: 8000, swatch: ['#0f4c5c', '#1d7a8a', '#f2a65a', '#f6e7cb'] },
+  { id: 'board-royal', kind: 'board', name: 'Royal', price: 25000, swatch: ['#3d0f2b', '#5e1742', '#d4af37', '#f3e3b5'] },
+  { id: 'checkers-classic', kind: 'checkers', name: 'Ivory & Ebony', price: 0, swatch: ['#f6ead6', '#2a2a2e'] },
+  { id: 'checkers-gold', kind: 'checkers', name: 'Gold & Onyx', price: 3000, swatch: ['#e9c46a', '#1b1b1b'] },
+  { id: 'checkers-ruby', kind: 'checkers', name: 'Pearl & Ruby', price: 6000, swatch: ['#f7f4ef', '#9b1d2a'] },
+  { id: 'checkers-neon', kind: 'checkers', name: 'Neon', price: 12000, swatch: ['#3ef0c4', '#ff4fa3'] },
+  { id: 'dice-classic', kind: 'dice', name: 'Bone', price: 0, swatch: ['#fdfaf3', '#1d120b'] },
+  { id: 'dice-red', kind: 'dice', name: 'Casino Red', price: 800, swatch: ['#c0392b', '#ffffff'] },
+  { id: 'dice-black', kind: 'dice', name: 'Obsidian', price: 2000, swatch: ['#16161a', '#f1c40f'] },
+  { id: 'dice-gold', kind: 'dice', name: 'Gilded', price: 10000, swatch: ['#d4af37', '#3b2314'] },
+];
+
+// ---- profile -----------------------------------------------------------
+
+export type GameCtx = { type: 'table'; id: string } | { type: 'champ' };
+
+export interface GameSave {
+  ctx: GameCtx;
+  botId: string;
+  match: MatchState;
+  cube: Cube;
+  pos: Position;
+  toAct: Player;
+  /** Dice rolled for the human turn in progress. */
+  dice: [number, number] | null;
+  /** A game that hasn't had its opening roll yet. */
+  fresh: boolean;
+}
+
+export const newGame = (ctx: GameCtx, botId: string, length: number): GameSave => ({
+  ctx,
+  botId,
+  match: newMatch(length),
+  cube: newCube(),
+  pos: initialPosition(),
+  toAct: 0,
+  dice: null,
+  fresh: true,
+});
+
+export interface Champ {
+  tier: string;
+  /** rounds[0] = the 8 entrants in bracket order ('you' or a bot id); rounds[r+1] = winners of round r. */
+  rounds: string[][];
+  result: 'playing' | 'out' | 'runnerUp' | 'champion';
+}
+
+export interface Stats {
+  games: number;
+  wins: number;
+  gammons: number;
+  biggestWin: number;
+  vsBot: Record<string, [number, number]>;
+  titles: Record<string, number>;
+}
+
+export interface Profile {
+  v: 1;
+  coins: number;
+  unlocked: string[];
+  owned: string[];
+  equip: Record<ItemKind, string>;
+  stats: Stats;
+  lastLoan: number;
+  sound: boolean;
+  tutorialDone: boolean;
+  game: GameSave | null;
+  champ: Champ | null;
+}
+
+export const newProfile = (): Profile => ({
+  v: 1,
+  coins: 1000,
+  unlocked: ['cafe', 'local'],
+  owned: ITEMS.filter((i) => i.price === 0).map((i) => i.id),
+  equip: { board: 'board-classic', checkers: 'checkers-classic', dice: 'dice-classic' },
+  stats: { games: 0, wins: 0, gammons: 0, biggestWin: 0, vsBot: {}, titles: {} },
+  lastLoan: 0,
+  sound: true,
+  tutorialDone: false,
+  game: null,
+  champ: null,
+});
+
+/** Change coins (never below 0) and unlock any table the new bankroll reaches. */
+export function addCoins(p: Profile, delta: number): Profile {
+  const coins = Math.max(0, Math.round(p.coins + delta));
+  const unlocked = [...p.unlocked];
+  for (const t of TABLES) if (coins >= t.unlock && !unlocked.includes(t.id)) unlocked.push(t.id);
+  return { ...p, coins, unlocked };
+}
+
+export const LOAN = 500;
+export const canLoan = (p: Profile, now = Date.now()) => p.coins < 50 && !p.game && now - p.lastLoan > 24 * 3600 * 1000;
+export const takeLoan = (p: Profile, now = Date.now()): Profile => ({ ...addCoins(p, LOAN), lastLoan: now });
+
+/** Record one finished game (table or championship) in the stats. */
+export function recordGame(p: Profile, botId: string, won: boolean, kind: 'single' | 'gammon' | 'backgammon', coinsWon: number): Profile {
+  const s = p.stats;
+  const vs = s.vsBot[botId] ?? [0, 0];
+  return {
+    ...p,
+    stats: {
+      ...s,
+      games: s.games + 1,
+      wins: s.wins + (won ? 1 : 0),
+      gammons: s.gammons + (won && kind !== 'single' ? 1 : 0),
+      biggestWin: Math.max(s.biggestWin, coinsWon),
+      vsBot: { ...s.vsBot, [botId]: won ? [vs[0] + 1, vs[1]] : [vs[0], vs[1] + 1] },
+    },
+  };
+}
+
+// ---- championships -----------------------------------------------------
+
+export function enterChamp(p: Profile, tier: Tier, rng = Math.random): Profile {
+  const pool = BOTS.filter((b) => tier.levels.includes(b.level)).map((b) => b.id);
+  const entrants = ['you'];
+  while (entrants.length < 8) {
+    const id = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    entrants.push(id);
+  }
+  // Shuffle so "you" can land anywhere in the bracket.
+  for (let i = entrants.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [entrants[i], entrants[j]] = [entrants[j], entrants[i]];
+  }
+  return { ...addCoins(p, -tier.fee), champ: { tier: tier.id, rounds: [entrants], result: 'playing' } };
+}
+
+export const tierById = (id: string) => TIERS.find((t) => t.id === id)!;
+
+/** Your opponent in the current round. */
+export function champOpponent(c: Champ): string {
+  const r = c.rounds[c.rounds.length - 1];
+  const i = r.indexOf('you');
+  return r[i % 2 ? i - 1 : i + 1];
+}
+
+/** Settle your match in the current round; simulates the other matches. */
+export function finishChampMatch(p: Profile, won: boolean, rng = Math.random): { profile: Profile; prize: number } {
+  const c = p.champ!;
+  const tier = tierById(c.tier);
+  const round = c.rounds[c.rounds.length - 1];
+  const winners: string[] = [];
+  for (let i = 0; i < round.length; i += 2) {
+    const [a, b] = [round[i], round[i + 1]];
+    if (a === 'you' || b === 'you') winners.push(won ? 'you' : a === 'you' ? b : a);
+    else {
+      const edge = (botById(a).level - botById(b).level) * 0.12;
+      winners.push(rng() < 0.5 + edge ? a : b);
+    }
+  }
+  const rounds = [...c.rounds, winners];
+  const final = round.length === 2;
+  let result: Champ['result'] = 'playing';
+  let prize = 0;
+  if (final) {
+    result = won ? 'champion' : 'runnerUp';
+    prize = won ? prizes(tier).first : prizes(tier).second;
+  } else if (!won) result = 'out';
+
+  let profile: Profile = { ...addCoins(p, prize), champ: { ...c, rounds, result } };
+  if (result === 'champion') {
+    const next = TIERS[TIERS.indexOf(tier) + 1];
+    const titles = { ...profile.stats.titles, [tier.id]: (profile.stats.titles[tier.id] ?? 0) + 1 };
+    profile = {
+      ...profile,
+      unlocked: next && !profile.unlocked.includes(next.id) ? [...profile.unlocked, next.id] : profile.unlocked,
+      stats: { ...profile.stats, titles },
+    };
+  }
+  return { profile, prize };
+}
+
+// ---- storage -----------------------------------------------------------
+
+const KEY = 'sbt.profile.v1';
+
+export function loadProfile(): Profile {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...newProfile(), ...JSON.parse(raw) };
+  } catch {
+    /* corrupted or unavailable storage: start fresh */
+  }
+  return newProfile();
+}
+
+export function saveProfile(p: Profile) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    /* storage unavailable: keep playing in memory */
+  }
+}
+
+export const exportCode = (p: Profile) => btoa(unescape(encodeURIComponent(JSON.stringify(p))));
+
+/** Parse a backup code; null if it isn't a valid save. */
+export function importCode(code: string): Profile | null {
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    if (data?.v !== 1 || typeof data.coins !== 'number' || !Array.isArray(data.owned)) return null;
+    return { ...newProfile(), ...data };
+  } catch {
+    return null;
+  }
+}

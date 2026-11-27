@@ -126,4 +126,28 @@ export function makeStep(t: Turn, from: number, die: number): Turn {
 
 export const turnComplete = (t: Turn) => t.made.length >= t.maxLen;
 
-export const undoTurn = (t: Turn): Turn => ({ ...t, pos: t.start, remaining: diceToUse(t.dice), made: [] });
+/** Take back the last step of the turn. */
+export function undoLast(t: Turn): Turn {
+  let u: Turn = { ...t, pos: t.start, remaining: diceToUse(t.dice), made: [] };
+  for (const m of t.made.slice(0, -1)) u = makeStep(u, m.from, m.die);
+  return u;
+}
+
+/**
+ * Where one checker can go this turn, using one or more dice in a row,
+ * with the shortest sequence of steps to get there.
+ */
+export function destinations(t: Turn, from: number): Map<number, Move[]> {
+  const out = new Map<number, Move[]>();
+  const explore = (u: Turn, at: number, path: Move[]) => {
+    for (const m of nextSteps(u)) {
+      if (m.from !== at) continue;
+      const p2 = path.concat(m);
+      const known = out.get(m.to);
+      if (!known || known.length > p2.length) out.set(m.to, p2);
+      if (m.to !== 0) explore(makeStep(u, m.from, m.die), m.to, p2);
+    }
+  };
+  explore(t, from, []);
+  return out;
+}

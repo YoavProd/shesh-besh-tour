@@ -1,11 +1,11 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
-import { GameScreen } from './ui/GameScreen';
+import { App } from './ui/App';
 import './styles.css';
 
 registerSW({ immediate: true });
 
-// Ask the browser not to evict saved games (helps on iOS).
+// Ask the browser not to evict saved progress (helps on iOS).
 navigator.storage?.persist?.().catch(() => {});
 
-render(<GameScreen />, document.getElementById('app')!);
+render(<App />, document.getElementById('app')!);

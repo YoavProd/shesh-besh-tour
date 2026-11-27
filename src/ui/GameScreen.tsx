@@ -1,264 +1,486 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { applyStep, BAR, initialPosition, OFF, pipCount, Player, Position } from '../engine/board';
-import { GameResult, gameResult, openingRoll, rollDice } from '../engine/game';
-import { diceToUse, makeStep, nextSteps, startTurn, Turn, turnComplete, undoTurn } from '../engine/moves';
-import { rookiePlay } from '../bots/rookie';
-import { Board } from './Board';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { botDoubles, botTakes, choosePlay } from '../bots';
+import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, toIndex } from '../engine/board';
+import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
+import { destinations, diceToUse, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
+import {
+  addCoins,
+  botById,
+  finishChampMatch,
+  GameSave,
+  LEVEL_NAMES,
+  Profile,
+  recordGame,
+  TABLES,
+  tierById,
+} from '../economy';
+import { sfx } from '../sound';
+import { Board, DiceView, Flight, topSpot } from './Board';
 
-const BOT = { name: 'Rosa', title: 'the Rookie', line: '"I just like the clicky sound of the dice."' };
-const SAVE_KEY = 'sbt.game.v1';
+type Phase = 'busy' | 'roll' | 'move' | 'bot' | 'offer' | 'card';
 
-type Phase = 'roll' | 'move' | 'nomove' | 'bot' | 'over';
-
-interface Saved {
-  pos: Position;
-  toAct: Player;
-  /** Dice already rolled for a human turn in progress. */
-  dice: [number, number] | null;
+interface Card {
+  emoji: string;
+  title: string;
+  lines: string[];
+  actions: { label: string; primary?: boolean; run: () => void }[];
 }
 
-function load(): Saved | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? (JSON.parse(raw) as Saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(s: Saved | null) {
-  try {
-    if (s) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-    else localStorage.removeItem(SAVE_KEY);
-  } catch {
-    /* storage unavailable: play on without saving */
-  }
+export interface GameProps {
+  profile: Profile;
+  update: (fn: (p: Profile) => Profile) => Profile;
+  onExit: (tab?: 'play' | 'tour') => void;
+  onAgain: (tableId: string) => void;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-export function GameScreen() {
-  const [pos, setPos] = useState<Position>(initialPosition);
-  const [phase, setPhase] = useState<Phase>('roll');
+/** The position with one checker picked up from `pip` (it is in the air while animating). */
+function lift(s: Position, owner: Player, pip: number): Position {
+  const n = clonePosition(s);
+  if (pip === BAR) n.bar[owner]--;
+  else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
+  return n;
+}
+
+function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
+  const values = diceToUse(d);
+  const usedLeft: Record<number, number> = {};
+  for (const v of values) usedLeft[v] = (usedLeft[v] ?? 0) + 1;
+  for (const r of remaining) usedLeft[r]--;
+  const used = values.map((v) => (usedLeft[v] > 0 ? (usedLeft[v]--, true) : false));
+  return { owner, values, used };
+}
+
+export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
+  const g = useRef<GameSave>(profile.game!);
+  const alive = useRef(true);
+  const flightKey = useRef(0);
+  const offerAnswer = useRef<((take: boolean) => void) | null>(null);
+  useEffect(() => () => void (alive.current = false), []);
+
+  const ctx = g.current.ctx;
+  const bot = botById(g.current.botId);
+  const table = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)! : null;
+  const tier = ctx.type === 'champ' && profile.champ ? tierById(profile.champ.tier) : null;
+
+  const [pos, setPos] = useState(g.current.pos);
+  const [cube, setCube] = useState(g.current.cube);
+  const [match, setMatch] = useState(g.current.match);
+  const [phase, setPhase] = useState<Phase>('busy');
   const [turn, setTurn] = useState<Turn | null>(null);
-  const [botDice, setBotDice] = useState<[number, number] | null>(null);
-  const [botRemaining, setBotRemaining] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [result, setResult] = useState<GameResult | null>(null);
+  const [dice, setDice] = useState<DiceView | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
   const [note, setNote] = useState('');
+  const [card, setCard] = useState<Card | null>(null);
 
-  // ---- turn flow -------------------------------------------------------
-
-  const finishIfOver = (p: Position): boolean => {
-    const r = gameResult(p);
-    if (!r) return false;
-    setResult(r);
-    setPhase('over');
-    setTurn(null);
-    save(null);
-    return true;
+  const persist = (patch: Partial<GameSave>) => {
+    g.current = { ...g.current, ...patch };
+    update((p) => ({ ...p, game: g.current }));
   };
 
-  const beginHumanTurn = (p: Position, dice: [number, number]) => {
-    const t = startTurn(p, 0, dice);
+  const animateStep = async (before: Position, owner: Player, m: Move, ms: number): Promise<Position> => {
+    const after = applyStep(before, owner, m.from, m.die).pos;
+    if (ms > 0) {
+      setPos(lift(before, owner, m.from));
+      setFlight({ key: ++flightKey.current, owner, from: topSpot(before, owner, m.from), to: topSpot(after, owner, m.to), ms });
+      await wait(ms);
+    }
+    setFlight(null);
+    setPos(after);
+    sfx(m.hit ? 'hit' : 'move');
+    return after;
+  };
+
+  // ---- game flow -------------------------------------------------------
+
+  const startGame = async () => {
+    const p0 = initialPosition();
+    const c = newCube();
+    setCard(null);
+    setPos(p0);
+    setCube(c);
+    persist({ pos: p0, cube: c, toAct: 0, dice: null, fresh: false });
+    setPhase('busy');
+    const { first, dice: d } = openingRoll();
+    sfx('roll');
+    setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start!' : `${bot.name} starts.`}`);
+    await wait(1600);
+    if (!alive.current) return;
+    if (first === 0) beginHuman(p0, d);
+    else botTurn(p0, [d[1], d[0]]);
+  };
+
+  const beginHuman = async (p: Position, d: [number, number]) => {
+    persist({ pos: p, toAct: 0, dice: d });
+    let t = startTurn(p, 0, d);
     setTurn(t);
     setSelected(null);
-    save({ pos: p, toAct: 0, dice });
+    setDice(diceView(0, d, t.remaining));
     if (t.maxLen === 0) {
-      setPhase('nomove');
+      setPhase('busy');
       setNote('No legal moves. Your turn passes.');
-      wait(1400).then(() => runBot(p));
-      return;
+      await wait(1600);
+      return botTurn(p);
     }
-    setPhase('move');
+    if (t.targets.size === 1) {
+      setPhase('busy');
+      setNote('Only one way to play. Moving for you.');
+      await wait(600);
+      let cur = p;
+      for (const m of legalPlays(p, 0, d)[0].moves) {
+        cur = await animateStep(cur, 0, m, 260);
+        t = makeStep(t, m.from, m.die);
+        setDice(diceView(0, d, t.remaining));
+      }
+      await wait(500);
+      return finishHuman(t);
+    }
     setNote('');
+    setPhase('move');
   };
 
-  const runBot = async (start: Position, openingDice?: [number, number]) => {
+  const finishHuman = (t: Turn) => {
+    setTurn(null);
+    setSelected(null);
+    setDice(null);
+    setNote('');
+    const r = gameResult(t.pos);
+    if (r) return endGame(r.winner, r.multiplier * g.current.cube.value, r.kind);
+    persist({ pos: t.pos, toAct: 1, dice: null });
+    botTurn(t.pos);
+  };
+
+  const botTurn = async (p: Position, opening?: [number, number]) => {
     setPhase('bot');
     setTurn(null);
     setSelected(null);
-    save({ pos: start, toAct: 1, dice: null });
     await wait(500);
-    const dice = openingDice ?? rollDice();
-    setBotDice(dice);
-    setBotRemaining(diceToUse(dice));
-    setNote(`${BOT.name} rolled ${dice[0]}-${dice[1]}`);
-    await wait(650);
-    const play = rookiePlay(start, 1, dice);
-    if (play.moves.length === 0) setNote(`${BOT.name} can't move.`);
-    let p = start;
-    const left = diceToUse(dice);
-    for (const m of play.moves) {
-      p = applyStep(p, 1, m.from, m.die).pos;
-      left.splice(left.indexOf(m.die), 1);
-      setPos(p);
-      setBotRemaining(left.slice());
-      await wait(420);
+    if (!alive.current) return;
+    const cur = g.current;
+    if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1)) {
+      sfx('coin');
+      setPhase('offer');
+      const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
+      if (!take) return endGame(1, cur.cube.value, 'single', true);
+      const c = { value: cur.cube.value * 2, owner: 0 as Player };
+      setCube(c);
+      persist({ cube: c });
+      setPhase('bot');
     }
-    if (finishIfOver(p)) return;
-    await wait(350);
-    setBotDice(null);
+    const d = opening ?? rollDice();
+    const remaining = diceToUse(d);
+    sfx('roll');
     setNote('');
+    setDice(diceView(1, d, remaining));
+    await wait(700);
+    const play = choosePlay(bot.level, p, 1, d);
+    if (play.moves.length === 0) {
+      setNote(`${bot.name} can't move.`);
+      await wait(1200);
+    }
+    let now = p;
+    for (const m of play.moves) {
+      if (!alive.current) return;
+      now = await animateStep(now, 1, m, 380);
+      remaining.splice(remaining.indexOf(m.die), 1);
+      setDice(diceView(1, d, remaining));
+      await wait(90);
+    }
+    if (!alive.current) return;
+    const r = gameResult(now);
+    if (r) return endGame(r.winner, r.multiplier * g.current.cube.value, r.kind);
+    await wait(350);
+    setDice(null);
+    setNote('');
+    persist({ pos: now, toAct: 0, dice: null });
     setPhase('roll');
-    save({ pos: p, toAct: 0, dice: null });
   };
 
-  const newGame = () => {
-    const p = initialPosition();
-    setPos(p);
-    setResult(null);
-    setBotDice(null);
-    const { first, dice } = openingRoll();
-    if (first === 0) {
-      setNote(`Opening roll: you ${dice[0]}, ${BOT.name} ${dice[1]}. You start.`);
-      beginHumanTurn(p, dice);
+  const offerDouble = async () => {
+    setPhase('busy');
+    setNote(`You offer ${bot.name} a double…`);
+    await wait(1000);
+    const cur = g.current;
+    if (botTakes(bot.level, cur.pos, 1, bot.takesAll)) {
+      const c = { value: cur.cube.value * 2, owner: 1 as Player };
+      setCube(c);
+      persist({ cube: c });
+      setNote(`${bot.name} takes! The game is now worth ${c.value}×.`);
+      setPhase('roll');
     } else {
-      setNote(`Opening roll: you ${dice[0]}, ${BOT.name} ${dice[1]}. ${BOT.name} starts.`);
-      runBot(p, [dice[1], dice[0]]);
+      endGame(0, cur.cube.value, 'single', true);
     }
   };
 
-  // Resume a saved game, or start fresh.
+  const endGame = (winner: Player, points: number, kind: WinKind, dropped = false) => {
+    const won = winner === 0;
+    sfx(won ? 'win' : 'lose');
+    setPhase('card');
+    setTurn(null);
+    setDice(null);
+    setNote('');
+    const m = afterGame(g.current.match, winner, points);
+    setMatch(m);
+    const how = dropped
+      ? won
+        ? `${bot.name} dropped your double.`
+        : 'You dropped the double.'
+      : kind === 'gammon'
+        ? 'Gammon! Worth double.'
+        : kind === 'backgammon'
+          ? 'Backgammon! Worth triple.'
+          : '';
+    const cubeLine = g.current.cube.value > 1 && !dropped ? `Cube was at ${g.current.cube.value}×.` : '';
+
+    if (table) {
+      const delta = table.stake * points * (won ? 1 : -1);
+      update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
+      setCard({
+        emoji: won ? '🎉' : '😬',
+        title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
+        lines: [how, cubeLine].filter(Boolean),
+        actions: [
+          { label: 'Lobby', run: () => onExit('play') },
+          { label: 'Play again', primary: true, run: () => onAgain(table.id) },
+        ],
+      });
+      return;
+    }
+
+    // Championship match.
+    if (matchWinner(m) === null) {
+      const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true };
+      g.current = next;
+      update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
+      setCard({
+        emoji: won ? '👍' : '🫤',
+        title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
+        lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
+        actions: [{ label: 'Next game', primary: true, run: startGame }],
+      });
+      return;
+    }
+    let prize = 0;
+    const after = update((p) => {
+      const r = finishChampMatch(recordGame({ ...p, game: null, tutorialDone: true }, bot.id, won, kind, 0), won);
+      prize = r.prize;
+      return r.profile;
+    });
+    const result = after.champ?.result;
+    if (prize > 0) setTimeout(() => sfx('coin'), 600);
+    setCard({
+      emoji: result === 'champion' ? '🏆' : result === 'runnerUp' ? '🥈' : won ? '✅' : '❌',
+      title:
+        result === 'champion' ? 'Champion!' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}!` : `${bot.name} knocks you out`,
+      lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
+      actions: [{ label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
+    });
+  };
+
+  // Start or resume.
   useEffect(() => {
-    const s = load();
-    if (!s) return newGame();
-    setPos(s.pos);
-    if (s.toAct === 1) runBot(s.pos);
-    else if (s.dice) beginHumanTurn(s.pos, s.dice);
+    const s = g.current;
+    if (s.fresh) startGame();
+    else if (s.toAct === 1) botTurn(s.pos);
+    else if (s.dice) beginHuman(s.pos, s.dice);
     else setPhase('roll');
   }, []);
 
   // ---- human input ----------------------------------------------------
 
-  const steps = useMemo(() => (turn && phase === 'move' ? nextSteps(turn) : []), [turn, phase]);
-  const movable = [...new Set(steps.map((m) => m.from))];
-  const targets = selected === null ? [] : steps.filter((m) => m.from === selected).map((m) => m.to);
+  const movable = useMemo(() => (turn && phase === 'move' ? [...new Set(nextSteps(turn).map((m) => m.from))] : []), [turn, phase]);
+  const dests = useMemo(
+    () => (turn && phase === 'move' && selected !== null ? destinations(turn, selected) : new Map<number, Move[]>()),
+    [turn, phase, selected],
+  );
 
-  const doStep = (from: number, die: number) => {
+  const playPath = async (path: Move[], animate: boolean) => {
     if (!turn) return;
-    const t = makeStep(turn, from, die);
-    setTurn(t);
-    setPos(t.pos);
-    const more = nextSteps(t);
-    // Keep the same checker selected if it can keep moving.
-    setSelected(more.some((m) => m.from === t.made[t.made.length - 1].to) ? t.made[t.made.length - 1].to : null);
-    if (more.length === 0 && gameResult(t.pos)) finishIfOver(t.pos);
-  };
-
-  const onPip = (pip: number) => {
-    if (phase !== 'move' || !turn) return;
-    if (selected !== null) {
-      const hit = steps.find((m) => m.from === selected && m.to === pip);
-      if (hit) return doStep(hit.from, hit.die);
-      if (pip === selected) {
-        // Tap the selected checker again: move it with the larger available die.
-        const own = steps.filter((m) => m.from === selected).sort((a, b) => b.die - a.die);
-        if (own[0]) return doStep(own[0].from, own[0].die);
-      }
+    setPhase('busy');
+    setSelected(null);
+    let u = turn;
+    let cur = turn.pos;
+    for (const m of path) {
+      cur = await animateStep(cur, 0, m, animate ? 180 : 0);
+      u = makeStep(u, m.from, m.die);
+      setDice(diceView(0, u.dice, u.remaining));
     }
-    setSelected(movable.includes(pip) ? pip : null);
+    setTurn(u);
+    if (turnComplete(u) && gameResult(u.pos)) return finishHuman(u);
+    setPhase('move');
   };
 
-  const onOff = () => {
-    if (phase !== 'move' || selected === null) return;
-    // Prefer the smallest die that bears this checker off.
-    const opts = steps.filter((m) => m.from === selected && m.to === OFF).sort((a, b) => a.die - b.die);
-    if (opts[0]) doStep(opts[0].from, opts[0].die);
+  const onTap = (pip: number | null) => {
+    if (phase !== 'move' || !turn) return;
+    if (pip !== null && selected !== null && dests.has(pip)) return playPath(dests.get(pip)!, true);
+    if (pip !== null && movable.includes(pip)) {
+      const d = destinations(turn, pip);
+      if (d.size === 1) return playPath([...d.values()][0], true);
+      return setSelected(pip === selected ? null : pip);
+    }
+    setSelected(null);
+  };
+
+  const onDrop = (from: number, to: number | null) => {
+    if (phase !== 'move' || !turn) return;
+    const d = destinations(turn, from);
+    if (to !== null && d.has(to)) return playPath(d.get(to)!, false);
+    setSelected(from); // show where it can go instead
+  };
+
+  const undo = () => {
+    if (!turn || turn.made.length === 0) return;
+    const u = undoLast(turn);
+    setTurn(u);
+    setPos(u.pos);
+    setDice(diceView(0, u.dice, u.remaining));
+    setSelected(null);
   };
 
   const roll = () => {
     if (phase !== 'roll') return;
-    beginHumanTurn(pos, rollDice());
+    sfx('roll');
+    beginHuman(pos, rollDice());
   };
-
-  const done = () => {
-    if (!turn || !turnComplete(turn)) return;
-    if (finishIfOver(turn.pos)) return;
-    runBot(turn.pos);
-  };
-
-  const undo = () => {
-    if (!turn) return;
-    const t = undoTurn(turn);
-    setTurn(t);
-    setPos(t.pos);
-    setSelected(null);
-  };
-
-  // Auto-select the bar checker: it is the only piece that may move.
-  useEffect(() => {
-    if (phase === 'move' && selected === null && movable.length === 1 && movable[0] === BAR) setSelected(BAR);
-  }, [phase, steps]);
 
   // ---- render ---------------------------------------------------------
 
-  const humanDice = turn ? (turn.dice[0] === turn.dice[1] ? diceToUse(turn.dice) : turn.dice.slice()) : null;
-  const botDiceShown = botDice ? (botDice[0] === botDice[1] ? diceToUse(botDice) : botDice.slice()) : null;
   const complete = turn !== null && phase === 'move' && turnComplete(turn);
+  const canOffer = phase === 'roll' && canDouble(cube, 0, match);
+  let status = note;
+  if (!status) {
+    if (phase === 'roll') status = canOffer ? 'Your turn: roll, or double the stakes first.' : 'Your turn: roll the dice.';
+    else if (phase === 'move') {
+      if (complete) status = 'All dice used. Tap Done, or Undo to change.';
+      else if (selected !== null) status = 'Tap a glowing spot to move there.';
+      else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
+      else status = 'Drag a checker, or tap it to see its moves.';
+    } else if (phase === 'bot') status = `${bot.name} is thinking…`;
+  }
 
-  let banner = note;
-  if (phase === 'move' && !banner) banner = complete ? 'Done? Tap Done to end your turn.' : selected === null ? 'Tap a glowing checker.' : 'Tap a highlighted point.';
-  if (phase === 'roll' && !banner) banner = 'Your turn. Roll the dice.';
+  const label = table ? `${table.emoji} ${table.name} · ${fmt(table.stake)}/pt` : tier ? `${tier.emoji} ${tier.name} · first to ${match.length}` : '';
+  const stakeNow = table ? table.stake * cube.value : cube.value;
 
   return (
     <div class="game">
-      <header class="opponent">
-        <div class="avatar">R</div>
+      <header class="topbar">
+        <button class="icon" aria-label="Back to lobby" onClick={() => onExit(ctx.type === 'champ' ? 'tour' : 'play')}>
+          ‹
+        </button>
+        <div class="ctx">{label}</div>
+        <div class="coins">🪙 {fmt(profile.coins)}</div>
+      </header>
+
+      <div class="player">
+        <div class="avatar">{bot.emoji}</div>
         <div class="who">
           <strong>
-            {BOT.name} <span class="muted">{BOT.title}</span>
+            {bot.name} <span class="tag">{LEVEL_NAMES[bot.level]}</span>
           </strong>
-          <span class="muted small">{BOT.line}</span>
+          <span class="line">“{bot.line}”</span>
         </div>
-        <div class="pips">{pipCount(pos, 1)}</div>
-      </header>
+        {match.length > 0 && <div class="score">{match.score[1]}</div>}
+        <div class="pip">
+          {pipCount(pos, 1)}
+          <small>pips</small>
+        </div>
+      </div>
 
       <Board
         pos={pos}
         movable={movable}
         selected={selected}
-        targets={targets}
-        dice={phase === 'bot' ? botDiceShown : humanDice}
-        remaining={phase === 'bot' ? botRemaining : turn?.remaining ?? []}
-        diceOwner={phase === 'bot' ? (botDice ? 1 : null) : turn ? 0 : null}
-        onPip={onPip}
-        onOff={onOff}
+        dests={[...dests.keys()]}
+        dice={dice}
+        cube={cube}
+        flight={flight}
+        hint={phase === 'roll' && !dice ? 'YOUR TURN' : undefined}
+        onTap={onTap}
+        onDragStart={(pip) => phase === 'move' && setSelected(pip)}
+        onDrop={onDrop}
       />
 
-      <div class="banner">{banner}</div>
-
-      <footer class="controls">
-        <div class="pips you">
-          You <strong>{pipCount(pos, 0)}</strong>
+      <div class="player you">
+        <div class="avatar me">🙂</div>
+        <div class="who">
+          <strong>You</strong>
+          <span class="line status">{status}</span>
         </div>
+        {match.length > 0 && <div class="score">{match.score[0]}</div>}
+        <div class="pip">
+          {pipCount(pos, 0)}
+          <small>pips</small>
+        </div>
+      </div>
+
+      <div class="actions">
         {phase === 'roll' && (
-          <button class="primary" onClick={roll}>
-            Roll
-          </button>
-        )}
-        {phase === 'move' && (
           <>
-            <button onClick={undo} disabled={!turn || turn.made.length === 0}>
-              Undo
-            </button>
-            <button class="primary" onClick={done} disabled={!complete}>
-              Done
+            {canOffer && (
+              <button class="secondary" onClick={offerDouble}>
+                Double ×{cube.value * 2}
+              </button>
+            )}
+            <button class="primary big" onClick={roll}>
+              🎲 Roll
             </button>
           </>
         )}
-      </footer>
+        {phase === 'move' && (
+          <>
+            <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
+              ↶ Undo
+            </button>
+            <button class={`primary big${complete ? ' pulse' : ''}`} onClick={() => complete && finishHuman(turn!)} disabled={!complete}>
+              ✓ Done
+            </button>
+          </>
+        )}
+        {(phase === 'busy' || phase === 'bot') && <div class="waiting">…</div>}
+      </div>
 
-      {phase === 'over' && result && (
+      {phase === 'offer' && (
         <div class="overlay">
           <div class="card">
-            <h2>{result.winner === 0 ? 'You win!' : `${BOT.name} wins`}</h2>
+            <div class="card-emoji">{bot.emoji}</div>
+            <h2>
+              {bot.name} doubles to {cube.value * 2}
+            </h2>
             <p>
-              {result.kind === 'single' ? 'A single game' : result.kind === 'gammon' ? 'Gammon! (×2)' : 'Backgammon!! (×3)'}
+              {table
+                ? `Take to keep playing for ${fmt(stakeNow * 2)} coins per point, or drop and lose ${fmt(stakeNow)} now.`
+                : `Take to play this game for ${cube.value * 2} points, or drop and give up ${cube.value} now.`}
             </p>
-            <button class="primary" onClick={newGame}>
-              Play again
-            </button>
+            <div class="row">
+              <button class="secondary" onClick={() => offerAnswer.current?.(false)}>
+                Drop
+              </button>
+              <button class="primary" onClick={() => offerAnswer.current?.(true)}>
+                Take
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'card' && card && (
+        <div class="overlay">
+          <div class="card">
+            <div class="card-emoji">{card.emoji}</div>
+            <h2>{card.title}</h2>
+            {card.lines.map((l) => (
+              <p>{l}</p>
+            ))}
+            <div class="row">
+              {card.actions.map((a) => (
+                <button class={a.primary ? 'primary' : 'secondary'} onClick={a.run}>
+                  {a.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

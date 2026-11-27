@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAR, initialPosition, own, pipCount, Player, Position, toIndex } from './board';
-import { gameResult } from './game';
-import { legalPlays, makeStep, nextSteps, startTurn, turnComplete, uniquePlays } from './moves';
+import { afterGame, canDouble, gameResult, matchWinner, newMatch } from './game';
+import { destinations, legalPlays, makeStep, nextSteps, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
 
 /** Build a position from per-player maps of pip → count (in each player's own pips). */
 function pos(p0: Record<number, number>, p1: Record<number, number>, extra: Partial<Position> = {}): Position {
@@ -105,6 +105,39 @@ describe('step-by-step turns', () => {
     const steps = nextSteps(t);
     expect(steps.length).toBe(1);
     expect(steps[0].die).toBe(6);
+  });
+});
+
+describe('turn helpers', () => {
+  it('offers combined destinations for one checker and undoes one step', () => {
+    let t = startTurn(initialPosition(), 0, [6, 5]);
+    const d = destinations(t, 24);
+    // 24→19 is blocked (opponent's 6-point), so the 5 only works after the 6.
+    expect([...d.keys()].sort((a, b) => a - b)).toEqual([13, 18]);
+    expect(d.get(13)!.length).toBe(2);
+    t = makeStep(t, 24, 6);
+    t = makeStep(t, 18, 5);
+    t = undoLast(t);
+    expect(t.made.length).toBe(1);
+    expect(own(t.pos, 0, 18)).toBe(1);
+  });
+});
+
+describe('cube and match', () => {
+  it('handles doubling rights and the Crawford game', () => {
+    let m = newMatch(3);
+    const cube = { value: 1, owner: null };
+    expect(canDouble(cube, 0, m)).toBe(true);
+    expect(canDouble({ value: 2, owner: 1 }, 0, m)).toBe(false);
+    m = afterGame(m, 0, 2); // 2-0 in a 3-point match: next game is Crawford
+    expect(m.crawford).toBe(true);
+    expect(canDouble(cube, 1, m)).toBe(false);
+    m = afterGame(m, 1, 1); // post-Crawford
+    expect(m.crawford).toBe(false);
+    expect(canDouble(cube, 1, m)).toBe(true);
+    expect(canDouble(cube, 0, m)).toBe(false); // 2 + 1 already wins: cube is dead for player 0
+    m = afterGame(m, 0, 1);
+    expect(matchWinner(m)).toBe(0);
   });
 });
 
