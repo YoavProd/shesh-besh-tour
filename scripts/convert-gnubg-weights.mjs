@@ -1,7 +1,8 @@
 // Converts GNU Backgammon's text weights file (gnubg.weights, GPL-3.0) into the
 // compact binary the app loads: public/gnubg-nets.bin.
 // Usage: node scripts/convert-gnubg-weights.mjs path/to/gnubg.weights
-// Keeps the first three nets in file order: contact, race, crashed.
+// Keeps the six nets in file order: contact, race, crashed, then the pruning nets
+// (contact, crashed, race) used to pick replies quickly in 2-ply search.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const lines = readFileSync(process.argv[2], 'utf8').split('\n');
@@ -9,7 +10,7 @@ if (!lines[0].startsWith('GNU Backgammon 1.01')) throw new Error('not a gnubg 1.
 
 let at = 1;
 const parts = [];
-for (let net = 0; net < 3; net++) {
+for (let net = 0; net < 6; net++) {
   const [nIn, nHid, nOut, , betaH, betaO] = lines[at++].trim().split(/\s+/);
   const count = +nIn * +nHid + +nHid * +nOut + +nHid + +nOut;
   const header = new Int32Array([+nIn, +nHid, +nOut]);

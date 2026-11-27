@@ -3,7 +3,8 @@ import { botDoubles, botTakes, choosePlay } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, toIndex } from '../engine/board';
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
-import { loadNets, netsLoaded, rankPlays, RankedPlay } from '../engine/gnubg';
+import type { RankedPlay } from '../engine/gnubg';
+import { bestPlay } from './hint';
 import {
   addCoins,
   botById,
@@ -46,19 +47,6 @@ function lift(s: Position, owner: Player, pip: number): Position {
   return n;
 }
 
-/** Load GNU Backgammon's nets once (cached by the service worker for offline use). */
-async function ensureNets(): Promise<boolean> {
-  if (netsLoaded()) return true;
-  try {
-    const r = await fetch(`${import.meta.env.BASE_URL}gnubg-nets.bin`);
-    if (!r.ok) return false;
-    loadNets(await r.arrayBuffer());
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const moveText = (m: Move) => `${m.from === BAR ? 'bar' : m.from}/${m.to === 0 ? 'off' : m.to}${m.hit ? '*' : ''}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -94,6 +82,9 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
+  const [thinking, setThinking] = useState(false);
+  // GNU Backgammon's answer for the current roll, started in the background as soon as the dice land.
+  const hintJob = useRef<Promise<RankedPlay | null> | null>(null);
   const price = hintPrice(ctx, profile.champ?.tier);
 
   const persist = (patch: Partial<GameSave>) => {
@@ -161,6 +152,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     }
     setNote('');
     setPhase('move');
+    hintJob.current = bestPlay(p, 0, d, g.current.cube.owner);
   };
 
   const finishHuman = (t: Turn) => {
@@ -364,11 +356,19 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
 
   /** Pay for GNU Backgammon's best play for this roll (charged once per turn). */
   const askHint = async () => {
-    if (!turn || hint || phase !== 'move') return;
+    if (!turn || hint || thinking || phase !== 'move') return;
     if (profile.coins < price) return setNote(`A hint costs ${fmt(price)} coins.`);
-    if (!(await ensureNets())) return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
-    const best = rankPlays(turn.start, 0, turn.dice, g.current.cube.owner)[0];
-    update((p) => addCoins(p, -price));
+    setThinking(true);
+    const start = turn.start;
+    hintJob.current ??= bestPlay(start, 0, turn.dice, g.current.cube.owner);
+    const best = await hintJob.current;
+    setThinking(false);
+    if (!best) {
+      hintJob.current = null;
+      return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
+    }
+    if (!alive.current || g.current.pos !== start) return; // turn moved on while thinking: don't charge
+    update((p) => addCoins(p, -price)); // charged only once an answer is ready
     sfx('coin');
     setHint(best);
   };
@@ -462,7 +462,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
           <div class="what">
             <strong>{hint.play.moves.map(moveText).join('  ')}</strong>
             <small>
-              GNU Backgammon's best play · {pct(hint.win)} to win
+              GNU Backgammon, world-class 2-ply · {pct(hint.win)} to win
               {hint.winGammon >= 0.01 ? ` · ${pct(hint.winGammon)} gammon` : ''}
             </small>
           </div>
@@ -503,8 +503,8 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
             <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
               ↶ Undo
             </button>
-            <button class="secondary hint" onClick={askHint} disabled={!!hint || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
-              💡 {fmt(price)}
+            <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
+              {thinking ? '🤔 …' : `💡 ${fmt(price)}`}
             </button>
             <button class={`primary big${complete ? ' pulse' : ''}`} onClick={() => complete && finishHuman(turn!)} disabled={!complete}>
               ✓ Done

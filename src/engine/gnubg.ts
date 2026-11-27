@@ -31,9 +31,9 @@ interface Net {
   ot: Float32Array;
 }
 
-let nets: { contact: Net; race: Net; crashed: Net } | null = null;
+let nets: { contact: Net; race: Net; crashed: Net; pContact: Net; pCrashed: Net; pRace: Net } | null = null;
 
-/** Load the converted gnubg weights (contact, race, crashed). */
+/** Load the converted gnubg weights (contact, race, crashed + the three pruning nets). */
 export function loadNets(buf: ArrayBuffer) {
   let off = 0;
   const read = (): Net => {
@@ -46,7 +46,7 @@ export function loadNets(buf: ArrayBuffer) {
     const take = (n: number) => f.subarray(p, (p += n));
     return { nIn, nHid, nOut, betaH: f[0], betaO: f[1], hw: take(nIn * nHid), ow: take(nHid * nOut), ht: take(nHid), ot: take(nOut) };
   };
-  nets = { contact: read(), race: read(), crashed: read() };
+  nets = { contact: read(), race: read(), crashed: read(), pContact: read(), pCrashed: read(), pRace: read() };
 }
 
 export const netsLoaded = () => nets !== null;
@@ -633,21 +633,137 @@ function cl2cf(o: Outputs, cube: CubeSide, x: number): number {
   return utility(o) * (1 - x) + moneyLive(w, l, o[0], cube) * x;
 }
 
-function efficiency(g: GBoard, pc: PosClass): number {
+/** Cube efficiency for Janowski's formula; gnubg uses different constants at >= 2 plies. */
+function efficiency(g: GBoard, pc: PosClass, ctxPlies: number): number {
+  const k = ctxPlies >= 2 ? 0 : 1;
   if (pc === 'over') return 0;
-  if (pc !== 'race') return 0.76;
+  if (pc !== 'race') return [0.68, 0.76][k];
   const pips = g[1].reduce((t, n, i) => t + n * (i + 1), 0);
-  return Math.min(0.8, Math.max(0.6, pips * 0.0025 + 0.6));
+  return Math.min([0.7, 0.8][k], Math.max(0.6, pips * [0.00125, 0.0025][k] + [0.55, 0.6][k]));
 }
 
-/** Cubeful equity (per unit cube) for the side on roll, who may double first. */
-export function cubefulEquity(g: GBoard, cube: CubeSide): { equity: number; out: Outputs } {
+// ---- n-ply cubeful search (EvaluatePositionCubeful4, FindBestMoveInEval, FindnSaveBestMoves)
+
+/** gnubg's cubeinfo for money play. Sides are labels 0/1; nCube -1 = this cube position doesn't exist. */
+interface CI {
+  nCube: number;
+  owner: -1 | 0 | 1;
+  fMove: 0 | 1;
+}
+const NA: CI = { nCube: -1, owner: -1, fMove: 0 };
+const flip = (f: 0 | 1) => (1 - f) as 0 | 1;
+const cubeSide = (c: CI): CubeSide => (c.owner === -1 ? 'centre' : c.owner === c.fMove ? 'mine' : 'theirs');
+const mayDouble = (c: CI) => c.owner === -1 || c.owner === c.fMove;
+
+/** For each cube position: "no double" and, if the roller may double, "doubled" (MakeCubePos). */
+function makeCubePos(cubes: CI[], invert: boolean): CI[] {
+  const out: CI[] = [];
+  for (const c of cubes) {
+    const fMove = invert ? flip(c.fMove) : c.fMove;
+    out.push(c.nCube > 0 ? { ...c, fMove } : NA);
+    out.push(c.nCube > 0 && mayDouble(c) ? { nCube: c.nCube * 2, owner: flip(c.fMove), fMove } : NA);
+  }
+  return out;
+}
+
+/** Pick the better of no double / double-take / double-pass for each cube position (GetECF3). */
+function getECF3(cf: number[], aci: CI[]): number[] {
+  const res: number[] = [];
+  for (let i = 0; i < aci.length; i += 2) {
+    if (aci[i + 1].nCube > 0) {
+      const nd = cf[i];
+      const dt = 2 * cf[i + 1];
+      res.push(dt >= nd && 1 >= nd ? (dt >= 1 ? 1 : dt) : nd);
+    } else res.push(cf[i]);
+  }
+  return res;
+}
+
+interface Node {
+  out: Outputs;
+  cf: number[];
+}
+
+/** Cubeless outputs and cubeful equities (one per cube position) for `roller` on roll at `pos`. */
+function cubeful(pos: Position, roller: Player, cubes: CI[], move: CI, ctx: number, plies: number): Node {
+  const g = toGBoard(pos, roller);
+  const pc = classify(g);
+  if (pc !== 'over' && plies > 0) {
+    const next = makeCubePos(cubes, true);
+    const sumO = [0, 0, 0, 0, 0];
+    const sumC = new Array(next.length).fill(0);
+    const moveOpp: CI = { ...move, fMove: flip(move.fMove) };
+    for (let a = 1; a <= 6; a++)
+      for (let b = 1; b <= a; b++) {
+        const w = a === b ? 1 : 2;
+        const after = bestMoveInEval(pos, roller, [a, b], move, ctx);
+        const r = cubeful(after, other(roller), next, moveOpp, ctx, plies - 1);
+        for (let i = 0; i < 5; i++) sumO[i] += w * r.out[i];
+        for (let i = 0; i < next.length; i++) sumC[i] += w * r.cf[i];
+      }
+    const out: Outputs = [1 - sumO[0] / 36, sumO[3] / 36, sumO[4] / 36, sumO[1] / 36, sumO[2] / 36];
+    return { out, cf: getECF3(sumC.map((x) => -x / 36), makeCubePos(cubes, false)) };
+  }
   const out = evaluate(g);
-  const x = efficiency(g, classify(g));
-  const nd = cl2cf(out, cube, x);
-  if (cube === 'theirs') return { equity: nd, out };
-  const dt = 2 * cl2cf(out, 'theirs', x);
-  return { equity: dt >= nd && 1 >= nd ? Math.min(dt, 1) : nd, out };
+  const x = efficiency(g, pc, ctx);
+  const here = makeCubePos(cubes, false);
+  return { out, cf: getECF3(here.map((c) => (c.nCube > 0 ? cl2cf(out, cubeSide(c), x) : 0)), here) };
+}
+
+interface Scored {
+  play: Play;
+  score: number; // mover's cubeful equity
+  score2: number; // mover's cubeless equity (tie-break)
+  out: Outputs; // mover's cubeless outputs
+}
+
+/** ScoreMove: evaluate the position after `play` with the opponent on roll, then invert. */
+function scoreMove(play: Play, mover: Player, ci: CI, ctx: number, plies: number): Scored {
+  const ciOpp: CI = { ...ci, fMove: flip(ci.fMove) };
+  const r = cubeful(play.result, other(mover), [ciOpp], ciOpp, ctx, plies);
+  const out: Outputs = [1 - r.out[0], r.out[3], r.out[4], r.out[1], r.out[2]];
+  return { play, score: -r.cf[0], score2: utility(out), out };
+}
+
+const better = (a: Scored, b: Scored) => a.score > b.score || (a.score === b.score && a.score2 > b.score2);
+const bestOf = (xs: Scored[]) => xs.reduce((best, x) => (better(x, best) ? x : best));
+
+/** The roller's move inside the search: pruning nets shortlist, then 0-ply picks (FindBestMoveInEval). */
+function bestMoveInEval(pos: Position, roller: Player, dice: [number, number], ci: CI, ctx: number): Position {
+  const plays = uniquePlays(legalPlays(pos, roller, dice));
+  if (plays[0].moves.length === 0) return pos;
+  if (plays.length === 1) return plays[0].result;
+  const prune = 5 + Math.floor(Math.log2(plays.length));
+  const full = (list: Play[]) => bestOf(list.map((pl) => scoreMove(pl, roller, ci, ctx, 0))).play.result;
+  if (plays.length <= prune) return full(plays);
+
+  const scores: number[] = [];
+  const keep: number[] = [];
+  let cls: PosClass | null = null;
+  for (let i = 0; i < plays.length; i++) {
+    const g = toGBoard(plays[i].result, other(roller));
+    const pc = classify(g);
+    if (i === 0 ? pc === 'over' : pc !== cls) return full(plays);
+    cls = pc;
+    const net = pc === 'race' ? nets!.pRace : pc === 'crashed' ? nets!.pCrashed : nets!.pContact;
+    const input = new Float64Array(200);
+    baseInputs(g, input);
+    const out = runNet(net, input);
+    sanityCheck(g, out);
+    scores[i] = utility(out); // opponent's equity: lower is better for the roller
+    // Keep the `prune` lowest scores; keep[0] holds the worst of those (gnubg's bmovesi).
+    if (i < prune) {
+      keep[i] = i;
+      if (scores[i] > scores[keep[0]]) [keep[i], keep[0]] = [keep[0], i];
+    } else if (scores[i] < scores[keep[0]]) {
+      let m = 0;
+      keep[0] = i;
+      for (let k = 1; k < prune; k++) if (scores[keep[k]] > scores[keep[m]]) m = k;
+      keep[0] = keep[m];
+      keep[m] = i;
+    }
+  }
+  return full(keep.map((i) => plays[i]));
 }
 
 // ---- bridge to the app's board model ----------------------------------------
@@ -667,17 +783,19 @@ export interface RankedPlay {
 }
 
 /**
- * Rank every legal play for `player` with GNU Backgammon's 0-ply evaluation:
- * after each play the opponent is on roll; their cubeful equity, negated, is the score.
- * `cubeOwner`: who owns the cube (null = centred).
+ * Rank legal plays for `player` the way gnubg's `hint` does (FindnSaveBestMoves):
+ * 0-ply: every play at 0-ply. 2-ply ("world class"): screen all plays at 0-ply, keep up to 8
+ * within 0.16 of the best, then search those 2 plies deep. `cubeOwner`: null = centred.
  */
-export function rankPlays(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null): RankedPlay[] {
-  const opp = other(player);
-  const oppCube: CubeSide = cubeOwner === null ? 'centre' : cubeOwner === opp ? 'mine' : 'theirs';
-  return uniquePlays(legalPlays(pos, player, dice))
-    .map((play) => {
-      const { equity, out } = cubefulEquity(toGBoard(play.result, opp), oppCube);
-      return { play, equity: -equity, win: 1 - out[0], winGammon: out[3], loseGammon: out[1] };
-    })
-    .sort((a, b) => b.equity - a.equity);
+export function rankPlays(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, plies: 0 | 2 = 0): RankedPlay[] {
+  const ci: CI = { nCube: 1, owner: cubeOwner === null ? -1 : cubeOwner === player ? 0 : 1, fMove: 0 };
+  const sort = (xs: Scored[]) => xs.sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
+  let scored = sort(uniquePlays(legalPlays(pos, player, dice)).map((pl) => scoreMove(pl, player, ci, plies, 0)));
+  if (plies === 2) {
+    let n = 0;
+    while (n < Math.min(scored.length, 8) && scored[n].score >= scored[0].score - 0.16) n++;
+    if (n > 1) scored = sort(scored.slice(0, n).map((s) => scoreMove(s.play, player, ci, plies, plies)));
+    else scored = scored.slice(0, 1);
+  }
+  return scored.map((s) => ({ play: s.play, equity: s.score, win: s.out[0], winGammon: s.out[1], loseGammon: s.out[3] }));
 }

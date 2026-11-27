@@ -22,4 +22,12 @@ describe('GNU Backgammon port', () => {
       expect(Math.abs(best.equity - c.bestEq)).toBeLessThan(1e-5);
     }
   });
+
+  // Bearoff positions are excluded: gnubg uses exact bearoff tables there, the port uses the race net.
+  it(`matches gnubg's 2-ply hint on ${fixture.twoPly.cases.length} positions`, () => {
+    for (const c of fixture.twoPly.cases) {
+      const best = rankPlays(c.pos as Position, c.p as Player, c.dice as [number, number], null, 2)[0];
+      expect(Math.abs(best.equity - c.bestEq)).toBeLessThan(1e-4);
+    }
+  }, 60_000);
 });
