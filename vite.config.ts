@@ -27,7 +27,10 @@ export default defineConfig({
         ],
       },
       // .bin = GNU Backgammon's neural-net weights, cached so hints work offline.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,bin}'] },
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin}'] },
     }),
   ],
   test: { include: ['src/**/*.test.ts'] },
