@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
 import { accuracy, countTones, pointsOf, TONE_LABEL, TONES, toneOf } from '../review';
+import { xgid } from '../engine/ids';
+import { newMatch } from '../engine/game';
 import { Board, playArrows } from './Board';
 
 const noop = () => {};
@@ -22,6 +24,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
     }
   };
   const values = diceToUse(e.dice);
+  // shortcut: the cube isn't stored per rated turn, so the XGID shows a centred cube in a money game
+  const id = xgid({ pos: e.start, onRoll: 0, cube: { value: 1, owner: null }, dice: e.dice, doubled: false, match: newMatch(0) });
 
   return (
     <div class="game review">
@@ -70,6 +74,12 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
       />
 
       <div class="review-text">
+        <p>
+          <small>{id}</small>{' '}
+          <button class="secondary" onClick={() => navigator.clipboard?.writeText(id)}>
+            Copy
+          </button>
+        </p>
         <div class="review-head">
           <strong>
             Move {i + 1} of {lr.entries.length} · rolled {e.dice[0]}-{e.dice[1]}

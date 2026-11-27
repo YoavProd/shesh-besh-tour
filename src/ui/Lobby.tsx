@@ -32,6 +32,7 @@ interface LobbyProps {
   setTab: (t: Tab) => void;
   startTable: (id: string) => string | null;
   startTraining: (level: Level) => void;
+  startFromIds: (text: string) => string | null;
   reviewLast: () => void;
   resume: () => void;
   startChampMatch: () => void;
@@ -91,7 +92,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable, startTraining, reviewLast } = props;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -128,6 +129,22 @@ function PlayTab(props: LobbyProps) {
               <span class="tile-side">Train ›</span>
             </button>
           ))}
+          <button
+            class="tile"
+            disabled={!!profile.game}
+            onClick={() => {
+              const text = prompt('Paste an XGID, or a gnubg Position ID:Match ID');
+              if (text) setErr(startFromIds(text));
+            }}
+          >
+            <span class="tile-emoji">📋</span>
+            <span class="tile-main">
+              <strong>Paste position</strong>
+              <small>XGID or gnubg ID</small>
+            </span>
+            <span class="tile-side">Load ›</span>
+          </button>
+          {err && <p class="error">{err}</p>}
         </>
       ) : (
         <CompetitiveTables profile={profile} update={update} startTable={startTable} err={err} setErr={setErr} />
