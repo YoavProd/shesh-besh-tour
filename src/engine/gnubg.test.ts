@@ -7,7 +7,7 @@ import type { Player, Position } from './board';
 
 // Reference values captured from the real GNU Backgammon 1.08.003 (see fixture "source").
 beforeAll(() => {
-  const b = readFileSync('public/gnubg-nets.bin');
+  const b = readFileSync('src/engine/gnubg-nets.bin');
   loadNets(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 });
 

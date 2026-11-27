@@ -1,5 +1,7 @@
 import type { Player, Position } from '../engine/board';
 import type { RankedPlay } from '../engine/gnubg';
+// Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
+import netsUrl from '../engine/gnubg-nets.bin?url';
 
 let worker: Worker | null = null;
 let ready: Promise<boolean> | null = null;
@@ -10,7 +12,7 @@ const pending = new Map<number, (best: RankedPlay | null) => void>();
 function init(): Promise<boolean> {
   ready ??= (async () => {
     try {
-      const r = await fetch(`${import.meta.env.BASE_URL}gnubg-nets.bin`);
+      const r = await fetch(netsUrl);
       if (!r.ok) throw new Error(String(r.status));
       const buf = await r.arrayBuffer();
       worker = new Worker(new URL('../engine/hint.worker.ts', import.meta.url), { type: 'module' });
