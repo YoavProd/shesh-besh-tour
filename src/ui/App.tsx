@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
+import { parseIds } from '../engine/ids';
 import { setSoundEnabled } from '../sound';
 import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
@@ -46,6 +47,19 @@ export function App() {
     play();
   };
 
+  /** Training game from a pasted XGID or "PositionID:MatchID"; returns an error message, or null when started. */
+  const startFromIds = (text: string): string | null => {
+    if (ref.current.game) return 'Finish your current game first.';
+    const s = parseIds(text);
+    if (!s) return 'Not a valid XGID or Position ID:Match ID.';
+    if (s.doubled) return "Positions with a pending double can't be loaded."; // shortcut: no mid-double state in GameSave, upgrade if asked
+    const opp = BOTS.find((b) => b.level === 2)!; // shortcut: fixed Solid opponent, add a picker if wanted
+    const g = { ...newGame({ type: 'train', level: 2 }, opp.id, s.match.length), match: s.match, cube: s.cube, pos: s.pos, toAct: s.onRoll, dice: s.onRoll === 0 ? s.dice : null, fresh: false };
+    update((p) => ({ ...p, game: g }));
+    play();
+    return null;
+  };
+
   const startChampMatch = () => {
     const c = ref.current.champ!;
     if (!ref.current.game) {
@@ -88,6 +102,7 @@ export function App() {
           setTab={setTab}
           startTable={startTable}
           startTraining={startTraining}
+          startFromIds={startFromIds}
           reviewLast={() => setScreen('review')}
           resume={play}
           startChampMatch={startChampMatch}

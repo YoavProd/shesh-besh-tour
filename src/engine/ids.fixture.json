@@ -1,0 +1,374 @@
+{
+ "source": "gnubg 1.08.003. Each case: \"set matchid\" + \"set board\" + \"show board\" echoes these IDs unchanged (pip counts checked); with the human on roll, \"set xgid\" yields them too. Human = X = gnubg player 1.",
+ "cases": [
+  {
+   "xgid": "XGID=-b----E-C---eE---c-e----B-:0:0:1:31:0:0:0:0:10",
+   "positionId": "4HPwATDgc/ABMA",
+   "matchId": "cIkFAAAAAAAE",
+   "state": {
+    "pos": {
+     "points": [
+      -2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0,
+      3,
+      0,
+      0,
+      0,
+      -5,
+      5,
+      0,
+      0,
+      0,
+      -3,
+      0,
+      -5,
+      0,
+      0,
+      0,
+      0,
+      2
+     ],
+     "bar": [
+      0,
+      0
+     ],
+     "off": [
+      0,
+      0
+     ]
+    },
+    "onRoll": 0,
+    "cube": {
+     "value": 1,
+     "owner": null
+    },
+    "dice": [
+     3,
+     1
+    ],
+    "doubled": false,
+    "match": {
+     "length": 0,
+     "score": [
+      0,
+      0
+     ],
+     "crawford": false,
+     "crawfordDone": false
+    }
+   }
+  },
+  {
+   "xgid": "XGID=--AC-bC-----cE---b-bbb-bBA:2:1:-1:52:2:5:0:7:10",
+   "positionId": "ZpvBAQM6DvgAWA",
+   "matchId": "EoHqAFAAEAAE",
+   "state": {
+    "pos": {
+     "points": [
+      -2,
+      2,
+      0,
+      2,
+      2,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0,
+      -5,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -3,
+      2,
+      0,
+      -3,
+      -1,
+      0
+     ],
+     "bar": [
+      0,
+      1
+     ],
+     "off": [
+      0,
+      0
+     ]
+    },
+    "onRoll": 1,
+    "cube": {
+     "value": 4,
+     "owner": 0
+    },
+    "dice": [
+     5,
+     2
+    ],
+    "doubled": false,
+    "match": {
+     "length": 7,
+     "score": [
+      2,
+      5
+     ],
+     "crawford": false,
+     "crawfordDone": false
+    }
+   }
+  },
+  {
+   "xgid": "XGID=abB-BBB-B---eC-----cB-ca--:0:0:1:00:4:1:1:5:10",
+   "positionId": "Og74AFhmm8EBAw",
+   "matchId": "8AmgABAAIAAE",
+   "state": {
+    "pos": {
+     "points": [
+      -2,
+      2,
+      0,
+      2,
+      2,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0,
+      -5,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -3,
+      2,
+      0,
+      -3,
+      -1,
+      0
+     ],
+     "bar": [
+      0,
+      1
+     ],
+     "off": [
+      0,
+      0
+     ]
+    },
+    "onRoll": 0,
+    "cube": {
+     "value": 1,
+     "owner": null
+    },
+    "dice": null,
+    "doubled": false,
+    "match": {
+     "length": 5,
+     "score": [
+      4,
+      1
+     ],
+     "crawford": true,
+     "crawfordDone": true
+    }
+   }
+  },
+  {
+   "xgid": "XGID=-CBBA----------------bcad-:0:0:1:66:0:0:0:0:10",
+   "positionId": "rxsAALgtAAAAAA",
+   "matchId": "cAkbAAAAAAAE",
+   "state": {
+    "pos": {
+     "points": [
+      3,
+      2,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -2,
+      -3,
+      -1,
+      -4
+     ],
+     "bar": [
+      0,
+      0
+     ],
+     "off": [
+      7,
+      5
+     ]
+    },
+    "onRoll": 0,
+    "cube": {
+     "value": 1,
+     "owner": null
+    },
+    "dice": [
+     6,
+     6
+    ],
+    "doubled": false,
+    "match": {
+     "length": 0,
+     "score": [
+      0,
+      0
+     ],
+     "crawford": false,
+     "crawfordDone": false
+    }
+   }
+  },
+  {
+   "xgid": "XGID=-DACB----------------abbc-:3:-1:-1:63:3:9:0:11:10",
+   "positionId": "twUAAF43AAAAAA",
+   "matchId": "AwFvAZAAGAAE",
+   "state": {
+    "pos": {
+     "points": [
+      3,
+      2,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -2,
+      -3,
+      -1,
+      -4
+     ],
+     "bar": [
+      0,
+      0
+     ],
+     "off": [
+      7,
+      5
+     ]
+    },
+    "onRoll": 1,
+    "cube": {
+     "value": 8,
+     "owner": 1
+    },
+    "dice": [
+     6,
+     3
+    ],
+    "doubled": false,
+    "match": {
+     "length": 11,
+     "score": [
+      3,
+      9
+     ],
+     "crawford": false,
+     "crawfordDone": false
+    }
+   }
+  },
+  {
+   "xgid": "XGID=-EBa-BA---a--A----babb-fCA:0:0:-1:44:0:2:0:3:10",
+   "positionId": "frYGCAjfWEAAXA",
+   "matchId": "MAFyACAAAAAE",
+   "state": {
+    "pos": {
+     "points": [
+      -3,
+      6,
+      0,
+      2,
+      2,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      -1,
+      -2,
+      0,
+      1,
+      -2,
+      -5
+     ],
+     "bar": [
+      0,
+      1
+     ],
+     "off": [
+      0,
+      0
+     ]
+    },
+    "onRoll": 1,
+    "cube": {
+     "value": 1,
+     "owner": null
+    },
+    "dice": [
+     4,
+     4
+    ],
+    "doubled": false,
+    "match": {
+     "length": 3,
+     "score": [
+      0,
+      2
+     ],
+     "crawford": false,
+     "crawfordDone": true
+    }
+   }
+  }
+ ]
+}
