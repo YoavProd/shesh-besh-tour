@@ -16,9 +16,10 @@ const VIEW_W = M + 12 * CW + BW + GAP + TW + M;
 let VIEW_H = 2 * M + 2 * PH + MIDH;
 let MID = VIEW_H / 2;
 // shortcut: geometry is module-wide, fine while only one Board is on screen at a time.
-function fit(w: number, h: number): boolean {
-  const ph = Math.round(Math.min(320, Math.max(196, ((VIEW_W * h) / w - 2 * M - MIDH) / 2)));
-  if (!w || !h || ph === PH) return false;
+function fit(w: number, h: number, stretch: boolean): boolean {
+  if (!w || !h) return false;
+  const ph = stretch ? Math.round(Math.min(320, Math.max(196, ((VIEW_W * h) / w - 2 * M - MIDH) / 2))) : 196;
+  if (ph === PH) return false;
   PH = ph;
   VIEW_H = 2 * M + 2 * PH + MIDH;
   MID = VIEW_H / 2;
@@ -181,7 +182,7 @@ export function Board(props: BoardProps) {
   useLayoutEffect(() => {
     const box = svgRef.current?.parentElement;
     if (!box) return;
-    const ro = new ResizeObserver(() => fit(box.clientWidth, box.clientHeight) && refit((n) => n + 1));
+    const ro = new ResizeObserver(() => fit(box.clientWidth, box.clientHeight, box.classList.contains('boardwrap')) && refit((n) => n + 1));
     ro.observe(box);
     return () => ro.disconnect();
   }, []);

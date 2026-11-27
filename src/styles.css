@@ -1389,3 +1389,8 @@ textarea {
   margin: 6px 6px 0;
   color: var(--muted);
 }
+.alts td { white-space: nowrap; }
+.alts td:nth-child(2) { white-space: normal; }
+.review-text p .secondary { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+/* Review scrolls; the board keeps one size so stepping through decisions doesn't jump. */
+.review > .board { flex: none; width: 100%; height: auto; }
