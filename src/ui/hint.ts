@@ -1,5 +1,6 @@
 import type { Player, Position } from '../engine/board';
 import type { RankedPlay } from '../engine/gnubg';
+import type { Alt } from '../review';
 // Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
 import netsUrl from '../engine/gnubg-nets.bin?url';
 
@@ -46,3 +47,7 @@ export const bestPlay = (pos: Position, player: Player, dice: [number, number], 
 /** 2-ply equity of the play the human actually made (ends in `played`). */
 export const playedEquity = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, played: Position) =>
   ask<number>({ pos, player, dice, cubeOwner, played });
+
+/** Top ranked plays (2-ply, 0-ply fill) with probabilities, always including the play that ends in `played`. */
+export const rankedAlts = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, played: Position) =>
+  ask<Alt[]>({ pos, player, dice, cubeOwner, alts: played });
