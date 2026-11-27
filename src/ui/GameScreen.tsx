@@ -519,6 +519,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
         onDrop={onDrop}
       />
 
+      <div class="slot">
       {coach && phase !== 'move' && phase !== 'card' && (
         <div class={`coach ${coach.tone}`} role="status">
           <span class="coach-mark">{coach.tone === 'best' || coach.tone === 'good' ? '✓' : '!'}</span>
@@ -553,6 +554,7 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
           </button>
         </div>
       )}
+      </div>
 
       <div class="player you">
         <div class="avatar me">🙂</div>
