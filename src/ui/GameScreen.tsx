@@ -4,7 +4,7 @@ import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player,
 import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
-import { bestPlay, playedEquity } from './hint';
+import { bestPlay, playedEquity, rankedAlts } from './hint';
 import {
   addCoins,
   botById,
@@ -198,6 +198,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       bestText: describe(playedBest ? t.made : best.play.moves),
       why: why(t.start, best.play.moves, best.play.result, playedBest ? null : t.pos, bot.name),
       bestWin: best.win,
+      alts: (await rankedAlts(t.start, 0, t.dice, cubeOwner, t.pos)) ?? undefined, // shortcut: re-searches the position once more, merge with bestPlay/playedEquity if rating gets slow
     };
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;

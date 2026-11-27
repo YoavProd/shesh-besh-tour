@@ -1224,3 +1224,44 @@ textarea {
 .cube.can {
   pointer-events: none;
 }
+
+.alts {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 8px 6px;
+  font-size: 11px;
+}
+.alts-head {
+  color: var(--muted);
+  padding: 0 6px 4px;
+}
+.alts table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.alts th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 2px 3px;
+}
+.alts td {
+  padding: 4px 3px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.alts th:nth-child(1) { width: 14px; }
+.alts th:nth-child(3), .alts th:nth-child(4) { width: 44px; }
+.alts th:nth-child(5), .alts th:nth-child(6) { width: 62px; }
+.alts small {
+  display: block;
+  color: var(--muted);
+}
+.alts tr.best td { color: var(--text); font-weight: 600; }
+.alts tr.played td:nth-child(2) { text-decoration: underline; }
+.alts tr.played, .alts tr.sel { background: rgba(255, 255, 255, 0.08); }
+.alts-text {
+  margin: 6px 6px 0;
+  color: var(--muted);
+}
