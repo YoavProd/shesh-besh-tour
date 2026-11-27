@@ -101,6 +101,9 @@ export interface BoardProps {
   /** Dice rest on your side before you roll; tap them to roll (or double first). */
   rollable?: boolean;
   onDiceTap?: () => void;
+  /** The cube on the right edge: tap it to offer a double (when allowed). */
+  canDouble?: boolean;
+  onCubeTap?: () => void;
   /** Suggested move, drawn as numbered arrows. */
   arrows?: Arrow[];
   /** Points (1–24) to outline, when the text refers to them. */
@@ -159,7 +162,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, arrows = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, onCubeTap, arrows = [], marks = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -213,6 +216,7 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
+    else if (canDouble && Math.abs(x - (trayX + TW / 2)) < 22 && Math.abs(y - (cube.owner === 0 ? MID + 34 : MID)) < 22) onCubeTap?.();
     else if (rollable && !dice && Math.abs(x - (colX(6) + 3 * CW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
     else onTap(pipAt(x, y));
   };
@@ -338,7 +342,7 @@ export function Board(props: BoardProps) {
       {checkers}
       {ghosts}
       {diceEls}
-      <g class="cube" transform={`translate(${trayX + TW / 2},${cubeY})`}>
+      <g class={`cube${canDouble ? ' can' : ''}`} transform={`translate(${trayX + TW / 2},${cubeY})`}>
         <rect x={-12} y={-12} width={24} height={24} rx={4} />
         <text y={5} text-anchor="middle">
           {cube.value === 1 ? 64 : cube.value}

@@ -495,7 +495,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const canOffer = phase === 'roll' && canDouble(cube, 0, match);
   let status = note;
   if (!status) {
-    if (phase === 'roll') status = 'Your turn: tap the dice to roll.';
+    if (phase === 'roll') status = canOffer ? 'Your turn: tap the dice to roll, or tap the cube on the right to double.' : 'Your turn: tap the dice to roll.';
     else if (phase === 'move') {
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
@@ -546,7 +546,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         cube={cube}
         flight={flight}
         rollable={phase === 'roll'}
-        onDiceTap={() => (canOffer ? setAskDouble(true) : roll())}
+        onDiceTap={roll}
+        canDouble={canOffer}
+        onCubeTap={() => setAskDouble(true)}
         arrows={phase === 'move' ? arrows : []}
         marks={phase === 'move' ? (hint ? pointsOf(hint.play.moves) : []) : coach ? coachMarks : []}
         onTap={onTap}
@@ -608,14 +610,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               {bot.name} can accept (the game is then worth {cube.value * 2}×) or give up the game.
             </p>
             <div class="row">
-              <button
-                class="secondary"
-                onClick={() => {
-                  setAskDouble(false);
-                  roll();
-                }}
-              >
-                Just roll
+              <button class="secondary" onClick={() => setAskDouble(false)}>
+                Cancel
               </button>
               <button
                 class="primary"
