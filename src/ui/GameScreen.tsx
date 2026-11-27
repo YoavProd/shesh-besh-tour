@@ -53,17 +53,20 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 interface Coach {
   tone: 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
   title: string;
-  detail: string;
+  /** What GNU Backgammon would play (when different), and the equity given up. */
+  move?: string;
+  note?: string;
+  cost?: string;
 }
 
 /** GNU Backgammon's own skill thresholds (equity lost vs the best play). */
 function grade(loss: number, best: RankedPlay): Coach {
-  const bestText = `Best: ${best.play.moves.map(moveText).join('  ')}`;
-  const cost = `you gave up ${loss.toFixed(3)} equity`;
-  if (loss < 0.04) return { tone: 'good', title: '👍 Good move', detail: `${bestText} · ${cost}` };
-  if (loss < 0.08) return { tone: 'doubtful', title: '🤔 Doubtful', detail: `${bestText} · ${cost}` };
-  if (loss < 0.16) return { tone: 'error', title: '⚠️ Error', detail: `${bestText} · ${cost}` };
-  return { tone: 'blunder', title: '❌ Blunder', detail: `${bestText} · ${cost}` };
+  const move = best.play.moves.map(moveText).join('  ');
+  const cost = `−${loss.toFixed(2)}`;
+  if (loss < 0.04) return { tone: 'good', title: 'Good move', move, cost };
+  if (loss < 0.08) return { tone: 'doubtful', title: 'Doubtful', move, cost };
+  if (loss < 0.16) return { tone: 'error', title: 'Error', move, cost };
+  return { tone: 'blunder', title: 'Blunder', move, cost };
 }
 
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
@@ -184,11 +187,11 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
     const best = await (hintJob.current ?? bestPlay(t.start, 0, t.dice, cubeOwner));
     if (!best || stale()) return;
     if (positionKey(best.play.result) === positionKey(t.pos))
-      return setCoach({ tone: 'best', title: '✅ Best move!', detail: `GNU Backgammon agrees · ${pct(best.win)} to win` });
+      return setCoach({ tone: 'best', title: 'Best move', note: `${pct(best.win)} to win` });
     const eq = await playedEquity(t.start, 0, t.dice, cubeOwner, t.pos);
     if (eq === null || stale()) return;
     // A play the 0-ply filter skipped can score at or above the hint's pick at 2-ply: that's a best move too.
-    if (eq >= best.equity) return setCoach({ tone: 'best', title: '✅ Best move!', detail: 'As strong as GNU Backgammon\'s pick' });
+    if (eq >= best.equity) return setCoach({ tone: 'best', title: 'Best move', note: 'Equal to the engine\'s pick' });
     setCoach(grade(best.equity - eq, best));
   };
 
@@ -518,18 +521,30 @@ export function GameScreen({ profile, update, onExit, onAgain }: GameProps) {
 
       {coach && phase !== 'move' && phase !== 'card' && (
         <div class={`coach ${coach.tone}`} role="status">
-          <strong>{coach.title}</strong>
-          <small>{coach.detail}</small>
+          <span class="coach-mark">{coach.tone === 'best' || coach.tone === 'good' ? '✓' : '!'}</span>
+          <div class="coach-body">
+            <div class="coach-title">{coach.title}</div>
+            <div class="coach-sub">
+              {coach.move ? (
+                <>
+                  Best was <b class="mv">{coach.move}</b>
+                </>
+              ) : (
+                coach.note
+              )}
+            </div>
+          </div>
+          {coach.cost && <span class="coach-cost">{coach.cost}</span>}
         </div>
       )}
 
       {hint && phase === 'move' && (
         <div class="hint-panel">
-          <span>💡</span>
           <div class="what">
-            <strong>{hint.play.moves.map(moveText).join('  ')}</strong>
+            <span class="hint-label">Suggested</span>
+            <strong class="mv">{hint.play.moves.map(moveText).join('  ')}</strong>
             <small>
-              GNU Backgammon, world-class 2-ply · {pct(hint.win)} to win
+              {pct(hint.win)} to win
               {hint.winGammon >= 0.01 ? ` · ${pct(hint.winGammon)} gammon` : ''}
             </small>
           </div>
