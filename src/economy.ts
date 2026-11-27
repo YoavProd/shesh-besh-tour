@@ -1,6 +1,7 @@
 import type { Level } from './bots';
 import { initialPosition, Player, Position } from './engine/board';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
+import type { LastReview, ReviewEntry } from './review';
 
 // ---- catalogue ---------------------------------------------------------
 
@@ -124,6 +125,8 @@ export interface GameSave {
   dice: [number, number] | null;
   /** A game that hasn't had its opening roll yet. */
   fresh: boolean;
+  /** Training: every rated turn so far, for the end-of-game review. */
+  review?: ReviewEntry[];
 }
 
 export const newGame = (ctx: GameCtx, botId: string, length: number): GameSave => ({
@@ -165,6 +168,8 @@ export interface Profile {
   tutorialDone: boolean;
   game: GameSave | null;
   champ: Champ | null;
+  /** The most recent finished training game, kept for review. */
+  lastReview: LastReview | null;
 }
 
 export const newProfile = (): Profile => ({
@@ -179,6 +184,7 @@ export const newProfile = (): Profile => ({
   tutorialDone: false,
   game: null,
   champ: null,
+  lastReview: null,
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */

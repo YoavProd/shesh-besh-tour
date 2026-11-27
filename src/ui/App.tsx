@@ -4,11 +4,12 @@ import type { Level } from '../bots';
 import { setSoundEnabled } from '../sound';
 import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
+import { Review } from './Review';
 
 export function App() {
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
-  const [screen, setScreen] = useState<'lobby' | 'game'>(ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review'>(ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   setSoundEnabled(profile.sound);
@@ -58,7 +59,9 @@ export function App() {
 
   return (
     <div class={theme}>
-      {screen === 'game' ? (
+      {screen === 'review' && profile.lastReview ? (
+        <Review profile={profile} onExit={() => setScreen('lobby')} />
+      ) : screen === 'game' ? (
         <GameScreen
           key={gameKey}
           profile={profile}
@@ -67,6 +70,7 @@ export function App() {
             if (t) setTab(t);
             setScreen('lobby');
           }}
+          onReview={() => setScreen('review')}
           onAgain={(id) => {
             if (typeof id === 'number') return startTraining(id);
             const err = startTable(id);
@@ -84,6 +88,7 @@ export function App() {
           setTab={setTab}
           startTable={startTable}
           startTraining={startTraining}
+          reviewLast={() => setScreen('review')}
           resume={play}
           startChampMatch={startChampMatch}
         />

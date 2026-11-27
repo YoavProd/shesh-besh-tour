@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { BAR, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
+import { applyStep, BAR, Move, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
 import type { Cube } from '../engine/game';
 
 // Geometry (SVG user units).
@@ -64,10 +64,29 @@ export interface Flight {
   ms: number;
 }
 
+export interface Arrow {
+  from: [number, number];
+  to: [number, number];
+  kind?: 'best' | 'played';
+}
+
+/** Arrows for a play, drawn on the position before it was made. */
+export function playArrows(start: Position, moves: Move[], kind: Arrow['kind'] = 'best'): Arrow[] {
+  let s = start;
+  return moves.map((m) => {
+    const after = applyStep(s, 0, m.from, m.die).pos;
+    const a: Arrow = { from: topSpot(s, 0, m.from), to: topSpot(after, 0, m.to), kind };
+    s = after;
+    return a;
+  });
+}
+
 export interface DiceView {
   owner: Player;
   values: number[];
   used: boolean[];
+  /** Show without the tumble (review screen). */
+  still?: boolean;
 }
 
 export interface BoardProps {
@@ -83,7 +102,9 @@ export interface BoardProps {
   rollable?: boolean;
   onDiceTap?: () => void;
   /** Suggested move, drawn as numbered arrows. */
-  arrows?: { from: [number, number]; to: [number, number] }[];
+  arrows?: Arrow[];
+  /** Points (1–24) to outline, when the text refers to them. */
+  marks?: number[];
   onTap: (pip: number | null) => void;
   onDragStart: (pip: number) => void;
   onDrop: (from: number, to: number | null) => void;
@@ -138,7 +159,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, arrows = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, arrows = [], marks = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -211,7 +232,7 @@ export function Board(props: BoardProps) {
       <polygon
         key={`pt${i}`}
         points={`${x + 1},${base} ${x + CW - 1},${base} ${x + CW / 2},${tip}`}
-        class={`point ${i % 2 ? 'a' : 'b'}${dests.includes(pip) ? ' target' : ''}`}
+        class={`point ${i % 2 ? 'a' : 'b'}${dests.includes(pip) ? ' target' : ''}${marks.includes(pip) ? ' marked' : ''}`}
       />,
     );
   }
@@ -255,7 +276,7 @@ export function Board(props: BoardProps) {
     const gap = size + 8;
     const cx = (dice.owner === 0 ? colX(6) : colX(0)) + 3 * CW;
     const left = cx - ((dice.values.length - 1) * gap) / 2;
-    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin />));
+    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
   } else if (rollable) {
     const cx = colX(6) + 3 * CW;
     diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
@@ -291,8 +312,11 @@ export function Board(props: BoardProps) {
           <stop offset="0%" class="g1a" />
           <stop offset="100%" class="g1b" />
         </radialGradient>
-        <marker id="arrowhead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
+        <marker id="arrowhead-best" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead best" />
+        </marker>
+        <marker id="arrowhead-played" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead played" />
         </marker>
       </defs>
       <rect width={VIEW_W} height={VIEW_H} rx={14} class="frame" />
@@ -305,7 +329,7 @@ export function Board(props: BoardProps) {
       {Array.from({ length: 24 }, (_, i) => {
         const { top, x } = geom(i);
         return (
-          <text key={`n${i}`} x={x + CW / 2} y={top ? 9 : VIEW_H - 4} class="pipnum" text-anchor="middle">
+          <text key={`n${i}`} x={x + CW / 2} y={top ? 9 : VIEW_H - 4} class={`pipnum${marks.includes(toPip(0, i)) ? ' marked' : ''}`} text-anchor="middle">
             {toPip(0, i)}
           </text>
         );
@@ -326,8 +350,8 @@ export function Board(props: BoardProps) {
         </text>
       )}
       {arrows.map((a, k) => (
-        <g key={`a${k}`} class="hint-arrow">
-          <line x1={a.from[0]} y1={a.from[1]} x2={a.to[0]} y2={a.to[1]} marker-end="url(#arrowhead)" />
+        <g key={`a${k}`} class={`hint-arrow ${a.kind ?? 'best'}`}>
+          <line x1={a.from[0]} y1={a.from[1]} x2={a.to[0]} y2={a.to[1]} marker-end={`url(#arrowhead-${a.kind ?? 'best'})`} />
           <circle cx={a.from[0]} cy={a.from[1]} r={7} />
           <text x={a.from[0]} y={a.from[1] + 3.5} text-anchor="middle">
             {k + 1}

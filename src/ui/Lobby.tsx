@@ -32,6 +32,7 @@ interface LobbyProps {
   setTab: (t: Tab) => void;
   startTable: (id: string) => string | null;
   startTraining: (level: Level) => void;
+  reviewLast: () => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -90,7 +91,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable, startTraining } = props;
+  const { profile, update, startTable, startTraining, reviewLast } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -106,6 +107,16 @@ function PlayTab(props: LobbyProps) {
       </div>
       {training ? (
         <>
+          {profile.lastReview && (
+            <button class="tile" onClick={reviewLast}>
+              <span class="tile-emoji">📊</span>
+              <span class="tile-main">
+                <strong>Review last game</strong>
+                <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
+              </span>
+              <span class="tile-side">Open ›</span>
+            </button>
+          )}
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
             <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
