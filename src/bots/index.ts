@@ -1,5 +1,6 @@
 import { other, own, pipCount, Player, Position } from '../engine/board';
-import type { Rng } from '../engine/game';
+import type { Cube, MatchState, Rng } from '../engine/game';
+import { DEFAULT_MET, MetId, takePoint } from '../engine/met';
 import { legalPlays, Play, uniquePlays } from '../engine/moves';
 
 export type Level = 1 | 2 | 3 | 4;
@@ -111,18 +112,31 @@ export function choosePlay(level: Level, s: Position, p: Player, dice: [number, 
   }, { pl: top[0].pl, v: -Infinity }).pl;
 }
 
+/** Match context for cube decisions; without it (or in a money game) the money thresholds apply. */
+export interface CubeCtx {
+  match: MatchState;
+  cube: Cube;
+  met?: MetId;
+}
+
+// Money take point the thresholds below are tuned around; match play shifts them by the MET take point.
+const MONEY_TAKE = 0.25;
+const shift = (c: CubeCtx | undefined, taker: Player) =>
+  c && c.match.length > 0 ? takePoint(c.match, c.cube.value, taker, c.met ?? DEFAULT_MET) - MONEY_TAKE : 0;
+
 /** Whether a bot on roll offers a double. Strong bots don't double when they're "too good" (playing on for a gammon). */
-export function botDoubles(level: Level, s: Position, p: Player): boolean {
+export function botDoubles(level: Level, s: Position, p: Player, ctx?: CubeCtx): boolean {
   const w = winProb(s, p);
+  const d = -shift(ctx, other(p)); // a tighter opponent take point means doubling later
   if (level === 1) return false;
-  if (level === 2) return w > 0.75;
-  if (level === 3) return w > 0.7 && w < 0.92;
-  return w > 0.68 && w < 0.88;
+  if (level === 2) return w > 0.75 + d;
+  if (level === 3) return w > 0.7 + d && w < 0.92;
+  return w > 0.68 + d && w < 0.88;
 }
 
 /** Whether a bot (player p) takes a double offered by the opponent, who is on roll. */
-export function botTakes(level: Level, s: Position, p: Player, takesAll = false): boolean {
+export function botTakes(level: Level, s: Position, p: Player, takesAll = false, ctx?: CubeCtx): boolean {
   if (takesAll) return true;
   const w = 1 - winProb(s, other(p));
-  return w > [0, 0.12, 0.27, 0.24, 0.22][level];
+  return w > [0, 0.12, 0.27, 0.24, 0.22][level] + shift(ctx, p);
 }

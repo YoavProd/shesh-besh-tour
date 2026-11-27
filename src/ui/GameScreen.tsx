@@ -228,7 +228,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     await wait(500);
     if (!alive.current) return;
     const cur = g.current;
-    if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1)) {
+    if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1, { match: cur.match, cube: cur.cube, met: profile.met })) {
       sfx('coin');
       setPhase('offer');
       const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
@@ -272,7 +272,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setNote(`You offer ${bot.name} a double…`);
     await wait(1000);
     const cur = g.current;
-    if (botTakes(bot.level, cur.pos, 1, bot.takesAll)) {
+    if (botTakes(bot.level, cur.pos, 1, bot.takesAll, { match: cur.match, cube: cur.cube, met: profile.met })) {
       const c = { value: cur.cube.value * 2, owner: 1 as Player };
       setCube(c);
       persist({ cube: c });

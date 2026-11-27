@@ -20,6 +20,7 @@ import {
   TIERS,
 } from '../economy';
 import type { Level } from '../bots';
+import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
 import { fmt } from './GameScreen';
 
@@ -425,6 +426,15 @@ function MeTab({ profile, update }: LobbyProps) {
       <label class="toggle">
         <span>Sound</span>
         <input type="checkbox" checked={profile.sound} onChange={(e) => update((p) => ({ ...p, sound: (e.target as HTMLInputElement).checked }))} />
+      </label>
+
+      <label class="toggle">
+        <span>Match equity table</span>
+        <select value={profile.met} onChange={(e) => update((p) => ({ ...p, met: (e.target as HTMLSelectElement).value as MetId }))}>
+          {(Object.keys(MET_NAMES) as MetId[]).map((id) => (
+            <option value={id}>{MET_NAMES[id]}</option>
+          ))}
+        </select>
       </label>
 
       <h3>Backup</h3>
