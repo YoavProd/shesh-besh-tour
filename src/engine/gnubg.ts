@@ -3,7 +3,8 @@
  *
  * Ported from gnubg's eval.c, lib/neuralnet.c, lib/inputs.c and lib/sigmoid.h
  * (Copyright Gary Wong, Joseph Heled, Øystein Johansen and the gnubg AUTHORS,
- * GPL-3.0-or-later). The trained networks come from gnubg.weights, converted by
+ * GPL-3.0-or-later). This port is therefore also free software under the GNU GPL
+ * version 3 or later, with NO WARRANTY; see COPYING. The trained networks come from gnubg.weights, converted by
  * scripts/convert-gnubg-weights.mjs into src/engine/gnubg-nets.bin.
  *
  * Scope: GNU Backgammon's 0-ply ("expert") evaluation as its `hint` command

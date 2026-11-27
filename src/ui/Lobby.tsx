@@ -22,6 +22,9 @@ import {
 import type { Level } from '../bots';
 import { sfx } from '../sound';
 import { fmt } from './GameScreen';
+import pkg from '../../package.json';
+
+const REPO = 'https://github.com/YoavProd/shesh-besh-tour';
 
 export type Tab = 'play' | 'tour' | 'shop' | 'me';
 
@@ -447,6 +450,17 @@ function MeTab({ profile, update }: LobbyProps) {
       >
         Reset progress
       </button>
+
+      <h3>About</h3>
+      <p class="fine">
+        Shesh Besh Tour v{pkg.version}. Analysis engine: a port of{' '}
+        <a href="https://www.gnubg.org" target="_blank" rel="noopener">GNU Backgammon</a> (gnubg.org), © the GNU Backgammon authors.
+      </p>
+      <p class="fine">
+        This app is free software under the GNU GPL v3 or later; no warranty.{' '}
+        <a href={REPO} target="_blank" rel="noopener">Source code</a> ·{' '}
+        <a href={`${REPO}/blob/main/COPYING`} target="_blank" rel="noopener">Licence</a>
+      </p>
     </>
   );
 }

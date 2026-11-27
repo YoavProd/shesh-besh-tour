@@ -1,3 +1,6 @@
+// Copyright the GNU Backgammon authors (gnubg.weights) and the Shesh Besh Tour contributors.
+// This script and its output are free software under the GNU GPL version 3 or
+// later, with NO WARRANTY; see COPYING.
 // Converts GNU Backgammon's text weights file (gnubg.weights, GPL-3.0) into the
 // compact binary the app loads: src/engine/gnubg-nets.bin.
 // Usage: node scripts/convert-gnubg-weights.mjs path/to/gnubg.weights
