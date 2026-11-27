@@ -15,3 +15,11 @@ npm install
 npm run dev     # local dev server
 npm test        # rules, bots, economy, and the gnubg port checked against real gnubg output
 ```
+
+## Licence
+
+GPL-3.0-or-later, because the analysis engine is a port of GNU Backgammon (see `COPYING`).
+Source: https://github.com/YoavProd/shesh-besh-tour
+
+**Before any App Store wrapper:** get legal review first. The gnubg maintainer considers Apple's
+App Store terms incompatible with the GPL.

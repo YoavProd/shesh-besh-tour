@@ -3,7 +3,8 @@
  *
  * Ported from gnubg's eval.c, lib/neuralnet.c, lib/inputs.c and lib/sigmoid.h
  * (Copyright Gary Wong, Joseph Heled, Øystein Johansen and the gnubg AUTHORS,
- * GPL-3.0-or-later). The trained networks come from gnubg.weights, converted by
+ * GPL-3.0-or-later). This port is therefore also free software under the GNU GPL
+ * version 3 or later, with NO WARRANTY; see COPYING. The trained networks come from gnubg.weights, converted by
  * scripts/convert-gnubg-weights.mjs into src/engine/gnubg-nets.bin.
  *
  * Scope: GNU Backgammon's 0-ply ("expert") evaluation as its `hint` command
@@ -784,6 +785,8 @@ export interface RankedPlay {
   win: number;
   winGammon: number;
   loseGammon: number;
+  winBackgammon: number;
+  loseBackgammon: number;
 }
 
 /**
@@ -801,16 +804,17 @@ export function rankPlays(pos: Position, player: Player, dice: [number, number],
     if (n > 1) scored = sort(scored.slice(0, n).map((s) => scoreMove(s.play, player, ci, plies, plies)));
     else scored = scored.slice(0, 1);
   }
-  return scored.map((s) => ({ play: s.play, equity: s.score, win: s.out[0], winGammon: s.out[1], loseGammon: s.out[3] }));
+  return scored.map((s) => ({ play: s.play, equity: s.score, win: s.out[0], winGammon: s.out[1], loseGammon: s.out[3], winBackgammon: s.out[2], loseBackgammon: s.out[4] }));
 }
 
 /** Equity (same scale as rankPlays) of the play that leads to `result`, searched `plies` deep. */
-export function playEquity(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, result: Position, plies: 0 | 2 = 2): number {
+export function playRanked(pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, result: Position, plies: 0 | 2 = 2): RankedPlay {
   const ci: CI = { nCube: 1, owner: cubeOwner === null ? -1 : cubeOwner === player ? 0 : 1, fMove: 0 };
   const key = positionKey(result);
   const play = uniquePlays(legalPlays(pos, player, dice)).find((pl) => positionKey(pl.result) === key);
   if (!play) throw new Error('not a legal play');
-  return scoreMove(play, player, ci, plies, plies).score;
+  const s = scoreMove(play, player, ci, plies, plies);
+  return { play, equity: s.score, win: s.out[0], winGammon: s.out[1], loseGammon: s.out[3], winBackgammon: s.out[2], loseBackgammon: s.out[4] };
 }
 
 export type CubeAction = 'no double' | 'double, take' | 'double, pass' | 'too good';
@@ -842,3 +846,6 @@ export function cubeDecision(pos: Position, player: Player, cubeOwner: Player | 
   const l = 1 + (o[1] + o[2]) / (o[0] || 1);
   return { nd, dt, dp: 1, proper, win: o[0], takeLimit: 1 - (l - 0.5) / (w + l + 0.5), plies };
 }
+
+export const playEquity = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, result: Position, plies: 0 | 2 = 2) =>
+  playRanked(pos, player, dice, cubeOwner, result, plies).equity;

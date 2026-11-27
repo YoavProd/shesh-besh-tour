@@ -10,11 +10,20 @@ const BW = 26; // bar width
 const TW = 30; // bear-off tray width
 const GAP = 6;
 const R = 13; // checker radius
-const PH = 196; // point height
+let PH = 196; // point height; grows to fill a tall screen (see fit below)
 const MIDH = 48; // strip between the halves (dice live here)
 const VIEW_W = M + 12 * CW + BW + GAP + TW + M;
-const VIEW_H = 2 * M + 2 * PH + MIDH;
-const MID = VIEW_H / 2;
+let VIEW_H = 2 * M + 2 * PH + MIDH;
+let MID = VIEW_H / 2;
+// shortcut: geometry is module-wide, fine while only one Board is on screen at a time.
+function fit(w: number, h: number): boolean {
+  const ph = Math.round(Math.min(320, Math.max(196, ((VIEW_W * h) / w - 2 * M - MIDH) / 2)));
+  if (!w || !h || ph === PH) return false;
+  PH = ph;
+  VIEW_H = 2 * M + 2 * PH + MIDH;
+  MID = VIEW_H / 2;
+  return true;
+}
 const barX = M + 6 * CW;
 const trayX = barX + BW + 6 * CW + GAP;
 
@@ -167,6 +176,15 @@ export function Board(props: BoardProps) {
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
   const [dragXY, setDragXY] = useState<[number, number] | null>(null);
+  const [, refit] = useState(0);
+
+  useLayoutEffect(() => {
+    const box = svgRef.current?.parentElement;
+    if (!box) return;
+    const ro = new ResizeObserver(() => fit(box.clientWidth, box.clientHeight) && refit((n) => n + 1));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     if (!flight || !flyRef.current) return;

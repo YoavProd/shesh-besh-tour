@@ -1,5 +1,5 @@
-import { BAR, Move, own, Player, Position } from './engine/board';
-import type { CubeDecision } from './engine/gnubg';
+import { BAR, Move, own, Player, Position, positionKey } from './engine/board';
+import type { CubeDecision, RankedPlay } from './engine/gnubg';
 
 export type Tone = 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
 export const TONES: Tone[] = ['best', 'good', 'doubtful', 'error', 'blunder'];
@@ -20,6 +20,16 @@ export interface MoveEntry {
   bestText: string;
   why: string;
   bestWin: number;
+  /** Ranked alternatives (absent in reviews saved before this existed). */
+  alts?: Alt[];
+}
+
+/** One ranked play: equity and [win, win gammon, win backgammon, lose gammon, lose backgammon] for the mover. */
+export interface Alt {
+  moves: Move[];
+  equity: number;
+  probs: [number, number, number, number, number];
+  plies: 0 | 2;
 }
 
 export type CubeLabel = 'Missed double' | 'Wrong double' | 'Wrong take' | 'Wrong pass';
@@ -132,4 +142,33 @@ export function cubeEntry(start: Position, cube: CubeEntry['cube'], doubler: Pla
               ? `Good double: you're so far ahead that ${opp} should give up the game.`
               : `You should have doubled: you're so far ahead that ${opp} should give up the game, and you'd win right away.`;
   return { kind: 'cube', start, cube, doubler, action, d, loss, label, why };
+}
+
+const toAlt = (r: RankedPlay, plies: 0 | 2): Alt => ({
+  moves: r.play.moves,
+  equity: r.equity,
+  probs: [r.win, r.winGammon, r.winBackgammon, r.loseGammon, r.loseBackgammon],
+  plies,
+});
+
+/** Top `n` plays (2-ply ones first, then 0-ply fill), always including the played one. */
+export function assembleAlts(top2: RankedPlay[], top0: RankedPlay[], played: RankedPlay, n = 5): Alt[] {
+  const out = top2.map((r) => toAlt(r, 2));
+  const seen = new Set(top2.map((r) => positionKey(r.play.result)));
+  for (const r of top0) if (out.length < n && !seen.has(positionKey(r.play.result))) (seen.add(positionKey(r.play.result)), out.push(toAlt(r, 0)));
+  if (!seen.has(positionKey(played.play.result))) out.push(toAlt(played, 2));
+  return out;
+}
+
+/** Standard notation, e.g. "13/7 8/7*", "bar/22", "6/off"; doubles merge as "8/5(2)". */
+export function notate(moves: Move[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < moves.length; ) {
+    const m = moves[i];
+    let n = 1;
+    while (moves[i + n] && moves[i + n].from === m.from && moves[i + n].to === m.to) n++;
+    out.push(`${m.from === BAR ? 'bar' : m.from}/${m.to === 0 ? 'off' : m.to}${m.hit ? '*' : ''}${n > 1 ? `(${n})` : ''}`);
+    i += n;
+  }
+  return out.join(' ') || 'pass';
 }

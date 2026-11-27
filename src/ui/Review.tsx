@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
+import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
-import { accuracy, countTones, pointsOf, TONE_LABEL, TONES, toneOf } from '../review';
+import { accuracy, countTones, describe, notate, pointsOf, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board, playArrows } from './Board';
 import { CubeReview } from './CubeReview';
 
@@ -11,6 +12,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const lr = profile.lastReview!;
   const bot = botById(lr.botId);
   const [i, setI] = useState(0);
+  const [sel, setSel] = useState<number | null>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
   const acc = accuracy(lr.entries)!;
@@ -19,11 +21,15 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
     const n = lr.entries.length;
     for (let k = 1; k <= n; k++) {
       const j = (i + k) % n;
-      if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return setI(j);
+      if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return (setI(j), setSel(null));
     }
   };
   const m = e.kind === 'cube' ? null : e; // the checker play, absent for a cube decision
   const values = m ? diceToUse(m.dice) : [];
+  const alts = m?.alts;
+  const shown = sel !== null && alts?.[sel];
+  const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
+  const pct = (x: number) => Math.round(x * 100);
 
   return (
     <div class="game review">
@@ -52,7 +58,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="strip" role="tablist" aria-label="Your moves">
         {lr.entries.map((x, k) => (
-          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => setI(k)} />
+          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => (setI(k), setSel(null))} />
         ))}
       </div>
 
@@ -64,8 +70,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
         cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
         flight={null}
-        arrows={m ? [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))] : []}
-        marks={m ? pointsOf(m.best) : []}
+        arrows={m ? (shown ? playArrows(e.start, shown.moves, 'best') : [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))]) : []}
+        marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
         onTap={noop}
         onDragStart={noop}
         onDrop={noop}
@@ -100,14 +106,50 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
       </div>
       )}
 
+      {alts && (
+        <div class="alts">
+          <div class="alts-head">GNU Backgammon {alts.some((a) => a.plies === 2) ? '2-ply' : '0-ply'} · tap a play to see it</div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Play</th>
+                <th>Equity</th>
+                <th>Loss</th>
+                <th>You W/G/BG %</th>
+                <th>Opp W/G/BG %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alts.map((a, k) => (
+                <tr class={`${k === 0 ? 'best' : ''}${key(a.moves) === key(m!.played) ? ' played' : ''}${k === sel ? ' sel' : ''}`} onClick={() => setSel(k === sel ? null : k)}>
+                  <td>{k + 1}</td>
+                  <td>
+                    {notate(a.moves)}
+                    <small>
+                      {a.plies}-ply{key(a.moves) === key(m!.played) ? ' · played' : ''}
+                    </small>
+                  </td>
+                  <td>{a.equity.toFixed(3)}</td>
+                  <td>{k === 0 ? '–' : (a.equity - alts[0].equity).toFixed(3).replace('-', '−')}</td>
+                  <td>{`${pct(a.probs[0])}/${pct(a.probs[1])}/${pct(a.probs[2])}`}</td>
+                  <td>{`${pct(1 - a.probs[0])}/${pct(a.probs[3])}/${pct(a.probs[4])}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {shown && <p class="alts-text">{describe(shown.moves)}</p>}
+        </div>
+      )}
+
       <div class="actions">
-        <button class="secondary" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>
+        <button class="secondary" onClick={() => (setI(Math.max(0, i - 1)), setSel(null))} disabled={i === 0}>
           ‹ Prev
         </button>
         <button class="secondary" onClick={nextMistake} disabled={counts.best + counts.good === lr.entries.length}>
           Next mistake
         </button>
-        <button class="primary big" onClick={() => setI(Math.min(lr.entries.length - 1, i + 1))} disabled={i === lr.entries.length - 1}>
+        <button class="primary big" onClick={() => (setI(Math.min(lr.entries.length - 1, i + 1)), setSel(null))} disabled={i === lr.entries.length - 1}>
           Next ›
         </button>
       </div>

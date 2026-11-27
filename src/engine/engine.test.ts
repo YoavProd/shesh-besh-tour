@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAR, initialPosition, own, pipCount, Player, Position, toIndex } from './board';
 import { afterGame, canDouble, gameResult, matchWinner, newMatch } from './game';
-import { destinations, forcedRest, legalPlays, makeStep, nextSteps, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
+import { destinations, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
 
 /** Build a position from per-player maps of pip → count (in each player's own pips). */
 function pos(p0: Record<number, number>, p1: Record<number, number>, extra: Partial<Position> = {}): Position {
@@ -155,5 +155,17 @@ describe('game result', () => {
     expect(gameResult(pos({}, { 10: 15 }, { off: [15, 0] }))?.kind).toBe('gammon');
     expect(gameResult(pos({}, { 20: 15 }, { off: [15, 0] }))?.kind).toBe('backgammon');
     expect(gameResult(initialPosition())).toBeNull();
+  });
+});
+
+describe('resumeTurn', () => {
+  it('rebuilds a partial turn from saved steps', () => {
+    let t = startTurn(initialPosition(), 0, [3, 1]);
+    const m = nextSteps(t)[0];
+    t = makeStep(t, m.from, m.die);
+    const r = resumeTurn(startTurn(initialPosition(), 0, [3, 1]), t.made);
+    expect(r.pos).toEqual(t.pos);
+    expect(r.remaining).toEqual(t.remaining);
+    expect(r.made).toEqual(t.made);
   });
 });

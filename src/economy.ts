@@ -1,5 +1,6 @@
 import type { Level } from './bots';
-import { initialPosition, Player, Position } from './engine/board';
+import { initialPosition, Move, Player, Position } from './engine/board';
+import { DEFAULT_MET, MetId } from './engine/met';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 
@@ -123,6 +124,8 @@ export interface GameSave {
   toAct: Player;
   /** Dice rolled for the human turn in progress. */
   dice: [number, number] | null;
+  /** Steps already made in the human turn in progress (`pos` is the turn's start position). */
+  made?: Move[];
   /** A game that hasn't had its opening roll yet. */
   fresh: boolean;
   /** Training: every rated turn so far, for the end-of-game review. */
@@ -165,6 +168,8 @@ export interface Profile {
   stats: Stats;
   lastLoan: number;
   sound: boolean;
+  /** Match equity table the bots use for cube decisions in championship matches. */
+  met: MetId;
   tutorialDone: boolean;
   game: GameSave | null;
   champ: Champ | null;
@@ -181,6 +186,7 @@ export const newProfile = (): Profile => ({
   stats: { games: 0, wins: 0, gammons: 0, biggestWin: 0, vsBot: {}, titles: {} },
   lastLoan: 0,
   sound: true,
+  met: DEFAULT_MET,
   tutorialDone: false,
   game: null,
   champ: null,
