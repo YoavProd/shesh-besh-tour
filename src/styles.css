@@ -2062,3 +2062,11 @@ textarea {
   font-size: 14px;
   line-height: 22px;
 }
+
+/* ---------- live cube hint (training) ---------- */
+.cube-advice { font-size: 12px; line-height: 1.3; text-align: left; }
+.game .slot:has(.cube-advice) { height: auto; min-height: 62px; }
+.cube-advice p { margin: 0; }
+.cube-advice .eqs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cube-advice .eqs .best { color: var(--good); font-weight: 600; }
+.card .cube-advice { margin: 8px 0; }

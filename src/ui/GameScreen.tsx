@@ -8,6 +8,8 @@ import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, r
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
 import { bestPlay, cubeAnalysis, playedEquity, rankedAlts } from './hint';
+import { CubeAdvice, doublerAdvice, takerAdvice } from '../cubeHint';
+import { CubeAdviceView } from './CubeAdviceView';
 import {
   addCoins,
   botById,
@@ -127,6 +129,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
   const [thinking, setThinking] = useState(false);
+  // Training: the live cube hint (shown before you roll, or when the bot doubles you), and the bot's cube analysis for its offer.
+  const [cubeAdvice, setCubeAdvice] = useState<CubeAdvice | null>(null);
+  const offerJob = useRef<Promise<CubeDecision | null> | null>(null);
   // GNU Backgammon's answer for the current roll, started in the background as soon as the dice land.
   const hintJob = useRef<Promise<RankedPlay | null> | null>(null);
   const [coach, setCoach] = useState<Coach | null>(null);
@@ -283,6 +288,21 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     cubeJob.current = training && phase === 'roll' && canDouble(cube, 0, match) ? cubeAnalysis(pos, 0, cube.owner) : null;
   }, [phase]);
 
+  useEffect(() => setCubeAdvice(null), [phase]);
+
+  /** Training: show or hide gnubg's cube advice, before you roll (`offer` false) or when the bot has doubled you. */
+  const toggleCubeHint = async (offer: boolean) => {
+    if (cubeAdvice) return setCubeAdvice(null);
+    if (thinking) return;
+    setThinking(true);
+    const job = offer ? offerJob.current : (cubeJob.current ??= cubeAnalysis(pos, 0, cube.owner));
+    const d = await job;
+    setThinking(false);
+    if (!alive.current) return;
+    if (!d) return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
+    setCubeAdvice(offer ? takerAdvice(d) : doublerAdvice(d, bot.name));
+  };
+
   const finishHuman = (t: Turn, rate = true) => {
     if (training && rate && t.made.length > 0) {
       const job = hintJob.current;
@@ -310,6 +330,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       sfx('coin');
       setPhase('offer');
       const job = training ? cubeAnalysis(p, 1, cur.cube.owner) : null;
+      offerJob.current = job;
       const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
       rateCube(job, 1, take ? 'take' : 'pass');
       if (!take) return endGame(1, cur.cube.value, 'single', true);
@@ -654,7 +675,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="slot">
-        {status && !hint && !coach && <p class="side-status">{status}</p>}
+        {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
+        {status && !hint && !coach && !cubeAdvice && <p class="side-status">{status}</p>}
         {hint && phase === 'move' && turn && (
           <p class="advice">
             <b>Suggested:</b> {describe(hint.play.moves)} {why(turn.start, hint.play.moves, hint.play.result, null, bot.name)}
@@ -705,6 +727,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             {coach?.replay && (
               <button class="secondary" onClick={showMe}>
                 Show me
+              </button>
+            )}
+            {training && canOffer && (
+              <button class="secondary hint" onClick={() => toggleCubeHint(false)} disabled={thinking} aria-pressed={!!cubeAdvice} aria-label="Cube hint">
+                <IconBulb size={18} />
+                {thinking ? '…' : <span class="hint-word">Hint</span>}
               </button>
             )}
             {canOffer && (
@@ -783,6 +811,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 ? `Take to keep playing for ${fmt(stakeNow * 2)} coins per point, or drop and lose ${fmt(stakeNow)} now.`
                 : `Take to play this game for ${cube.value * 2} points, or drop and give up ${cube.value} now.`}
             </p>
+            {training &&
+              (cubeAdvice ? (
+                <CubeAdviceView a={cubeAdvice} />
+              ) : (
+                <button class="secondary hint" onClick={() => toggleCubeHint(true)} disabled={thinking}>
+                  <IconBulb size={18} /> {thinking ? '…' : 'Hint'}
+                </button>
+              ))}
             <div class="row">
               <button class="secondary" onClick={() => offerAnswer.current?.(false)}>
                 Drop
