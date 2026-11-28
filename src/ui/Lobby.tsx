@@ -22,6 +22,7 @@ import {
 import type { Level } from '../bots';
 import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
+import { getConsent, setConsent, track } from '../analytics';
 import { fmt } from './GameScreen';
 import pkg from '../../package.json';
 import {
@@ -340,6 +341,7 @@ function TourTab(props: LobbyProps) {
             disabled={!open || !afford}
             onClick={() => {
               sfx('coin');
+              track('champ_entered', { tier: t.id });
               update((p) => enterChamp(p, t));
             }}
           >
@@ -526,6 +528,7 @@ function MeTab({ profile, update }: LobbyProps) {
   const s = profile.stats;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
+  const [share, setShare] = useState(getConsent() === 'on');
   const records = Object.entries(s.vsBot).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1]));
 
   const copy = async () => {
@@ -602,6 +605,19 @@ function MeTab({ profile, update }: LobbyProps) {
           type="checkbox"
           checked={profile.commit === 'confirm'}
           onChange={(e) => update((p) => ({ ...p, commit: (e.target as HTMLInputElement).checked ? 'confirm' : 'auto' }))}
+        />
+      </label>
+
+      <label class="toggle">
+        <span>Share anonymous usage</span>
+        <input
+          type="checkbox"
+          checked={share}
+          onChange={(e) => {
+            const on = (e.target as HTMLInputElement).checked;
+            setConsent(on, { games: s.games, wins: s.wins, gammons: s.gammons, titles: Object.values(s.titles).reduce((a, b) => a + b, 0) });
+            setShare(on);
+          }}
         />
       </label>
 

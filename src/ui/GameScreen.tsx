@@ -27,6 +27,7 @@ import {
 } from '../economy';
 import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
+import { track } from '../analytics';
 import { Board, DiceView, Flight, topSpot } from './Board';
 import {
   Glyph,
@@ -414,6 +415,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned = false) => {
     const won = winner === 0;
+    track('game_end', { mode: ctx.type, level: bot.level, won, kind, ...(resigned ? { resigned: true } : {}), ...(dropped ? { dropped: true } : {}) });
     sfx(won ? 'win' : 'lose');
     setPhase('card');
     setTurn(null);
@@ -621,6 +623,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       update((p) => addCoins(p, -price)); // charged only once an answer is ready
       sfx('coin');
     }
+    track('hint_used', { mode: ctx.type });
     setHint(best);
   };
 
