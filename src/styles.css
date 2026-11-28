@@ -1814,27 +1814,35 @@ textarea {
 
 /* Landscape phones: board on the left at full height; move header, verdict, alternatives and navigation on the right. */
 @media (orientation: landscape) and (max-height: 600px) {
+  /* Back button and summary share the first row; the explanation takes what it needs but always leaves the alternatives at least ~2 rows. */
   .review {
     max-width: none;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'board top' 'board sum' 'board strip' 'board info' 'board alts' 'board nav';
-    column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr) 40px minmax(260px, 360px);
+    grid-template-rows: auto auto minmax(0, auto) minmax(96px, 1fr) 44px;
+    grid-template-areas: 'board top sum' 'board strip strip' 'board info info' 'board alts alts' 'board nav nav';
+    column-gap: 8px;
     row-gap: 6px;
   }
-  .review .topbar { grid-area: top; min-height: 40px; }
-  .rv-sum { grid-area: sum; }
+  .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; } /* cube decisions: no alternatives list */
+  .review .topbar { grid-area: top; min-height: 0; align-self: center; }
+  .review .topbar button.icon { width: 40px; height: 40px; }
+  .review .topbar .ctx { display: none; }
+  .rv-sum { grid-area: sum; min-width: 0; }
   .strip { grid-area: strip; }
-  .rv-info { grid-area: info; max-height: 36dvh; overflow-y: auto; }
+  .review > .review-text { grid-area: info; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .review .boardwrap { grid-area: board; }
-  .alts { grid-area: alts; max-height: none; min-height: 0; }
+  .alts { grid-area: alts; max-height: none; min-height: 0; padding-top: 2px; }
+  .alts-head { display: none; }
+  .review .verdict small { display: inline; margin: 0 0 0 4px; }
   .rv-nav { grid-area: nav; }
-  .rv-nav button { min-height: 44px; }
+  .rv-nav { padding-top: 0; }
+  .rv-nav button { min-height: 44px; height: 44px; }
   .summary.compact .sum-sub, .summary.compact .chips { display: none; }
   .summary.compact { padding: 4px 10px; }
   .dot { width: 26px; height: 26px; }
-  .rv-info { padding: 6px 10px; }
+  .review > .review-text { padding: 4px 10px 6px; }
+  .review .verdict { margin-top: 3px; padding: 4px 10px; }
 }
 
 /* ---------- motion: reduced ---------- */
