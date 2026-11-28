@@ -1,6 +1,13 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
+// Fonts are bundled with the app (no network needed), so they work offline.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
 import './styles.css';
 
 // Check for a new version on every launch/return to the app, and reload once it takes over,
