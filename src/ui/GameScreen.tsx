@@ -605,6 +605,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         <div class="ctx">
           {labelIcon && <Glyph icon={labelIcon} size={18} />}
           {label}
+          {match.length > 0 && (
+            <span class="ctx-score">
+              {' '}
+              · {match.score[0]}–{match.score[1]}
+            </span>
+          )}
         </div>
         <div class="coins">
           <IconCoin size={18} />
@@ -681,6 +687,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         <div class="avatar me">🙂</div>
         <div class="who">
           <strong>You</strong>
+          <span class="coins-line">
+            <IconCoin size={14} />
+            {fmt(profile.coins)}
+          </span>
           <span class="line status">{status}</span>
         </div>
         <div class="stats">

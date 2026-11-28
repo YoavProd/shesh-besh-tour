@@ -1677,28 +1677,44 @@ textarea {
 
 /* Landscape phones: players on the left rail, board in the middle, status + actions on the right rail. */
 @media (orientation: landscape) {
+  /* One left panel holds everything (back, players, pips, coach, actions); the board gets the rest. */
   .game {
     max-width: none;
     display: grid;
-    grid-template-columns: minmax(132px, 156px) minmax(0, 1fr) minmax(128px, 148px);
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas: 'opp board top' 'opp board slot' 'you board slot' 'you board act';
+    grid-template-columns: minmax(184px, 208px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top board' 'opp board' 'you board' 'slot board' 'act board';
     column-gap: 8px;
     row-gap: 0;
   }
-  /* One right panel behind the status column, matching the left one. */
-  .game::before { content: ''; grid-column: 3; grid-row: 1 / 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
-  .game .topbar { grid-area: top; padding: 10px 10px 8px; flex-wrap: wrap; gap: 8px; }
-  .game .slot, .game .actions { padding-left: 10px; padding-right: 10px; }
+  .game::before { content: ''; grid-column: 1; grid-row: 1 / -1; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: inset 0 1px 0 var(--ring); }
+  .game > .topbar, .game > .player, .game > .slot, .game > .actions { padding-left: 12px; padding-right: 12px; }
+  .game .topbar { grid-area: top; padding-top: 10px; padding-bottom: 8px; min-height: 0; gap: 6px; }
+  .game .topbar .coins { display: none; }
+  .game .topbar .ctx { font-size: 12px; }
+  .game .topbar .ctx .icon { display: none; }
+  .game .ctx-score { display: inline; color: var(--gold); }
+  .boardwrap { grid-area: board; padding: 0; }
   .game .player:not(.you) { grid-area: opp; }
-  .boardwrap { grid-area: board; }
-  .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: center; }
+  .game .player.you { grid-area: you; height: auto; }
+  .game .player { background: none; border: 0; border-top: 1px solid var(--hairline-gold); border-radius: 0; box-shadow: none; padding-top: 10px; padding-bottom: 10px; min-height: 0; height: auto; gap: 10px; }
+  .game .avatar { width: 36px; height: 36px; font-size: 18px; }
+  .game .who { min-width: 0; align-items: flex-start; gap: 0; }
+  .game .who strong { font-size: 14px; line-height: 18px; }
+  .game .who .line:not(.status) { display: none; }
+  .game .player .status { display: none; }
+  .game .coins-line { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .game .stats { display: block; width: auto; padding: 0; border: 0; }
+  .game .pip { flex-direction: column; align-items: flex-end; gap: 0; font-size: 20px; line-height: 22px; }
   .game .score { display: none; }
-  .game .player.you .status { display: none; }
-  .game .side-status { display: block; }
-  /* Coach feedback inside the right panel: no card of its own, mark + title on one line, one fact per line. */
-  .game .slot { overflow-y: auto; align-items: flex-start; }
-  .game .coach { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 6px; align-items: center; background: none; border: 0; padding: 0; width: 100%; }
+  .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: stretch; overflow-y: auto; align-items: flex-start; border-top: 1px solid var(--hairline-gold); padding-top: 10px; padding-bottom: 10px; }
+  .game .actions { grid-area: act; flex-direction: row; flex-wrap: wrap; height: auto; align-self: end; gap: 8px; padding-top: 8px; padding-bottom: 12px; border-top: 1px solid var(--hairline-gold); }
+  .game .actions:empty, .game .actions:has(> .waiting.small:only-child) { display: none; }
+  .game .actions button { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  .game .actions .waiting { min-height: 0; }
+  .game .side-status { display: block; text-align: left; }
+  /* Coach feedback: no card of its own, mark + title on one line, one fact per line. */
+  .game .coach { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 4px; align-items: center; background: none; border: 0; padding: 0; width: 100%; }
   .game .coach-body { display: contents; }
   .game .coach-title { grid-column: 2; font-size: 13px; line-height: 1.25; }
   .game .coach-sub { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.4; }
@@ -1706,26 +1722,11 @@ textarea {
   .game .coach-sub > span > b { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
   .game .coach-sub .mv { font-size: 12px; }
   .game .advice { font-size: 12px; }
-  /* One left panel: the two player cards join along a hairline. */
-  .game .player:not(.you) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
-  .game .player.you { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: var(--hairline-gold); }
-  .game .player.you { grid-area: you; }
-  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; gap: 8px; padding-top: 8px; padding-bottom: 10px; }
-  .game .actions .waiting.small { display: none; }
-  .game .actions button { width: 100%; min-width: 0; }
-  .game .topbar .ctx { display: none; }
-
-  .game .player { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 10px 8px; min-height: 0; height: auto; }
-  .game .player.you { height: auto; }
-  .game .avatar { width: 40px; height: 40px; }
-  .game .who { flex: none; align-items: center; width: 100%; }
-  .game .who strong { font-size: 15px; }
-  .game .who .line { font-size: 11px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-  .game .pip { flex-direction: row; align-items: baseline; gap: 4px; font-size: 20px; }
-  .game .stats { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 8px; border-top: 1px solid var(--hairline-gold); }
 }
 /* Status text lives on the you card in portrait, and in the right panel in landscape. */
 .side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+/* Landscape-only bits stay hidden in portrait. */
+.coins-line, .ctx-score { display: none; }
 /* Match score and pips: quiet numbers, the board is the star. */
 .stats { display: contents; }
 .game .pip { border: 0; background: none; padding: 0; box-shadow: none; }
