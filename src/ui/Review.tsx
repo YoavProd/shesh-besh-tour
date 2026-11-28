@@ -5,6 +5,7 @@ import { botById, Profile } from '../economy';
 import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
+import { PipLine } from './PipLine';
 import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
@@ -29,7 +30,7 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
             </b>
           )}
           <span class="sum-sub">
-            Checker {f(checker)} · Cube {f(cube)}
+            Checker plays {f(checker)} · Cube decisions {f(cube)}
           </span>
         </div>
         <div class="chips">
@@ -58,7 +59,7 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
           </div>
         )}
         <div class="sum-sub">
-          Checker {f(checker)} · Cube {f(cube)}
+          Checker plays {f(checker)} · Cube decisions {f(cube)}
         </div>
         <div class="chips">
           {TONES.filter((t) => c[t]).map((t) => (
@@ -114,7 +115,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <IconChevronLeft size={22} />
         </button>
         <div class="ctx">
-          Game review · vs {bot.emoji} {bot.name}
+          Game review · vs {bot.name}
         </div>
       </header>
 
@@ -140,6 +141,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
               <i /> {TONE_LABEL[tone]}
             </span>
           </div>
+          <PipLine start={e.start} opp={bot.name} />
           {tone === 'best' ? (
             <p class="verdict best">
               <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>

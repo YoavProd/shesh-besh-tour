@@ -1,5 +1,6 @@
 import type { CubeEntry } from '../review';
 import { TONE_LABEL, toneOf } from '../review';
+import { PipLine } from './PipLine';
 
 const ACTION = { double: 'You doubled.', 'no double': "You didn't double.", take: 'You took.', pass: 'You passed.' };
 const eq = (x: number) => (x > 0 ? '+' : '') + x.toFixed(3);
@@ -23,6 +24,7 @@ export function CubeReview({ e, i, n, bot }: { e: CubeEntry; i: number; n: numbe
           <i /> {e.label ?? TONE_LABEL[tone]}
         </span>
       </div>
+      <PipLine start={e.start} opp={bot} />
       <p>
         <b>{ACTION[e.action]}</b> {e.why}
       </p>

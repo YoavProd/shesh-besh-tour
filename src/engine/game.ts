@@ -56,6 +56,12 @@ export function canDouble(cube: Cube, p: Player, m: MatchState): boolean {
   return !m.crawford && m.score[p] + cube.value < m.length;
 }
 
+/** Nobody can double any more: the Crawford game, a dead cube (each side's score plus the cube already reaches the match length), or a cube at 64. */
+export const cubeOff = (cube: Cube, m: MatchState): boolean => !canDouble(cube, 0, m) && !canDouble(cube, 1, m);
+
+/** The match-rule label for the board: the Crawford game, or the games after it. null in a money game or before the Crawford game. */
+export const ruleTag = (m: MatchState): 'Crawford' | 'Post-Crawford' | null => (m.length === 0 ? null : m.crawford ? 'Crawford' : m.crawfordDone ? 'Post-Crawford' : null);
+
 /** Record a finished game in the match. */
 export function afterGame(m: MatchState, winner: Player, points: number): MatchState {
   const score: [number, number] = [m.score[0], m.score[1]];

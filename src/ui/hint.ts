@@ -1,6 +1,7 @@
 import type { Player, Position } from '../engine/board';
 import type { CubeDecision, RankedPlay } from '../engine/gnubg';
 import type { Alt } from '../review';
+import type { Probs } from '../resign';
 // Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
 import netsUrl from '../engine/gnubg-nets.bin?url';
 
@@ -51,6 +52,12 @@ export const playedEquity = (pos: Position, player: Player, dice: [number, numbe
 /** GNU Backgammon's 2-ply cube analysis for `player` about to roll (money equities), computed in the background. */
 export const cubeAnalysis = (pos: Position, player: Player, cubeOwner: Player | null) => ask<CubeDecision>({ cube: true, pos, player, cubeOwner });
 
+/** Cubeless win chance (0–1) for `player` about to roll at `pos`: gnubg's static 0-ply evaluation, instant. */
+export const winChance = (pos: Position, player: Player) => ask<number>({ win: true, pos, player });
+
 /** Top ranked plays (2-ply, 0-ply fill) with probabilities, always including the play that ends in `played`. */
 export const rankedAlts = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, played: Position) =>
   ask<Alt[]>({ pos, player, dice, cubeOwner, alts: played });
+
+/** Cubeless win / gammon / backgammon chances for `player` about to roll at `pos` (gnubg static 0-ply). */
+export const positionProbs = (pos: Position, player: Player) => ask<Probs>({ probs: true, pos, player });

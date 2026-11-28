@@ -1,13 +1,17 @@
 /// <reference lib="webworker" />
 // Runs GNU Backgammon's 2-ply search off the main thread so the board never freezes.
-import { cubeDecision, loadNets, playEquity, playRanked, rankPlays } from './gnubg';
+import { cubeDecision, evaluate, loadNets, playEquity, playRanked, rankPlays, toGBoard } from './gnubg';
 import { assembleAlts } from '../review';
 
 self.onmessage = (e: MessageEvent) => {
   const m = e.data;
   if (m.nets) return loadNets(m.nets);
   try {
-    const result = m.cube
+    const result = m.probs
+      ? Array.from(evaluate(toGBoard(m.pos, m.player)))
+      : m.win
+      ? evaluate(toGBoard(m.pos, m.player))[0]
+      : m.cube
       ? cubeDecision(m.pos, m.player, m.cubeOwner)
       : m.alts
       ? assembleAlts(

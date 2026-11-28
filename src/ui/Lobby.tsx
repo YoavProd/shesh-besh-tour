@@ -29,6 +29,7 @@ import {
   IconBag,
   IconBook,
   IconChart,
+  IconCheck,
   IconClipboard,
   IconCoin,
   IconDice,
@@ -65,6 +66,7 @@ interface LobbyProps {
   startTraining: (level: Level) => void;
   startFromIds: (text: string) => string | null;
   reviewLast: () => void;
+  openLog: () => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -117,16 +119,16 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
       <span class="tile-main">
         <strong>Resume your game</strong>
         <small>
-          vs {b.emoji} {b.name} · {where}
+          vs {b.name} · {where}
         </small>
       </span>
-      <span class="tile-side">Go ›</span>
+      <span class="tile-side">Resume ›</span>
     </button>
   );
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast } = props;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -152,6 +154,14 @@ function PlayTab(props: LobbyProps) {
               <span class="tile-side">Open ›</span>
             </button>
           )}
+          <button class="tile" onClick={openLog}>
+            <TileIcon icon={IconBook} />
+            <span class="tile-main">
+              <strong>Blunder log</strong>
+              <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
+            </span>
+            <span class="tile-side">Open ›</span>
+          </button>
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
             <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
@@ -230,10 +240,15 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
         );
       })}
       {err && <p class="error">{err}</p>}
-      <p class="fine">
-        Each game is worth points: 1 for a win, 2 for a gammon, 3 for a backgammon, multiplied by the doubling cube. You win or lose the
-        table's stake per point. Reach the coin total shown to unlock a table.
-      </p>
+      <details class="explain">
+        <summary>How stakes work</summary>
+        <ul>
+          <li>A win scores 1 point, a gammon 2, a backgammon 3.</li>
+          <li>The doubling cube multiplies those points.</li>
+          <li>You win or lose the table's stake for each point.</li>
+          <li>Reach the coin total shown to unlock a table.</li>
+        </ul>
+      </details>
     </>
   );
 }
@@ -243,7 +258,7 @@ const ROUND_NAMES = ['Quarter-finals', 'Semi-finals', 'Final'];
 function TourTab(props: LobbyProps) {
   const { profile, update, startChampMatch } = props;
   const c = profile.champ;
-  const name = (id: string) => (id === 'you' ? '🙂 You' : `${botById(id).emoji} ${botById(id).name}`);
+  const name = (id: string) => (id === 'you' ? 'You' : botById(id).name);
 
   if (c) {
     const tier = tierById(c.tier);
@@ -272,7 +287,7 @@ function TourTab(props: LobbyProps) {
             <h2>
               {c.result === 'champion' ? (
                 <>
-                  <IconTrophy size={28} /> You are the champion!
+                  <IconTrophy size={28} /> Champion
                 </>
               ) : c.result === 'runnerUp' ? (
                 <>
@@ -334,14 +349,11 @@ function TourTab(props: LobbyProps) {
               <small>
                 Entry {fmt(t.fee)} · first to {t.length} · win {fmt(prizes(t).first)}
               </small>
-              <small>{t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field</small>
+              <small>{open ? `${t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field` : `Win the ${TIERS[i - 1].name} to unlock`}</small>
             </span>
             <span class="tile-side">
               {!open ? (
-                <>
-                  <IconLock size={16} />
-                  Win {TIERS[i - 1].name}
-                </>
+                <IconLock size={16} />
               ) : afford ? (
                 'Enter ›'
               ) : (
@@ -357,34 +369,105 @@ function TourTab(props: LobbyProps) {
 
 const pairs = (r: string[]) => r.reduce<string[][]>((acc, id, i) => (i % 2 ? (acc[acc.length - 1].push(id), acc) : [...acc, [id]]), []);
 
+/** Felt and piece gradients for one swatch; ids are per item so swatches don't share each other's colours. */
+function SwatchDefs({ id }: { id: string }) {
+  return (
+    <defs>
+      <radialGradient id={`${id}-felt`} cx="50%" cy="50%" r="70%">
+        <stop offset="0%" class="felt-a" />
+        <stop offset="100%" class="felt-b" />
+      </radialGradient>
+      <radialGradient id={`${id}-g0`} cx="35%" cy="30%" r="75%">
+        <stop offset="0%" class="g0a" />
+        <stop offset="100%" class="g0b" />
+      </radialGradient>
+      <radialGradient id={`${id}-g1`} cx="35%" cy="30%" r="75%">
+        <stop offset="0%" class="g1a" />
+        <stop offset="100%" class="g1b" />
+      </radialGradient>
+      <linearGradient id={`${id}-die`} x1="0" y1="0" x2="0.4" y2="1">
+        <stop offset="0%" class="die-a" />
+        <stop offset="45%" class="die-a" />
+        <stop offset="100%" class="die-b" />
+      </linearGradient>
+    </defs>
+  );
+}
+
+function SwatchChecker({ id, x, y, r, owner }: { id: string; x: number; y: number; r: number; owner: 0 | 1 }) {
+  return (
+    <g class="sw-piece">
+      <circle cx={x} cy={y} r={r} fill={`url(#${id}-g${owner})`} class={`sw-p${owner}`} />
+      <circle cx={x} cy={y} r={r * 0.62} class={`sw-ring${owner}`} />
+    </g>
+  );
+}
+
+const DIE_PIPS: Record<number, [number, number][]> = {
+  2: [[-1, -1], [1, 1]],
+  5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+};
+
+/**
+ * A small board drawn with the same CSS variables as the real one. The svg carries
+ * `<kind>-classic <item id>`, so it shows this item's skin whatever is equipped; the other parts
+ * (felt under checkers and dice, pieces on a board) follow what you have equipped.
+ */
 function Swatch({ item }: { item: Item }) {
-  const s = item.swatch;
-  if (item.kind === 'board')
+  const id = `sw-${item.id}`;
+  const felt = `url(#${id}-felt)`;
+  const cls = `swatch ${item.kind}-classic ${item.id}`;
+  if (item.kind === 'board') {
+    const W = 25 / 6;
+    const half = (x0: number) =>
+      [0, 1, 2, 3, 4, 5].flatMap((k) => {
+        const x = x0 + k * W;
+        return [
+          <polygon points={`${x},3 ${x + W},3 ${x + W / 2},17`} class={`point ${k % 2 ? 'b' : 'a'}`} />,
+          <polygon points={`${x},37 ${x + W},37 ${x + W / 2},23`} class={`point ${k % 2 ? 'a' : 'b'}`} />,
+        ];
+      });
     return (
-      <svg class="swatch" viewBox="0 0 60 40">
-        <rect width="60" height="40" rx="5" fill={s[0]} />
-        <rect x="4" y="4" width="52" height="32" rx="2" fill={s[1]} />
-        {[0, 1, 2, 3, 4, 5].map((k) => (
-          <polygon points={`${6 + k * 8},4 ${14 + k * 8},4 ${10 + k * 8},18`} fill={k % 2 ? s[2] : s[3]} />
-        ))}
-        {[0, 1, 2, 3, 4, 5].map((k) => (
-          <polygon points={`${6 + k * 8},36 ${14 + k * 8},36 ${10 + k * 8},22`} fill={k % 2 ? s[3] : s[2]} />
-        ))}
+      <svg class={cls} viewBox="0 0 60 40" aria-hidden="true">
+        <SwatchDefs id={id} />
+        <rect width="60" height="40" rx="3" class="frame" />
+        <rect x="3" y="3" width="25" height="34" fill={felt} />
+        <rect x="32" y="3" width="25" height="34" fill={felt} />
+        <rect x="28" y="3" width="4" height="34" class="bar" />
+        {half(3)}
+        {half(32)}
+        <SwatchChecker id={id} x={3 + W / 2} y={5.2} r={2} owner={1} />
+        <SwatchChecker id={id} x={3 + W / 2} y={9.4} r={2} owner={1} />
+        <SwatchChecker id={id} x={57 - W / 2} y={34.8} r={2} owner={0} />
+        <SwatchChecker id={id} x={57 - W / 2} y={30.6} r={2} owner={0} />
       </svg>
     );
+  }
   if (item.kind === 'checkers')
     return (
-      <svg class="swatch" viewBox="0 0 60 40">
-        <circle cx="20" cy="20" r="13" fill={s[0]} class="swatch-edge" />
-        <circle cx="40" cy="20" r="13" fill={s[1]} class="swatch-edge" />
+      <svg class={cls} viewBox="0 0 60 40" aria-hidden="true">
+        <SwatchDefs id={id} />
+        <rect width="60" height="40" rx="3" class="frame" />
+        <rect x="3" y="3" width="54" height="34" fill={felt} />
+        <SwatchChecker id={id} x={21} y={20} r={11} owner={0} />
+        <SwatchChecker id={id} x={39} y={20} r={11} owner={1} />
       </svg>
     );
-  return (
-    <svg class="swatch" viewBox="0 0 60 40">
-      <rect x="16" y="6" width="28" height="28" rx="6" fill={s[0]} class="swatch-edge" />
-      {[[-1, -1], [0, 0], [1, 1]].map(([x, y]) => (
-        <circle cx={30 + x * 8} cy={20 + y * 8} r="2.6" fill={s[1]} />
+  const die = (x: number, v: number) => (
+    <g class="sw-piece">
+      <rect x={x} y={9} width="20" height="20" rx="4" fill={`url(#${id}-die)`} class="sw-die" />
+      {DIE_PIPS[v].map(([dx, dy]) => (
+        <circle cx={x + 10 + dx * 5.2} cy={19 + dy * 5.2} r="1.9" class="sw-pip" />
       ))}
+    </g>
+  );
+  return (
+    <svg class={cls} viewBox="0 0 60 40" aria-hidden="true">
+      <SwatchDefs id={id} />
+      <rect width="60" height="40" rx="3" class="frame" />
+      <rect x="3" y="3" width="54" height="34" fill={felt} />
+      {die(8, 5)}
+      {die(32, 2)}
     </svg>
   );
 }
@@ -408,24 +491,25 @@ function ShopTab({ profile, update }: LobbyProps) {
                 <div class={`shop-item${on ? ' on' : ''}`}>
                   <Swatch item={item} />
                   <strong>{item.name}</strong>
-                  {owned ? (
-                    <button
-                      class={on ? 'secondary small' : 'primary small'}
-                      disabled={on}
-                      onClick={() => update((p) => ({ ...p, equip: { ...p.equip, [kind]: item.id } }))}
-                    >
-                      {on ? 'In use' : 'Use'}
+                  {on ? (
+                    <span class="shop-state">
+                      <IconCheck size={14} /> In use
+                    </span>
+                  ) : owned ? (
+                    <button class="secondary small" onClick={() => update((p) => ({ ...p, equip: { ...p.equip, [kind]: item.id } }))}>
+                      Use
                     </button>
                   ) : (
                     <button
-                      class="primary small"
+                      class="price small"
                       disabled={profile.coins < item.price}
+                      aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`}
                       onClick={() => {
                         sfx('coin');
                         update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
                       }}
                     >
-                      <IconCoin size={14} /> {fmt(item.price)}
+                      {profile.coins < item.price ? <IconLock size={14} /> : <IconCoin size={14} />} {fmt(item.price)}
                     </button>
                   )}
                 </div>
@@ -457,11 +541,11 @@ function MeTab({ profile, update }: LobbyProps) {
 
   const restore = () => {
     const p = importCode(code);
-    if (!p) return setMsg("That code doesn't look right.");
+    if (!p) return setMsg("That backup code isn't valid. Make sure you copied all of it.");
     if (confirm(`Replace your progress with this backup (${fmt(p.coins)} coins)?`)) {
       update(() => p);
       setCode('');
-      setMsg('Restored!');
+      setMsg('Progress restored.');
     }
   };
 
@@ -496,7 +580,7 @@ function MeTab({ profile, update }: LobbyProps) {
           {records.map(([id, [w, l]]) => (
             <div>
               <span>
-                {botById(id).emoji} {botById(id).name}
+                {botById(id).name}
               </span>
               <span>
                 {w}–{l}
@@ -510,6 +594,15 @@ function MeTab({ profile, update }: LobbyProps) {
       <label class="toggle">
         <span>Sound</span>
         <input type="checkbox" checked={profile.sound} onChange={(e) => update((p) => ({ ...p, sound: (e.target as HTMLInputElement).checked }))} />
+      </label>
+
+      <label class="toggle">
+        <span>Confirm my turn before it ends</span>
+        <input
+          type="checkbox"
+          checked={profile.commit === 'confirm'}
+          onChange={(e) => update((p) => ({ ...p, commit: (e.target as HTMLInputElement).checked ? 'confirm' : 'auto' }))}
+        />
       </label>
 
       <label class="toggle">

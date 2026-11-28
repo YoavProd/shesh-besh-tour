@@ -3,11 +3,15 @@ import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
-import { afterGame, canDouble, gameResult, matchWinner, newCube, openingRoll, rollDice, WinKind } from '../engine/game';
-import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
+import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, openingRoll, rollDice, ruleTag, WinKind } from '../engine/game';
+import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
-import { bestPlay, cubeAnalysis, playedEquity, rankedAlts } from './hint';
+import { bestPlay, cubeAnalysis, playedEquity, positionProbs, rankedAlts, winChance } from './hint';
+import { botAcceptsResign, botValueOfPlayingOn, Probs, ResignCtx, resignOffers } from '../resign';
+import { WinBar } from './WinBar';
+import { CubeAdvice, doublerAdvice, takerAdvice } from '../cubeHint';
+import { CubeAdviceView } from './CubeAdviceView';
 import {
   addCoins,
   botById,
@@ -19,6 +23,7 @@ import {
   recordGame,
   TABLES,
   tierById,
+  withLoggedReview,
 } from '../economy';
 import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
@@ -34,6 +39,7 @@ import {
   IconChevronLeft,
   IconCoin,
   IconComponent,
+  IconFlag,
   IconMedal,
   IconMinus,
   IconStar,
@@ -44,7 +50,7 @@ import {
   venueIcon,
 } from './icons';
 
-type Phase = 'busy' | 'roll' | 'move' | 'bot' | 'offer' | 'card';
+type Phase = 'busy' | 'roll' | 'move' | 'confirm' | 'bot' | 'offer' | 'card';
 
 interface Card {
   icon: IconComponent;
@@ -83,7 +89,7 @@ interface Coach {
   replay?: { start: Position; best: Move[] };
 }
 
-const GRADE_TITLE: Record<Tone, string> = { best: 'Best move!', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
+const GRADE_TITLE: Record<Tone, string> = { best: 'Best move', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
 const short = (w: string) => { const r = w.replace(/^Why: /, '').split('; ')[0].replace(/\.$/, ''); return r.charAt(0).toUpperCase() + r.slice(1) + '.'; };
 
 function grade(loss: number, played: Move[], best: Move[], reason: string): Coach {
@@ -119,6 +125,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [match, setMatch] = useState(g.current.match);
   const [phase, setPhase] = useState<Phase>('busy');
   const [turn, setTurn] = useState<Turn | null>(null);
+  const forcedTail = useRef(0); // steps the app auto-played after your last choice: Undo takes them back together with that choice
+  const undoHeld = useRef<{ timer: number; fired: boolean }>({ timer: 0, fired: false });
   const [selected, setSelected] = useState<number | null>(null);
   const [dice, setDice] = useState<DiceView | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
@@ -126,10 +134,21 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
   const [thinking, setThinking] = useState(false);
+  // Training: the live cube hint (shown before you roll, or when the bot doubles you), and the bot's cube analysis for its offer.
+  const [cubeAdvice, setCubeAdvice] = useState<CubeAdvice | null>(null);
+  const offerJob = useRef<Promise<CubeDecision | null> | null>(null);
+  // Training: your win chance at the start of each of your turns, and what it was the turn before.
+  const [win, setWin] = useState<{ now: number; prev: number | null; n: number } | null>(null);
   // GNU Backgammon's answer for the current roll, started in the background as soon as the dice land.
   const hintJob = useRef<Promise<RankedPlay | null> | null>(null);
   const [coach, setCoach] = useState<Coach | null>(null);
   const [askDouble, setAskDouble] = useState(false);
+  // Resign dialog: the level picked, what the bot said to levels it refused (per position), and in training the bot's own estimate.
+  const [askResign, setAskResign] = useState(false);
+  const [resignPick, setResignPick] = useState<WinKind>('single');
+  const [resignRefused, setResignRefused] = useState<{ key: string; kinds: WinKind[]; said: string } | null>(null);
+  const [resignProbs, setResignProbs] = useState<Probs | null>(null);
+  const [resignBusy, setResignBusy] = useState(false);
   const [coachMarks, setCoachMarks] = useState<number[]>([]);
   // Ratings run one after another; the end-of-game score waits for the last one.
   const rating = useRef<Promise<void>>(Promise.resolve());
@@ -166,7 +185,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setPhase('busy');
     const { first, dice: d } = openingRoll();
     sfx('roll');
-    setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start!' : `${bot.name} starts.`}`);
+    setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
     await wait(1600);
     if (!alive.current) return;
     if (first === 0) beginHuman(p0, d);
@@ -184,7 +203,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCoachMarks([]);
     rateSeq.current++;
     setDice(diceView(0, d, t.remaining));
-    if (made.length > 0 && turnComplete(t)) return finishHuman(t, false);
+    if (made.length > 0 && turnComplete(t)) {
+      if (profile.commit !== 'confirm') return finishHuman(t, false);
+      hintJob.current = null;
+      setNote('');
+      return setPhase('confirm'); // saved with a finished turn waiting for Confirm
+    }
     if (t.maxLen === 0) {
       setPhase('busy');
       setNote('No legal moves. Your turn passes.');
@@ -282,6 +306,29 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     cubeJob.current = training && phase === 'roll' && canDouble(cube, 0, match) ? cubeAnalysis(pos, 0, cube.owner) : null;
   }, [phase]);
 
+  useEffect(() => setCubeAdvice(null), [phase]);
+
+  // Training: re-read your win chance each time it's your turn to roll, so the bar shows how the game swings.
+  useEffect(() => {
+    if (!training || phase !== 'roll') return;
+    let live = true;
+    winChance(pos, 0).then((w) => live && w !== null && setWin((o) => (o && Math.abs(o.now - w) < 1e-9 ? o : { now: w, prev: o ? o.now : null, n: (o?.n ?? 0) + 1 })));
+    return () => void (live = false);
+  }, [phase, pos]);
+
+  /** Training: show or hide gnubg's cube advice, before you roll (`offer` false) or when the bot has doubled you. */
+  const toggleCubeHint = async (offer: boolean) => {
+    if (cubeAdvice) return setCubeAdvice(null);
+    if (thinking) return;
+    setThinking(true);
+    const job = offer ? offerJob.current : (cubeJob.current ??= cubeAnalysis(pos, 0, cube.owner));
+    const d = await job;
+    setThinking(false);
+    if (!alive.current) return;
+    if (!d) return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
+    setCubeAdvice(offer ? takerAdvice(d) : doublerAdvice(d, bot.name));
+  };
+
   const finishHuman = (t: Turn, rate = true) => {
     if (training && rate && t.made.length > 0) {
       const job = hintJob.current;
@@ -309,6 +356,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       sfx('coin');
       setPhase('offer');
       const job = training ? cubeAnalysis(p, 1, cur.cube.owner) : null;
+      offerJob.current = job;
       const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
       rateCube(job, 1, take ? 'take' : 'pass');
       if (!take) return endGame(1, cur.cube.value, 'single', true);
@@ -364,7 +412,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     }
   };
 
-  const endGame = (winner: Player, points: number, kind: WinKind, dropped = false) => {
+  const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned = false) => {
     const won = winner === 0;
     sfx(won ? 'win' : 'lose');
     setPhase('card');
@@ -373,7 +421,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setNote('');
     const m = afterGame(g.current.match, winner, points);
     setMatch(m);
-    const how = dropped
+    const how = resigned
+      ? `You resigned ${kind === 'single' ? 'a single game' : `a ${kind}`}.`
+      : dropped
       ? won
         ? `${bot.name} dropped your double.`
         : 'You dropped the double.'
@@ -382,14 +432,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         : kind === 'backgammon'
           ? 'Backgammon! Worth triple.'
           : '';
-    const cubeLine = g.current.cube.value > 1 && !dropped ? `Cube was at ${g.current.cube.value}×.` : '';
+    const cubeLine = g.current.cube.value > 1 && !dropped && !resigned ? `Cube was at ${g.current.cube.value}×.` : '';
 
     if (training) {
       setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
       rating.current.then(() => {
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
-        update((p) => ({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview })); // practice: no coins, no stats
+        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
         setCard({
           icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
@@ -447,7 +497,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCard({
       icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
       title:
-        result === 'champion' ? 'Champion!' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}!` : `${bot.name} knocks you out`,
+        result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
       lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
       actions: [{ label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
     });
@@ -470,8 +520,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     [turn, phase, selected],
   );
 
-  const playPath = async (path: Move[], animate: boolean, base = turn) => {
+  const playPath = async (path: Move[], animate: boolean, base = turn, forced = false) => {
     if (!base) return;
+    if (!forced) forcedTail.current = 0;
     setPhase('busy');
     setSelected(null);
     let u = base;
@@ -483,8 +534,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       persist({ made: u.made });
     }
     setTurn(u);
-    // No Done button: a finished turn ends by itself, and a forced remainder is played for you.
+    // Default: no Done button, a finished turn ends by itself, and a forced remainder is played for you. With commit 'confirm' it waits for Confirm.
     if (turnComplete(u)) {
+      if (profile.commit === 'confirm') return setPhase('confirm'); // you chose these moves: wait for Confirm, Undo still works
       await wait(350);
       return finishHuman(u);
     }
@@ -493,7 +545,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       setNote('Only one way to finish. Moving for you.');
       await wait(300);
       setNote('');
-      return playPath(rest, true, u);
+      forcedTail.current += rest.length;
+      return playPath(rest, true, u, true);
     }
     setPhase('move');
   };
@@ -516,14 +569,38 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setSelected(from); // show where it can go instead
   };
 
-  const undo = () => {
-    if (!turn || turn.made.length === 0) return;
-    const u = undoLast(turn);
+  /** Take back the last choice (with any forced steps played after it), or the whole turn when `all`. */
+  const undo = (all = false) => {
+    if (!turn || turn.made.length === 0 || (phase !== 'move' && phase !== 'confirm')) return;
+    const u = undoSteps(turn, all ? turn.made.length : forcedTail.current + 1);
+    forcedTail.current = 0;
     persist({ made: u.made });
     setTurn(u);
     setPos(u.pos);
     setDice(diceView(0, u.dice, u.remaining));
     setSelected(null);
+    setPhase('move');
+  };
+
+  // Undo button: a tap steps back; holding it takes back the whole turn.
+  const undoProps = {
+    onPointerDown: () => {
+      undoHeld.current.fired = false;
+      undoHeld.current.timer = window.setTimeout(() => {
+        undoHeld.current.fired = true;
+        undo(true);
+      }, 500);
+    },
+    onPointerUp: () => window.clearTimeout(undoHeld.current.timer),
+    onPointerLeave: () => window.clearTimeout(undoHeld.current.timer),
+    onClick: () => {
+      if (undoHeld.current.fired) undoHeld.current.fired = false;
+      else undo();
+    },
+  };
+
+  const confirmTurn = () => {
+    if (phase === 'confirm' && turn) finishHuman(turn);
   };
 
   /** Pay for GNU Backgammon's best play for this roll (charged once per turn). */
@@ -564,17 +641,61 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     beginHuman(pos, rollDice());
   };
 
+  // ---- resign ----------------------------------------------------------
+
+  const resignCtx: ResignCtx = { cube, match, met: profile.met };
+  const resignOpts = resignOffers(resignCtx);
+  const posKey = positionKey(pos);
+  const refusedKinds = resignRefused?.key === posKey ? resignRefused.kinds : [];
+
+  const openResign = () => {
+    if (phase !== 'roll') return;
+    setResignRefused(null);
+    setResignProbs(null);
+    setResignPick(resignOpts[0].kind);
+    setAskResign(true);
+    if (training) positionProbs(pos, 0).then((p) => alive.current && setResignProbs(p));
+  };
+
+  const submitResign = async () => {
+    const offer = resignOpts.find((o) => o.kind === resignPick);
+    if (!offer || resignBusy) return;
+    setResignBusy(true);
+    const probs = bot.takesAll ? null : await positionProbs(pos, 0);
+    setResignBusy(false);
+    if (!alive.current) return;
+    if (!probs && !bot.takesAll) {
+      setAskResign(false);
+      return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
+    }
+    if (bot.takesAll || botAcceptsResign(bot.level, probs!, offer, resignCtx)) {
+      setAskResign(false);
+      return endGame(1, offer.points, offer.kind, false, true);
+    }
+    const kinds = [...refusedKinds, offer.kind];
+    setResignRefused({ key: posKey, kinds, said: `${bot.name}: “Let's play on.”` });
+    const next = resignOpts.find((o) => !kinds.includes(o.kind));
+    if (next) setResignPick(next.kind);
+  };
+
+  const resignPrice = (points: number) => (table ? `${fmt(table.stake * points)} coins` : `${points} ${points === 1 ? 'point' : 'points'}`);
+  const kindName = (k: WinKind) => (k === 'single' ? 'Single' : k === 'gammon' ? 'Gammon' : 'Backgammon');
+
   // ---- render ---------------------------------------------------------
 
   const canOffer = phase === 'roll' && canDouble(cube, 0, match);
+  // Nobody can double any more: the Crawford game, a dead cube, or a cube at 64.
+  const off = cubeOff(cube, match);
+  const tag = ruleTag(match);
   let status = note;
   if (!status) {
-    if (phase === 'roll') status = canOffer ? 'Your turn: tap the dice to roll, or tap the cube on the right to double.' : 'Your turn: tap the dice to roll.';
+    if (phase === 'roll') status = canOffer ? 'Your turn. Roll the dice, or double the stakes first.' : match.crawford ? 'Crawford game: no doubling. Roll the dice.' : 'Your turn. Roll the dice.';
     else if (phase === 'move') {
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
       else status = 'Drag a checker, or tap it to see its moves.';
-    } else if (phase === 'bot') status = `${bot.name} is thinking…`;
+    } else if (phase === 'confirm') status = 'Tap Confirm to end your turn, or Undo to change it.';
+    else if (phase === 'bot') status = `${bot.name} is thinking…`;
   }
 
   const label = training
@@ -595,7 +716,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         </button>
         <div class="ctx">
           {labelIcon && <Glyph icon={labelIcon} size={18} />}
-          {label}
+          <span class="ctx-label">{label}</span>
+          {tag && <span class="rule-tag">{tag}</span>}
           {match.length > 0 && (
             <span class="ctx-score">
               {' '}
@@ -603,6 +725,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             </span>
           )}
         </div>
+        {phase === 'roll' && (
+          <button class="icon" aria-label="Resign" onClick={openResign}>
+            <IconFlag size={20} />
+          </button>
+        )}
         <div class="coins">
           <IconCoin size={18} />
           {fmt(profile.coins)}
@@ -610,7 +737,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </header>
 
       <div class="player">
-        <div class="avatar">{bot.emoji}</div>
+        <div class="avatar" aria-hidden="true">{bot.initial}</div>
         <div class="who">
           <strong>
             {bot.name} <span class="tag">{LEVEL_NAMES[bot.level]}</span>
@@ -632,6 +759,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="boardwrap">
+        {training && win && <WinBar now={win.now} prev={win.prev} n={win.n} />}
       <Board
         pos={pos}
         movable={movable}
@@ -643,6 +771,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         rollable={phase === 'roll'}
         onDiceTap={roll}
         canDouble={canOffer}
+        cubeOff={off}
         onCubeTap={() => setAskDouble(true)}
         plays={phase === 'move' ? plays : []}
         marks={phase === 'move' ? (hint ? pointsOf(hint.play.moves) : []) : coach ? coachMarks : []}
@@ -653,7 +782,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="slot">
-        {status && !hint && !coach && <p class="side-status">{status}</p>}
+        {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
+        {status && !hint && !coach && !cubeAdvice && <p class="side-status">{status}</p>}
         {hint && phase === 'move' && turn && (
           <p class="advice">
             <b>Suggested:</b> {describe(hint.play.moves)} {why(turn.start, hint.play.moves, hint.play.result, null, bot.name)}
@@ -675,7 +805,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="player you">
-        <div class="avatar me">🙂</div>
+        <div class="avatar me" aria-hidden="true" />
         <div class="who">
           <strong>You</strong>
           <span class="coins-line">
@@ -691,6 +821,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               <small>/{match.length}</small>
             </div>
           )}
+          {training && win && (
+            <div class="pip winpct" title="Your chance to win">
+              {Math.round(win.now * 100)}%<small>win</small>
+            </div>
+          )}
           <div class="pip">
             {pipCount(pos, 0)}
             <small>pips</small>
@@ -702,17 +837,30 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         {phase === 'roll' && (
           <>
             {coach?.replay && (
-              <button class="primary" onClick={showMe}>
+              <button class="secondary" onClick={showMe}>
                 Show me
               </button>
             )}
-            <div class="waiting small">Tap the dice to roll</div>
+            {training && canOffer && (
+              <button class="secondary hint" onClick={() => toggleCubeHint(false)} disabled={thinking} aria-pressed={!!cubeAdvice} aria-label="Cube hint">
+                <IconBulb size={18} />
+                {thinking ? '…' : <span class="hint-word">Hint</span>}
+              </button>
+            )}
+            {canOffer && (
+              <button class="secondary" onClick={() => setAskDouble(true)}>
+                Double
+              </button>
+            )}
+            <button class="primary" onClick={roll}>
+              Roll
+            </button>
           </>
         )}
         {phase === 'move' && (
           <>
             {turn && turn.made.length > 0 && (
-              <button class="secondary" onClick={undo}>
+              <button class="secondary" {...undoProps}>
                 <IconUndo size={18} />
                 Undo
               </button>
@@ -723,6 +871,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               ) : (
                 <>
                   <IconBulb size={18} />
+                  <span class="hint-word">Hint · </span>
                   {price ? fmt(price) : 'Free'}
                 </>
               )}
@@ -733,6 +882,23 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               </button>
             )}
           </>
+        )}
+        {phase === 'confirm' && (
+          <>
+            <button class="secondary" {...undoProps}>
+              <IconUndo size={18} />
+              Undo
+            </button>
+            <button class="primary big" onClick={confirmTurn}>
+              Confirm
+            </button>
+          </>
+        )}
+        {phase === 'busy' && turn && turn.targets.size > 1 && (
+          <button class="secondary" disabled>
+            <IconUndo size={18} />
+            Undo
+          </button>
         )}
         {(phase === 'busy' || phase === 'bot') && <div class="waiting">…</div>}
       </div>
@@ -762,10 +928,51 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         </div>
       )}
 
+      {askResign && phase === 'roll' && (
+        <div class="overlay">
+          <div class="card">
+            <h2>Resign this game?</h2>
+            <p>{bot.name} decides whether to accept. Pick what you offer to lose.</p>
+            <div class="resign-options" role="radiogroup" aria-label="Resign as">
+              {resignOpts.map((o) => (
+                <label class="toggle" key={o.kind}>
+                  <span>
+                    {kindName(o.kind)} · {resignPrice(o.points)}
+                  </span>
+                  <input
+                    type="radio"
+                    name="resign"
+                    checked={resignPick === o.kind}
+                    disabled={refusedKinds.includes(o.kind)}
+                    onChange={() => setResignPick(o.kind)}
+                  />
+                </label>
+              ))}
+            </div>
+            {resignRefused?.key === posKey && <p class="fine">{resignRefused.said}</p>}
+            {training && resignProbs && (
+              <p class="fine">
+                {match.length > 0
+                  ? `Playing on, ${bot.name} wins the match ${Math.round(botValueOfPlayingOn(resignProbs, resignCtx) * 100)}% of the time.`
+                  : `Playing on is worth ${botValueOfPlayingOn(resignProbs, resignCtx).toFixed(2)} points to ${bot.name}.`}
+              </p>
+            )}
+            <div class="row">
+              <button class="secondary" onClick={() => setAskResign(false)}>
+                Cancel
+              </button>
+              <button class="primary" onClick={submitResign} disabled={resignBusy || refusedKinds.includes(resignPick)}>
+                {resignBusy ? '…' : 'Resign'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {phase === 'offer' && (
         <div class="overlay">
           <div class="card">
-            <div class="card-emoji">{bot.emoji}</div>
+            <div class="avatar card-avatar" aria-hidden="true">{bot.initial}</div>
             <h2>
               {bot.name} doubles to {cube.value * 2}
             </h2>
@@ -774,6 +981,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 ? `Take to keep playing for ${fmt(stakeNow * 2)} coins per point, or drop and lose ${fmt(stakeNow)} now.`
                 : `Take to play this game for ${cube.value * 2} points, or drop and give up ${cube.value} now.`}
             </p>
+            {training &&
+              (cubeAdvice ? (
+                <CubeAdviceView a={cubeAdvice} />
+              ) : (
+                <button class="secondary hint" onClick={() => toggleCubeHint(true)} disabled={thinking}>
+                  <IconBulb size={18} /> {thinking ? '…' : 'Hint'}
+                </button>
+              ))}
             <div class="row">
               <button class="secondary" onClick={() => offerAnswer.current?.(false)}>
                 Drop

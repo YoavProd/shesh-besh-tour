@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BAR, initialPosition, own, pipCount, Player, Position, toIndex } from './board';
-import { afterGame, canDouble, gameResult, matchWinner, newMatch } from './game';
-import { destinations, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, turnComplete, undoLast, uniquePlays } from './moves';
+import { afterGame, canDouble, cubeOff, gameResult, matchWinner, MatchState, newCube, newMatch, ruleTag } from './game';
+import { destinations, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, turnComplete, undoLast, undoSteps, uniquePlays } from './moves';
 
 /** Build a position from per-player maps of pip → count (in each player's own pips). */
 function pos(p0: Record<number, number>, p1: Record<number, number>, extra: Partial<Position> = {}): Position {
@@ -123,6 +123,40 @@ describe('turn helpers', () => {
   });
 });
 
+describe('undoSteps', () => {
+  it('rewinds any number of steps, down to the start of the turn', () => {
+    let t = startTurn(initialPosition(), 0, [3, 3]); // doubles: four steps
+    t = makeStep(t, 8, 3);
+    t = makeStep(t, 8, 3);
+    t = makeStep(t, 6, 3);
+    expect(t.made.length).toBe(3);
+    expect(undoSteps(t, 2).made.length).toBe(1);
+    expect(undoSteps(t, 2).remaining).toEqual([3, 3, 3]);
+    const start = undoSteps(t, 99);
+    expect(start.made.length).toBe(0);
+    expect(start.pos).toEqual(t.start);
+    expect(undoSteps(t, 0).made.length).toBe(3);
+    expect(undoSteps(start, 1).made.length).toBe(0); // nothing left to undo is harmless
+  });
+
+  it('can be resumed after an undo: the shortened turn replays to the same position', () => {
+    let t = startTurn(initialPosition(), 0, [6, 5]);
+    t = makeStep(t, 24, 6);
+    t = makeStep(t, 18, 5);
+    const u = undoSteps(t, 1);
+    expect(resumeTurn(startTurn(initialPosition(), 0, [6, 5]), u.made).pos).toEqual(u.pos);
+  });
+
+  it('undoing a forced remainder plus the last choice lands where there was still a choice', () => {
+    const s = pos({ 9: 1 }, { [25 - 2]: 2, 10: 13 });
+    let t = startTurn(s, 0, [6, 1]);
+    const rest = forcedRest(t)!;
+    for (const m of rest) t = makeStep(t, m.from, m.die);
+    expect(turnComplete(t)).toBe(true);
+    expect(undoSteps(t, rest.length).made.length).toBe(0);
+  });
+});
+
 describe('forced remainder', () => {
   it('detects a single way to finish, and none when there is a choice', () => {
     const forced = pos({ 9: 1 }, { [25 - 2]: 2, 10: 13 });
@@ -167,5 +201,24 @@ describe('resumeTurn', () => {
     expect(r.pos).toEqual(t.pos);
     expect(r.remaining).toEqual(t.remaining);
     expect(r.made).toEqual(t.made);
+  });
+});
+
+describe('match rules shown on the board', () => {
+  const m = (over: Partial<MatchState>): MatchState => ({ ...newMatch(5), ...over });
+  it('tags the Crawford and post-Crawford games', () => {
+    expect(ruleTag(newMatch(0))).toBeNull();
+    expect(ruleTag(m({}))).toBeNull();
+    expect(ruleTag(m({ crawford: true, crawfordDone: true }))).toBe('Crawford');
+    expect(ruleTag(m({ crawford: false, crawfordDone: true }))).toBe('Post-Crawford');
+  });
+  it('dims the cube when nobody can double', () => {
+    const c = newCube();
+    expect(cubeOff(c, m({}))).toBe(false);
+    expect(cubeOff(c, m({ crawford: true, crawfordDone: true, score: [4, 2] }))).toBe(true); // the Crawford game
+    expect(cubeOff(c, m({ score: [4, 4] }))).toBe(true); // dead: a 2 wins the match for either side
+    expect(cubeOff(c, m({ score: [4, 0] }))).toBe(false); // the trailer can still double
+    expect(cubeOff({ value: 64, owner: null }, newMatch(0))).toBe(true);
+    expect(cubeOff({ value: 2, owner: 1 }, newMatch(0))).toBe(false); // the bot holds it and can redouble
   });
 });

@@ -185,9 +185,29 @@ export const IconUndo = line(
   </>,
 );
 
-// Venues and tournament tiers come from economy.ts with emoji; the UI maps them by id to icons here.
+export const IconFlag = line(
+  <>
+    <path d="M5 21V4" />
+    <path d="M5 4h12l-2.5 4L17 12H5" />
+  </>,
+);
+export const IconGlobe = line(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <ellipse cx="12" cy="12" rx="3.5" ry="8.5" />
+    <path d="M3.5 12h17" />
+  </>,
+);
+export const IconCrown = line(
+  <>
+    <path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" />
+    <path d="M4 20.5h16" />
+  </>,
+);
+
+// Venues and tournament tiers come from economy.ts; the UI maps them by id to icons here.
 const VENUE_ICON: Record<string, IconComponent> = { cafe: IconCup, club: IconBall, casino: IconSpade, high: IconGem };
-const TIER_ICON: Record<string, IconComponent> = { local: IconMedal, national: IconMedal, world: IconMedal, legends: IconTrophy };
+const TIER_ICON: Record<string, IconComponent> = { local: IconMedal, national: IconFlag, world: IconGlobe, legends: IconCrown };
 const LEVEL_ICON: Record<number, IconComponent> = { 1: IconSprout, 2: IconUser, 3: IconTarget, 4: IconStar };
 
 /** Renders an icon chosen at runtime (venue, tier or level). */
