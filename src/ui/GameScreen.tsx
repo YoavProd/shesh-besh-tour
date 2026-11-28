@@ -554,17 +554,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     playPath(hint.play.moves, true, fresh);
   };
 
-  // Arrows for the hint, drawn while the board is still at the start of the turn.
-  const arrows = useMemo(() => {
-    if (!hint || !turn || turn.made.length > 0) return [];
-    let s = turn.start;
-    return hint.play.moves.map((m) => {
-      const after = applyStep(s, 0, m.from, m.die).pos;
-      const a = { from: topSpot(s, 0, m.from), to: topSpot(after, 0, m.to) };
-      s = after;
-      return a;
-    });
-  }, [hint, turn]);
+  // The hint's play, drawn as arrows while the board is still at the start of the turn (Board resolves the coordinates).
+  const plays = hint && turn && turn.made.length === 0 ? [{ start: turn.start, moves: hint.play.moves }] : [];
 
   const roll = () => {
     if (phase !== 'roll') return;
@@ -653,7 +644,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         onDiceTap={roll}
         canDouble={canOffer}
         onCubeTap={() => setAskDouble(true)}
-        arrows={phase === 'move' ? arrows : []}
+        plays={phase === 'move' ? plays : []}
         marks={phase === 'move' ? (hint ? pointsOf(hint.play.moves) : []) : coach ? coachMarks : []}
         onTap={onTap}
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}

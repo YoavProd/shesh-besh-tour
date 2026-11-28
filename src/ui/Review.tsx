@@ -1,23 +1,50 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
 import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
-import { xgid } from '../engine/ids';
-import { newMatch } from '../engine/game';
-import { Board, playArrows } from './Board';
+import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
 
 /** Score ring, PR and tone counts; used on the review screen and the end-of-game card. */
-export function ReviewSummary({ entries }: { entries: ReviewEntry[] }) {
+export function ReviewSummary({ entries, compact = false }: { entries: ReviewEntry[]; compact?: boolean }) {
   const acc = accuracy(entries);
   if (acc === null) return null;
   const { pr, checker, cube } = errorRates(entries);
   const c = countTones(entries);
   const f = (x: number | null) => (x === null ? '–' : x.toFixed(1));
+  if (compact)
+    return (
+      <div class="summary compact">
+        <div class="score-ring">
+          <strong>{acc}</strong>
+        </div>
+        <div class="sum-line">
+          {pr !== null && (
+            <b>
+              PR {f(pr)} <span class="band">{prBand(pr)}</span>
+            </b>
+          )}
+          <span class="sum-sub">
+            Checker {f(checker)} · Cube {f(cube)}
+          </span>
+        </div>
+        <div class="chips">
+          {TONES.filter((t) => c[t]).map((t) => (
+            <span class={`chip ${t}`}>
+              <i /> {c[t]}
+            </span>
+          ))}
+        </div>
+        <details class="pr-pop">
+          <summary aria-label="What is PR?">?</summary>
+          <div>{PR_LEGEND}</div>
+        </details>
+      </div>
+    );
   return (
     <div class="summary">
       <div class="score-ring">
@@ -54,27 +81,35 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const bot = botById(lr.botId);
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
   const counts = countTones(lr.entries);
+  const go = (j: number) => (setI(j), setSel(null));
   const nextMistake = () => {
     const n = lr.entries.length;
     for (let k = 1; k <= n; k++) {
       const j = (i + k) % n;
-      if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return (setI(j), setSel(null));
+      if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return go(j);
     }
   };
+  useEffect(() => {
+    (stripRef.current?.children[i] as HTMLElement | undefined)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+  }, [i]);
   const m = e.kind === 'cube' ? null : e; // the checker play, absent for a cube decision
   const values = m ? diceToUse(m.dice) : [];
   const alts = m?.alts;
   const shown = sel !== null && alts?.[sel];
   const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
   const pct = (x: number) => Math.round(x * 100);
-  // shortcut: the cube isn't stored per rated turn, so the XGID shows a centred cube in a money game
-  const id = m && xgid({ pos: m.start, onRoll: 0, cube: { value: 1, owner: null }, dice: m.dice, doubled: false, match: newMatch(0) });
+  const playedKey = m ? key(m.played) : '';
+  const last = lr.entries.length - 1;
+  // One display order everywhere (the bot's lists and the played move order steps differently); arrows keep the real step order.
+  const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
+  const mixed = !!alts && new Set(alts.map((a) => a.plies)).size > 1;
 
   return (
-    <div class="game review">
+    <div class="review">
       <header class="topbar">
         <button class="icon" aria-label="Close review" onClick={onExit}>
           <IconChevronLeft size={22} />
@@ -84,115 +119,125 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         </div>
       </header>
 
-      <ReviewSummary entries={lr.entries} />
+      <div class="rv-sum">
+        <ReviewSummary entries={lr.entries} compact />
+      </div>
 
-      <div class="strip" role="tablist" aria-label="Your moves">
+      <div class="strip" role="tablist" aria-label="Your moves" ref={stripRef}>
         {lr.entries.map((x, k) => (
-          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => (setI(k), setSel(null))} />
+          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => go(k)}>
+            {k + 1}
+          </button>
         ))}
       </div>
 
-      {m && (
-      <div class="review-text">
-        <div class="review-head">
-          <strong>
-            Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
-          </strong>
-          <span class={`chip ${tone}`}>
-            <i /> {TONE_LABEL[tone]}
-          </span>
-        </div>
-        {tone === 'best' ? (
-          <p class="verdict best">
-            <IconCheck size={16} /> <b>Best move</b> <span class="mv">{brief(m.played)}</span>
-          </p>
-        ) : (
-          <>
-            <p class={`verdict ${tone}`}>
-              <b>You</b> <span class="mv">{brief(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
-            </p>
+      {m ? (
+        <div class="review-text rv-info">
+          <div class="review-head">
+            <strong>
+              Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
+            </strong>
+            <span class={`chip ${tone}`}>
+              <i /> {TONE_LABEL[tone]}
+            </span>
+          </div>
+          {tone === 'best' ? (
             <p class="verdict best">
-              <b>Best</b> <span class="mv">{brief(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+              <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
             </p>
-          </>
-        )}
+          ) : (
+            <>
+              <p class={`verdict ${tone}`}>
+                <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
+              </p>
+              <p class="verdict best">
+                <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        e.kind === 'cube' && <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />
+      )}
+
+      <div class="boardwrap">
+        <Board
+          pos={e.start}
+          movable={[]}
+          selected={null}
+          dests={[]}
+          dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
+          cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
+          flight={null}
+          plays={m ? (shown ? [{ start: e.start, moves: shown.moves, kind: 'best' as const }] : [{ start: e.start, moves: m.best, kind: 'best' as const }, ...(tone === 'best' ? [] : [{ start: e.start, moves: m.played, kind: 'played' as const }])]) : []}
+          marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
+          onTap={noop}
+          onDragStart={noop}
+          onDrop={noop}
+        />
       </div>
-      )}
 
-
-      <Board
-        pos={e.start}
-        movable={[]}
-        selected={null}
-        dests={[]}
-        dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
-        cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
-        flight={null}
-        arrows={m ? (shown ? playArrows(e.start, shown.moves, 'best') : [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))]) : []}
-        marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
-        onTap={noop}
-        onDragStart={noop}
-        onDrop={noop}
-      />
-      {e.kind === 'cube' && <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />}
-      {m && (
-        <div class="idrow">
-          <small>{id}</small>
-          <button class="secondary" onClick={() => id && navigator.clipboard?.writeText(id)}>
-            Copy ID
-          </button>
-        </div>
-      )}
-
-      {alts && (
+      {alts && m && (
         <div class="alts">
-          <div class="alts-head">GNU Backgammon {alts.some((a) => a.plies === 2) ? '2-ply' : '0-ply'} · tap a play to see it</div>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Play</th>
-                <th>Equity</th>
-                <th>Loss</th>
-                <th>You W/G/BG %</th>
-                <th>Opp W/G/BG %</th>
-              </tr>
-            </thead>
-            <tbody>
-              {alts.map((a, k) => (
-                <tr class={`${k === 0 ? 'best' : ''}${key(a.moves) === key(m!.played) ? ' played' : ''}${k === sel ? ' sel' : ''}`} onClick={() => setSel(k === sel ? null : k)}>
-                  <td>{k + 1}</td>
-                  <td>
-                    {brief(a.moves)}
-                    <small>
-                      {a.plies}-ply{key(a.moves) === key(m!.played) ? ' · played' : ''}
-                    </small>
-                  </td>
-                  <td>{a.equity.toFixed(3)}</td>
-                  <td>{k === 0 ? '–' : (a.equity - alts[0].equity).toFixed(3).replace('-', '−')}</td>
-                  <td>{`${pct(a.probs[0])}/${pct(a.probs[1])}/${pct(a.probs[2])}`}</td>
-                  <td>{`${pct(1 - a.probs[0])}/${pct(a.probs[3])}/${pct(a.probs[4])}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {shown && <p class="alts-text">{describe(shown.moves)}</p>}
+          <div class="alts-head">
+            GNU Backgammon {alts.some((a) => a.plies === 2) ? '2-ply' : '0-ply'} · tap a play to see it
+          </div>
+          <div class="alts-cols" aria-hidden="true">
+            <span class="rk">#</span>
+            <span class="pl">Play</span>
+            <span class="wn">Win</span>
+            <span class="ls">Loss</span>
+          </div>
+          <ol>
+            {alts.map((a, k) => {
+              const played = key(a.moves) === playedKey;
+              const ref = alts.find((x) => x.plies === a.plies)!; // loss only against a play analysed at the same depth
+              return (
+                <li class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
+                  <button type="button" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
+                    <span class="rk">{k + 1}</span>
+                    <span class="pl">
+                      {show(a.moves)}
+                      {(k === 0 || played || mixed) && (
+                        <span class="tags">
+                          {mixed && <em class="tag">{a.plies}-ply</em>}
+                          {k === 0 && <em class="tag best">Best</em>}
+                          {played && <em class="tag you">You</em>}
+                        </span>
+                      )}
+                    </span>
+                    <span class="wn">{pct(a.probs[0])}%</span>
+                    <span class="ls">{a === ref ? '–' : (a.equity - ref.equity).toFixed(3).replace('-', '−')}</span>
+                  </button>
+                  {k === sel && (
+                    <div class="alt-detail">
+                      <div>
+                        Win/Gammon/BG: you {pct(a.probs[0])}/{pct(a.probs[1])}/{pct(a.probs[2])} · opp {pct(1 - a.probs[0])}/{pct(a.probs[3])}/{pct(a.probs[4])}
+                      </div>
+                      <div>{describe(a.moves)}</div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          {mixed && <p class="alts-note">Loss is measured against the best play at the same depth.</p>}
         </div>
       )}
 
-      <div class="actions">
-        <button class="secondary" onClick={() => (setI(Math.max(0, i - 1)), setSel(null))} disabled={i === 0}>
+      <nav class="actions rv-nav" aria-label="Move navigation">
+        <button class="secondary" onClick={() => go(Math.max(0, i - 1))} disabled={i === 0}>
           <IconChevronLeft size={16} />
           Prev
         </button>
         <button class="secondary" onClick={nextMistake} disabled={counts.best + counts.good === lr.entries.length}>
           Next mistake
         </button>
-        <button class="primary big" onClick={() => (setI(Math.min(lr.entries.length - 1, i + 1)), setSel(null))} disabled={i === lr.entries.length - 1}>
+        <button class="primary" onClick={() => go(Math.min(last, i + 1))} disabled={i === last}>
           Next
           <IconChevronRight size={16} />
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

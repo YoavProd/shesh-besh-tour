@@ -137,8 +137,8 @@ export interface BoardProps {
   /** The cube on the right edge: tap it to offer a double (when allowed). */
   canDouble?: boolean;
   onCubeTap?: () => void;
-  /** Suggested move, drawn as numbered arrows. */
-  arrows?: Arrow[];
+  /** Plays to draw as numbered arrows. Resolved at render time so they always use the geometry the board is drawn with. */
+  plays?: { start: Position; moves: Move[]; kind?: Arrow['kind'] }[];
   /** Points (1–24) to outline, when the text refers to them. */
   marks?: number[];
   onTap: (pip: number | null) => void;
@@ -195,7 +195,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, onCubeTap, arrows = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -205,7 +205,9 @@ export function Board(props: BoardProps) {
   useLayoutEffect(() => {
     const box = svgRef.current?.parentElement;
     if (!box) return;
-    const ro = new ResizeObserver(() => fit(box.clientWidth, box.clientHeight, box.classList.contains('boardwrap')) && refit((n) => n + 1));
+    const doFit = () => fit(box.clientWidth, box.clientHeight, box.classList.contains('boardwrap')) && refit((n) => n + 1);
+    doFit(); // geometry is module-wide: reset it to this board's box before the first paint
+    const ro = new ResizeObserver(doFit);
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
@@ -335,6 +337,7 @@ export function Board(props: BoardProps) {
   }
 
   const cubeY = cube.owner === null ? MID : cube.owner === 0 ? MID + 34 : MID - 34;
+  const arrows = plays.flatMap((p) => playArrows(p.start, p.moves, p.kind));
   const offTarget = dests.includes(OFF);
 
   return (
