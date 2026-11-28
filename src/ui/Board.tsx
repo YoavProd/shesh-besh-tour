@@ -398,8 +398,8 @@ export function Board(props: BoardProps) {
       {ghosts}
       {diceEls}
       <g class={`cube${canDouble ? ' can' : ''}`} transform={`translate(${trayX + TW / 2},${cubeY})`}>
-        <rect x={-12} y={-12} width={24} height={24} rx={4} />
-        <text y={5} text-anchor="middle">
+        <rect x={-13} y={-13} width={26} height={26} rx={5} />
+        <text y={5.5} text-anchor="middle">
           {cube.value === 1 ? 64 : cube.value}
         </text>
       </g>

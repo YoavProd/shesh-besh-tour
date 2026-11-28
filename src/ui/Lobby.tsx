@@ -66,6 +66,7 @@ interface LobbyProps {
   startTraining: (level: Level) => void;
   startFromIds: (text: string) => string | null;
   reviewLast: () => void;
+  openLog: () => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -127,7 +128,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast } = props;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -153,6 +154,14 @@ function PlayTab(props: LobbyProps) {
               <span class="tile-side">Open ›</span>
             </button>
           )}
+          <button class="tile" onClick={openLog}>
+            <TileIcon icon={IconBook} />
+            <span class="tile-main">
+              <strong>Blunder log</strong>
+              <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
+            </span>
+            <span class="tile-side">Open ›</span>
+          </button>
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
             <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
@@ -231,10 +240,15 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
         );
       })}
       {err && <p class="error">{err}</p>}
-      <p class="fine">
-        Each game is worth points: 1 for a win, 2 for a gammon, 3 for a backgammon, multiplied by the doubling cube. You win or lose the
-        table's stake per point. Reach the coin total shown to unlock a table.
-      </p>
+      <details class="explain">
+        <summary>How stakes work</summary>
+        <ul>
+          <li>A win scores 1 point, a gammon 2, a backgammon 3.</li>
+          <li>The doubling cube multiplies those points.</li>
+          <li>You win or lose the table's stake for each point.</li>
+          <li>Reach the coin total shown to unlock a table.</li>
+        </ul>
+      </details>
     </>
   );
 }
@@ -273,7 +287,7 @@ function TourTab(props: LobbyProps) {
             <h2>
               {c.result === 'champion' ? (
                 <>
-                  <IconTrophy size={28} /> You are the champion!
+                  <IconTrophy size={28} /> Champion
                 </>
               ) : c.result === 'runnerUp' ? (
                 <>
@@ -335,14 +349,11 @@ function TourTab(props: LobbyProps) {
               <small>
                 Entry {fmt(t.fee)} · first to {t.length} · win {fmt(prizes(t).first)}
               </small>
-              <small>{t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field</small>
+              <small>{open ? `${t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field` : `Win the ${TIERS[i - 1].name} to unlock`}</small>
             </span>
             <span class="tile-side">
               {!open ? (
-                <>
-                  <IconLock size={16} />
-                  Win {TIERS[i - 1].name}
-                </>
+                <IconLock size={16} />
               ) : afford ? (
                 'Enter ›'
               ) : (

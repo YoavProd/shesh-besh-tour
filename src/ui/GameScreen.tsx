@@ -84,7 +84,7 @@ interface Coach {
   replay?: { start: Position; best: Move[] };
 }
 
-const GRADE_TITLE: Record<Tone, string> = { best: 'Best move!', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
+const GRADE_TITLE: Record<Tone, string> = { best: 'Best move', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
 const short = (w: string) => { const r = w.replace(/^Why: /, '').split('; ')[0].replace(/\.$/, ''); return r.charAt(0).toUpperCase() + r.slice(1) + '.'; };
 
 function grade(loss: number, played: Move[], best: Move[], reason: string): Coach {
@@ -167,7 +167,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setPhase('busy');
     const { first, dice: d } = openingRoll();
     sfx('roll');
-    setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start!' : `${bot.name} starts.`}`);
+    setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
     await wait(1600);
     if (!alive.current) return;
     if (first === 0) beginHuman(p0, d);
@@ -448,7 +448,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCard({
       icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
       title:
-        result === 'champion' ? 'Champion!' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}!` : `${bot.name} knocks you out`,
+        result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
       lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
       actions: [{ label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
     });
@@ -570,7 +570,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const canOffer = phase === 'roll' && canDouble(cube, 0, match);
   let status = note;
   if (!status) {
-    if (phase === 'roll') status = canOffer ? 'Your turn: tap the dice to roll, or tap the cube on the right to double.' : 'Your turn: tap the dice to roll.';
+    if (phase === 'roll') status = canOffer ? 'Your turn. Roll the dice, or double the stakes first.' : 'Your turn. Roll the dice.';
     else if (phase === 'move') {
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
@@ -703,11 +703,18 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         {phase === 'roll' && (
           <>
             {coach?.replay && (
-              <button class="primary" onClick={showMe}>
+              <button class="secondary" onClick={showMe}>
                 Show me
               </button>
             )}
-            <div class="waiting small">Tap the dice to roll</div>
+            {canOffer && (
+              <button class="secondary" onClick={() => setAskDouble(true)}>
+                Double
+              </button>
+            )}
+            <button class="primary" onClick={roll}>
+              Roll
+            </button>
           </>
         )}
         {phase === 'move' && (
@@ -724,6 +731,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               ) : (
                 <>
                   <IconBulb size={18} />
+                  <span class="hint-word">Hint · </span>
                   {price ? fmt(price) : 'Free'}
                 </>
               )}

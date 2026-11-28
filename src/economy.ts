@@ -93,16 +93,17 @@ export interface Item {
   price: number;
 }
 
+// Ids stay as first shipped (saved profiles own and equip them by id); names can change.
 export const ITEMS: Item[] = [
   { id: 'board-classic', kind: 'board', name: 'Cedar', price: 0 },
   { id: 'board-night', kind: 'board', name: 'Midnight', price: 1500 },
   { id: 'board-marble', kind: 'board', name: 'Marble', price: 4000 },
-  { id: 'board-ocean', kind: 'board', name: 'Lagoon', price: 8000 },
-  { id: 'board-royal', kind: 'board', name: 'Royal', price: 25000 },
+  { id: 'board-ocean', kind: 'board', name: 'Walnut', price: 8000 },
+  { id: 'board-royal', kind: 'board', name: 'Oxblood', price: 25000 },
   { id: 'checkers-classic', kind: 'checkers', name: 'Ivory & Ebony', price: 0 },
   { id: 'checkers-gold', kind: 'checkers', name: 'Gold & Onyx', price: 3000 },
   { id: 'checkers-ruby', kind: 'checkers', name: 'Pearl & Ruby', price: 6000 },
-  { id: 'checkers-neon', kind: 'checkers', name: 'Neon', price: 12000 },
+  { id: 'checkers-neon', kind: 'checkers', name: 'Lapis & Bone', price: 12000 },
   { id: 'dice-classic', kind: 'dice', name: 'Bone', price: 0 },
   { id: 'dice-red', kind: 'dice', name: 'Casino Red', price: 800 },
   { id: 'dice-black', kind: 'dice', name: 'Obsidian', price: 2000 },
@@ -299,7 +300,7 @@ const KEY = 'sbt.profile.v1';
 
 /** Log a finished review into the blunder log; running it twice on the same game changes nothing. */
 export function withLoggedReview(p: Profile, lr: LastReview | null = p.lastReview): Profile {
-  return lr ? { ...p, blunders: logGame(p.blunders, lr, botById(lr.botId).level) } : p;
+  return lr ? { ...p, blunders: logGame(p.blunders, lr, BOTS.find((b) => b.id === lr.botId)?.level ?? 0) } : p;
 }
 
 export function loadProfile(): Profile {

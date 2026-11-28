@@ -6,13 +6,14 @@ import { setSoundEnabled } from '../sound';
 import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
+import { BlunderLog } from './BlunderLog';
 
 const BUSY = 'Finish your current game first.';
 
 export function App() {
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review'>(ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders'>(ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   setSoundEnabled(profile.sound);
@@ -75,7 +76,9 @@ export function App() {
 
   return (
     <div class={theme}>
-      {screen === 'review' && profile.lastReview ? (
+      {screen === 'blunders' ? (
+        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={() => setScreen('review')} />
+      ) : screen === 'review' && profile.lastReview ? (
         <Review profile={profile} onExit={() => setScreen('lobby')} />
       ) : screen === 'game' ? (
         <GameScreen
@@ -106,6 +109,7 @@ export function App() {
           startTraining={startTraining}
           startFromIds={startFromIds}
           reviewLast={() => setScreen('review')}
+          openLog={() => setScreen('blunders')}
           resume={play}
           startChampMatch={startChampMatch}
         />
