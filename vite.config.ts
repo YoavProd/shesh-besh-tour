@@ -30,7 +30,7 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin}'] },
+        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin,woff2}'] },
     }),
   ],
   test: { include: ['src/**/*.test.ts'] },

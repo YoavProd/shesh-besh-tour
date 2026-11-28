@@ -23,11 +23,31 @@ import {
 import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
+import {
+  Glyph,
+  IconAlert,
+  IconBook,
+  IconBulb,
+  IconChart,
+  IconCheck,
+  IconCheckCircle,
+  IconChevronLeft,
+  IconCoin,
+  IconComponent,
+  IconMedal,
+  IconMinus,
+  IconStar,
+  IconTrophy,
+  IconUndo,
+  IconXCircle,
+  tierIcon,
+  venueIcon,
+} from './icons';
 
 type Phase = 'busy' | 'roll' | 'move' | 'bot' | 'offer' | 'card';
 
 interface Card {
-  emoji: string;
+  icon: IconComponent;
   title: string;
   lines: string[];
   body?: ComponentChildren;
@@ -59,6 +79,8 @@ interface Coach {
   title: string;
   /** Short lines under the title: what you played vs the best play, and one reason. */
   lines: [string, string][];
+  /** Set when your play was not the best one: the position before it and the better play, for "Show me". */
+  replay?: { start: Position; best: Move[] };
 }
 
 const GRADE_TITLE: Record<Tone, string> = { best: 'Best move!', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
@@ -215,7 +237,30 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
-    setCoach(grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why));
+    const coachNow = grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why);
+    setCoach(playedBest ? coachNow : { ...coachNow, replay: { start: t.start, best: best.play.moves } });
+  };
+
+  /** "Show me": rewind to the position before your play, play the better one, then come back. Only on your own turn. */
+  const showMe = async () => {
+    const r = coach?.replay;
+    if (!r || phase !== 'roll') return;
+    const now = pos;
+    setPhase('busy');
+    setCoachMarks([]);
+    let cur = r.start;
+    setPos(cur);
+    await wait(600);
+    for (const m of r.best) {
+      if (!alive.current) return;
+      cur = await animateStep(cur, 0, m, 650);
+      await wait(250);
+    }
+    await wait(1100);
+    if (!alive.current) return;
+    setPos(now);
+    setCoachMarks(pointsOf(r.best));
+    setPhase('roll');
   };
 
   /** Training: rate a cube decision (analysis started earlier as `job`) once the earlier ratings are done. */
@@ -340,13 +385,13 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const cubeLine = g.current.cube.value > 1 && !dropped ? `Cube was at ${g.current.cube.value}×.` : '';
 
     if (training) {
-      setCard({ emoji: '📊', title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
+      setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
       rating.current.then(() => {
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
         update((p) => ({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview })); // practice: no coins, no stats
         setCard({
-          emoji: won ? '🎉' : '📚',
+          icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
           lines: [
             how,
@@ -367,7 +412,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       const delta = table.stake * points * (won ? 1 : -1);
       update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
       setCard({
-        emoji: won ? '🎉' : '😬',
+        icon: won ? IconStar : IconAlert,
         title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
         lines: [how, cubeLine].filter(Boolean),
         actions: [
@@ -384,7 +429,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       g.current = next;
       update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
       setCard({
-        emoji: won ? '👍' : '🫤',
+        icon: won ? IconCheck : IconMinus,
         title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
         lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
         actions: [{ label: 'Next game', primary: true, run: startGame }],
@@ -400,7 +445,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const result = after.champ?.result;
     if (prize > 0) setTimeout(() => sfx('coin'), 600);
     setCard({
-      emoji: result === 'champion' ? '🏆' : result === 'runnerUp' ? '🥈' : won ? '✅' : '❌',
+      icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
       title:
         result === 'champion' ? 'Champion!' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}!` : `${bot.name} knocks you out`,
       lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
@@ -509,17 +554,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     playPath(hint.play.moves, true, fresh);
   };
 
-  // Arrows for the hint, drawn while the board is still at the start of the turn.
-  const arrows = useMemo(() => {
-    if (!hint || !turn || turn.made.length > 0) return [];
-    let s = turn.start;
-    return hint.play.moves.map((m) => {
-      const after = applyStep(s, 0, m.from, m.die).pos;
-      const a = { from: topSpot(s, 0, m.from), to: topSpot(after, 0, m.to) };
-      s = after;
-      return a;
-    });
-  }, [hint, turn]);
+  // The hint's play, drawn as arrows while the board is still at the start of the turn (Board resolves the coordinates).
+  const plays = hint && turn && turn.made.length === 0 ? [{ start: turn.start, moves: hint.play.moves }] : [];
 
   const roll = () => {
     if (phase !== 'roll') return;
@@ -542,22 +578,35 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   }
 
   const label = training
-    ? `🎓 Training · ${LEVEL_NAMES[training.level]}`
+    ? `Training · ${LEVEL_NAMES[training.level]}`
     : table
-      ? `${table.emoji} ${table.name} · ${fmt(table.stake)}/pt`
+      ? `${table.name} · ${fmt(table.stake)}/pt`
       : tier
-        ? `${tier.emoji} ${tier.name} · first to ${match.length}`
+        ? `${tier.name} · first to ${match.length}`
         : '';
+  const labelIcon = training ? IconBook : table ? venueIcon(table.id) : tier ? tierIcon(tier.id) : null;
   const stakeNow = table ? table.stake * cube.value : cube.value;
 
   return (
     <div class="game">
       <header class="topbar">
         <button class="icon" aria-label="Back to lobby" onClick={() => onExit(ctx.type === 'champ' ? 'tour' : 'play')}>
-          ‹
+          <IconChevronLeft size={22} />
         </button>
-        <div class="ctx">{label}</div>
-        <div class="coins">🪙 {fmt(profile.coins)}</div>
+        <div class="ctx">
+          {labelIcon && <Glyph icon={labelIcon} size={18} />}
+          {label}
+          {match.length > 0 && (
+            <span class="ctx-score">
+              {' '}
+              · {match.score[0]}–{match.score[1]}
+            </span>
+          )}
+        </div>
+        <div class="coins">
+          <IconCoin size={18} />
+          {fmt(profile.coins)}
+        </div>
       </header>
 
       <div class="player">
@@ -568,10 +617,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           </strong>
           <span class="line">“{bot.line}”</span>
         </div>
-        {match.length > 0 && <div class="score">{match.score[1]}</div>}
-        <div class="pip">
-          {pipCount(pos, 1)}
-          <small>pips</small>
+        <div class="stats">
+          {match.length > 0 && (
+            <div class="score" title={`Match to ${match.length}`}>
+              {match.score[1]}
+              <small>/{match.length}</small>
+            </div>
+          )}
+          <div class="pip">
+            {pipCount(pos, 1)}
+            <small>pips</small>
+          </div>
         </div>
       </div>
 
@@ -588,7 +644,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         onDiceTap={roll}
         canDouble={canOffer}
         onCubeTap={() => setAskDouble(true)}
-        arrows={phase === 'move' ? arrows : []}
+        plays={phase === 'move' ? plays : []}
         marks={phase === 'move' ? (hint ? pointsOf(hint.play.moves) : []) : coach ? coachMarks : []}
         onTap={onTap}
         onDragStart={(pip) => phase === 'move' && setSelected(pip)}
@@ -597,6 +653,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="slot">
+        {status && !hint && !coach && <p class="side-status">{status}</p>}
         {hint && phase === 'move' && turn && (
           <p class="advice">
             <b>Suggested:</b> {describe(hint.play.moves)} {why(turn.start, hint.play.moves, hint.play.result, null, bot.name)}
@@ -604,7 +661,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         )}
         {coach && phase !== 'move' && phase !== 'card' && (
           <div class={`coach ${coach.tone}`}>
-            <span class="coach-mark">{coach.tone === 'best' ? '✓' : coach.tone === 'good' ? '✓' : '!'}</span>
+            <span class="coach-mark">{coach.tone === 'best' || coach.tone === 'good' ? <IconCheck size={14} /> : '!'}</span>
             <div class="coach-body">
               <div class="coach-title">{coach.title}</div>
               <div class="coach-sub">
@@ -621,24 +678,54 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         <div class="avatar me">🙂</div>
         <div class="who">
           <strong>You</strong>
+          <span class="coins-line">
+            <IconCoin size={14} />
+            {fmt(profile.coins)}
+          </span>
           <span class="line status">{status}</span>
         </div>
-        {match.length > 0 && <div class="score">{match.score[0]}</div>}
-        <div class="pip">
-          {pipCount(pos, 0)}
-          <small>pips</small>
+        <div class="stats">
+          {match.length > 0 && (
+            <div class="score" title={`Match to ${match.length}`}>
+              {match.score[0]}
+              <small>/{match.length}</small>
+            </div>
+          )}
+          <div class="pip">
+            {pipCount(pos, 0)}
+            <small>pips</small>
+          </div>
         </div>
       </div>
 
       <div class="actions">
-        {phase === 'roll' && <div class="waiting small">Tap the dice to roll</div>}
+        {phase === 'roll' && (
+          <>
+            {coach?.replay && (
+              <button class="primary" onClick={showMe}>
+                Show me
+              </button>
+            )}
+            <div class="waiting small">Tap the dice to roll</div>
+          </>
+        )}
         {phase === 'move' && (
           <>
-            <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
-              ↶ Undo
-            </button>
+            {turn && turn.made.length > 0 && (
+              <button class="secondary" onClick={undo}>
+                <IconUndo size={18} />
+                Undo
+              </button>
+            )}
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
-              {thinking ? '🤔 …' : price ? `💡 ${fmt(price)}` : '💡 Free'}
+              {thinking ? (
+                '…'
+              ) : (
+                <>
+                  <IconBulb size={18} />
+                  {price ? fmt(price) : 'Free'}
+                </>
+              )}
             </button>
             {hint && (
               <button class="primary big" onClick={playHint}>
@@ -702,7 +789,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       {phase === 'card' && card && (
         <div class="overlay">
           <div class="card">
-            <div class="card-emoji">{card.emoji}</div>
+            <div class="card-icon">
+              <card.icon size={44} />
+            </div>
             <h2>{card.title}</h2>
             {card.lines.map((l) => (
               <p>{l}</p>

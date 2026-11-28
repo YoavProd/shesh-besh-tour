@@ -3,32 +3,55 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { applyStep, BAR, Move, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
 import type { Cube } from '../engine/game';
 
-// Geometry (SVG user units).
+// Geometry (SVG user units). Module-wide `let`s: fit() re-computes them to suit the box the board is in.
 const M = 12; // frame
-const CW = 28; // point width
 const BW = 26; // bar width
 const TW = 30; // bear-off tray width
 const GAP = 6;
-const R = 13; // checker radius
-let PH = 196; // point height; grows to fill a tall screen (see fit below)
 const MIDH = 48; // strip between the halves (dice live here)
-const VIEW_W = M + 12 * CW + BW + GAP + TW + M;
-let VIEW_H = 2 * M + 2 * PH + MIDH;
-let MID = VIEW_H / 2;
+let CW = 28; // point width; grows in landscape so the board fills the width
+let R = 13; // checker radius
+let PH = 196; // point height; grows to fill a tall screen
+let VIEW_W = 0;
+let VIEW_H = 0;
+let MID = 0;
+let barX = 0;
+let trayX = 0;
+function layout() {
+  VIEW_W = M + 12 * CW + BW + GAP + TW + M;
+  VIEW_H = 2 * M + 2 * PH + MIDH;
+  MID = VIEW_H / 2;
+  barX = M + 6 * CW;
+  trayX = barX + BW + 6 * CW + GAP;
+}
+layout();
 // shortcut: geometry is module-wide, fine while only one Board is on screen at a time.
 function fit(w: number, h: number, stretch: boolean): boolean {
   if (!w || !h) return false;
-  const ph = stretch ? Math.round(Math.min(320, Math.max(196, ((VIEW_W * h) / w - 2 * M - MIDH) / 2))) : 196;
-  if (ph === PH) return false;
+  let cw = 28;
+  let ph = 196;
+  if (stretch && w / h > 1.05) {
+    // Landscape: fixed point height, points widen until the board fills the width.
+    ph = 168;
+    const vw = ((2 * M + 2 * ph + MIDH) * w) / h;
+    cw = Math.min(54, Math.max(28, (vw - 2 * M - BW - GAP - TW) / 12));
+  } else if (stretch) {
+    const baseW = M + 12 * 28 + BW + GAP + TW + M;
+    ph = Math.round(Math.min(320, Math.max(196, ((baseW * h) / w - 2 * M - MIDH) / 2)));
+  }
+  const r = Math.min(18, Math.max(13, Math.round(cw * 0.46)));
+  if (cw === CW && ph === PH && r === R) return false;
+  CW = cw;
   PH = ph;
-  VIEW_H = 2 * M + 2 * PH + MIDH;
-  MID = VIEW_H / 2;
+  R = r;
+  layout();
   return true;
 }
-const barX = M + 6 * CW;
-const trayX = barX + BW + 6 * CW + GAP;
 
 const colX = (c: number) => M + c * CW + (c >= 6 ? BW : 0);
+
+/** How many checkers fit a point before the stack is squeezed. */
+const stackCap = () => Math.max(5, Math.floor((PH - 4) / (2 * R)));
 
 /** Absolute index 0..11 = bottom row (right to left), 12..23 = top row (left to right). */
 function geom(i: number) {
@@ -47,7 +70,7 @@ export function spotXY(owner: Player, pip: number, k: number, n: number): [numbe
     return [barX + BW / 2, owner === 0 ? MID + 30 + k * step : MID - 30 - k * step];
   }
   const { top, x } = geom(toIndex(owner, pip));
-  const step = n <= 6 ? 2 * R : (PH - 2 * R) / (n - 1);
+  const step = n <= stackCap() ? 2 * R : (PH - 2 * R) / (n - 1);
   return [x + CW / 2, top ? M + R + k * step : VIEW_H - M - R - k * step];
 }
 
@@ -114,8 +137,8 @@ export interface BoardProps {
   /** The cube on the right edge: tap it to offer a double (when allowed). */
   canDouble?: boolean;
   onCubeTap?: () => void;
-  /** Suggested move, drawn as numbered arrows. */
-  arrows?: Arrow[];
+  /** Plays to draw as numbered arrows. Resolved at render time so they always use the geometry the board is drawn with. */
+  plays?: { start: Position; moves: Move[]; kind?: Arrow['kind'] }[];
   /** Points (1–24) to outline, when the text refers to them. */
   marks?: number[];
   onTap: (pip: number | null) => void;
@@ -172,7 +195,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, onCubeTap, arrows = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -182,7 +205,9 @@ export function Board(props: BoardProps) {
   useLayoutEffect(() => {
     const box = svgRef.current?.parentElement;
     if (!box) return;
-    const ro = new ResizeObserver(() => fit(box.clientWidth, box.clientHeight, box.classList.contains('boardwrap')) && refit((n) => n + 1));
+    const doFit = () => fit(box.clientWidth, box.clientHeight, box.classList.contains('boardwrap')) && refit((n) => n + 1);
+    doFit(); // geometry is module-wide: reset it to this board's box before the first paint
+    const ro = new ResizeObserver(doFit);
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
@@ -269,7 +294,7 @@ export function Board(props: BoardProps) {
         if (owner === 0 && isTop && selected === pip) cls = 'selected';
         else if (owner === 0 && isTop && selected === null && movable.includes(pip)) cls = 'movable';
         checkers.push(
-          <Checker key={`c${owner}-${pip}-${k}`} x={cx} y={cy} owner={owner} cls={cls} label={isTop && n > 6 ? n : undefined} />,
+          <Checker key={`c${owner}-${pip}-${k}`} x={cx} y={cy} owner={owner} cls={cls} label={isTop && n > stackCap() ? n : undefined} />,
         );
       }
     }
@@ -299,7 +324,8 @@ export function Board(props: BoardProps) {
     const gap = size + 8;
     const cx = (dice.owner === 0 ? colX(6) : colX(0)) + 3 * CW;
     const left = cx - ((dice.values.length - 1) * gap) / 2;
-    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
+    // Keyed by owner and values: a new roll (e.g. the bot's after you were stuck) remounts the dice instead of reusing the old faces.
+    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
   } else if (rollable) {
     const cx = colX(6) + 3 * CW;
     diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
@@ -311,6 +337,7 @@ export function Board(props: BoardProps) {
   }
 
   const cubeY = cube.owner === null ? MID : cube.owner === 0 ? MID + 34 : MID - 34;
+  const arrows = plays.flatMap((p) => playArrows(p.start, p.moves, p.kind));
   const offTarget = dests.includes(OFF);
 
   return (
@@ -327,6 +354,15 @@ export function Board(props: BoardProps) {
       }}
     >
       <defs>
+        <radialGradient id="felt-grad" cx="50%" cy="50%" r="70%">
+          <stop offset="0%" class="felt-a" />
+          <stop offset="100%" class="felt-b" />
+        </radialGradient>
+        <linearGradient id="die-face" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" class="die-a" />
+          <stop offset="45%" class="die-a" />
+          <stop offset="100%" class="die-b" />
+        </linearGradient>
         <radialGradient id="g0" cx="35%" cy="30%" r="75%">
           <stop offset="0%" class="g0a" />
           <stop offset="100%" class="g0b" />

@@ -24,6 +24,33 @@ import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
 import { fmt } from './GameScreen';
 import pkg from '../../package.json';
+import {
+  Glyph,
+  IconBag,
+  IconBook,
+  IconChart,
+  IconClipboard,
+  IconCoin,
+  IconDice,
+  IconLock,
+  IconMedal,
+  IconPlay,
+  IconTrophy,
+  IconXCircle,
+  IconComponent,
+  levelIcon,
+  tierIcon,
+  venueIcon,
+} from './icons';
+
+/** A crest-ringed icon for a tile row. */
+function TileIcon({ icon }: { icon: IconComponent }) {
+  return (
+    <span class="tile-icon">
+      <Glyph icon={icon} size={24} />
+    </span>
+  );
+}
 
 const REPO = 'https://github.com/YoavProd/shesh-besh-tour';
 
@@ -44,11 +71,11 @@ interface LobbyProps {
 
 export function Lobby(props: LobbyProps) {
   const { profile, tab, setTab } = props;
-  const tabs: [Tab, string, string][] = [
-    ['play', '🎲', 'Play'],
-    ['tour', '🏆', 'Tour'],
-    ['shop', '🛍️', 'Shop'],
-    ['me', '📊', 'Me'],
+  const tabs: [Tab, IconComponent, string][] = [
+    ['play', IconDice, 'Play'],
+    ['tour', IconTrophy, 'Tour'],
+    ['shop', IconBag, 'Shop'],
+    ['me', IconChart, 'Me'],
   ];
   return (
     <div class="lobby">
@@ -56,7 +83,10 @@ export function Lobby(props: LobbyProps) {
         <h1>
           Shesh Besh <span>Tour</span>
         </h1>
-        <div class="coins big">🪙 {fmt(profile.coins)}</div>
+        <div class="coins big">
+          <IconCoin size={22} />
+          {fmt(profile.coins)}
+        </div>
       </header>
       <main class="tab-body">
         {tab === 'play' && <PlayTab {...props} />}
@@ -67,7 +97,7 @@ export function Lobby(props: LobbyProps) {
       <nav class="tabbar">
         {tabs.map(([id, icon, name]) => (
           <button class={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <span>{icon}</span>
+            <Glyph icon={icon} size={22} />
             {name}
           </button>
         ))}
@@ -83,7 +113,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
   const where = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)!.name : ctx.type === 'train' ? 'Training' : 'Championship';
   return (
     <button class="tile resume" onClick={resume}>
-      <span class="tile-emoji">▶️</span>
+      <TileIcon icon={IconPlay} />
       <span class="tile-main">
         <strong>Resume your game</strong>
         <small>
@@ -104,17 +134,17 @@ function PlayTab(props: LobbyProps) {
       <ResumeBanner {...props} />
       <div class="segmented" role="tablist">
         <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
-          🪙 Competitive
+          <IconCoin size={16} /> Competitive
         </button>
         <button role="tab" aria-selected={training} class={training ? 'on' : ''} onClick={() => setTraining(true)}>
-          🎓 Training
+          <IconBook size={16} /> Training
         </button>
       </div>
       {training ? (
         <>
           {profile.lastReview && (
             <button class="tile" onClick={reviewLast}>
-              <span class="tile-emoji">📊</span>
+              <TileIcon icon={IconChart} />
               <span class="tile-main">
                 <strong>Review last game</strong>
                 <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
@@ -125,7 +155,7 @@ function PlayTab(props: LobbyProps) {
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
             <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
-              <span class="tile-emoji">{['', '🐣', '🧔', '🦈', '🥋'][lv]}</span>
+              <TileIcon icon={levelIcon(lv)} />
               <span class="tile-main">
                 <strong>{LEVEL_NAMES[lv]}</strong>
                 <small>{['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'][lv]}</small>
@@ -141,7 +171,7 @@ function PlayTab(props: LobbyProps) {
               if (text) setErr(startFromIds(text));
             }}
           >
-            <span class="tile-emoji">📋</span>
+            <TileIcon icon={IconClipboard} />
             <span class="tile-main">
               <strong>Paste position</strong>
               <small>XGID or gnubg ID</small>
@@ -178,15 +208,24 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
       {TABLES.map((t) => {
         const open = profile.unlocked.includes(t.id);
         return (
-          <button class={`tile${open ? '' : ' locked'}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
-            <span class="tile-emoji">{t.emoji}</span>
+          <button class={`tile venue${open ? '' : ' locked'}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
+            <TileIcon icon={venueIcon(t.id)} />
             <span class="tile-main">
               <strong>{t.name}</strong>
               <small>
                 {fmt(t.stake)} coins per point · {LEVEL_NAMES[t.level]} opponents
               </small>
             </span>
-            <span class="tile-side">{open ? 'Play ›' : `🔒 ${fmt(t.unlock)}`}</span>
+            <span class="tile-side">
+              {open ? (
+                'Play ›'
+              ) : (
+                <>
+                  <IconLock size={16} />
+                  {fmt(t.unlock)}
+                </>
+              )}
+            </span>
           </button>
         );
       })}
@@ -213,7 +252,7 @@ function TourTab(props: LobbyProps) {
     return (
       <>
         <div class="champ-head">
-          <span class="tile-emoji">{tier.emoji}</span>
+          <TileIcon icon={tierIcon(tier.id)} />
           <div>
             <strong>{tier.name}</strong>
             <small>
@@ -230,7 +269,21 @@ function TourTab(props: LobbyProps) {
           </>
         ) : (
           <div class={`result ${c.result}`}>
-            <h2>{c.result === 'champion' ? '🏆 You are the champion!' : c.result === 'runnerUp' ? '🥈 Runner-up' : '❌ Knocked out'}</h2>
+            <h2>
+              {c.result === 'champion' ? (
+                <>
+                  <IconTrophy size={28} /> You are the champion!
+                </>
+              ) : c.result === 'runnerUp' ? (
+                <>
+                  <IconMedal size={28} /> Runner-up
+                </>
+              ) : (
+                <>
+                  <IconXCircle size={28} /> Knocked out
+                </>
+              )}
+            </h2>
             <button class="primary" onClick={() => update((p) => ({ ...p, champ: null }))}>
               Leave championship
             </button>
@@ -268,14 +321,14 @@ function TourTab(props: LobbyProps) {
         const afford = profile.coins >= t.fee;
         return (
           <button
-            class={`tile${open ? '' : ' locked'}`}
+            class={`tile venue${open ? '' : ' locked'}`}
             disabled={!open || !afford}
             onClick={() => {
               sfx('coin');
               update((p) => enterChamp(p, t));
             }}
           >
-            <span class="tile-emoji">{t.emoji}</span>
+            <TileIcon icon={tierIcon(t.id)} />
             <span class="tile-main">
               <strong>{t.name}</strong>
               <small>
@@ -283,7 +336,18 @@ function TourTab(props: LobbyProps) {
               </small>
               <small>{t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field</small>
             </span>
-            <span class="tile-side">{!open ? `🔒 Win ${TIERS[i - 1].name}` : afford ? 'Enter ›' : 'Need coins'}</span>
+            <span class="tile-side">
+              {!open ? (
+                <>
+                  <IconLock size={16} />
+                  Win {TIERS[i - 1].name}
+                </>
+              ) : afford ? (
+                'Enter ›'
+              ) : (
+                'Need coins'
+              )}
+            </span>
           </button>
         );
       })}
@@ -311,13 +375,13 @@ function Swatch({ item }: { item: Item }) {
   if (item.kind === 'checkers')
     return (
       <svg class="swatch" viewBox="0 0 60 40">
-        <circle cx="20" cy="20" r="13" fill={s[0]} stroke="#0004" />
-        <circle cx="40" cy="20" r="13" fill={s[1]} stroke="#0004" />
+        <circle cx="20" cy="20" r="13" fill={s[0]} class="swatch-edge" />
+        <circle cx="40" cy="20" r="13" fill={s[1]} class="swatch-edge" />
       </svg>
     );
   return (
     <svg class="swatch" viewBox="0 0 60 40">
-      <rect x="16" y="6" width="28" height="28" rx="6" fill={s[0]} stroke="#0004" />
+      <rect x="16" y="6" width="28" height="28" rx="6" fill={s[0]} class="swatch-edge" />
       {[[-1, -1], [0, 0], [1, 1]].map(([x, y]) => (
         <circle cx={30 + x * 8} cy={20 + y * 8} r="2.6" fill={s[1]} />
       ))}
@@ -361,7 +425,7 @@ function ShopTab({ profile, update }: LobbyProps) {
                         update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
                       }}
                     >
-                      🪙 {fmt(item.price)}
+                      <IconCoin size={14} /> {fmt(item.price)}
                     </button>
                   )}
                 </div>
@@ -422,7 +486,7 @@ function MeTab({ profile, update }: LobbyProps) {
         <p class="titles">
           {TIERS.filter((t) => s.titles[t.id]).map((t) => (
             <span>
-              {t.emoji} {t.name} ×{s.titles[t.id]}
+              <Glyph icon={tierIcon(t.id)} size={16} /> {t.name} ×{s.titles[t.id]}
             </span>
           ))}
         </p>
