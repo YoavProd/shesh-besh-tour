@@ -102,16 +102,16 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           </span>
         </div>
         {tone === 'best' ? (
-          <p>
-            <span class="key best" /> <b>You played the best move.</b> {m.playedText}
+          <p class="verdict best">
+            ✓ <b>Best move</b> <span class="mv">{notate(m.played)}</span>
           </p>
         ) : (
           <>
-            <p>
-              <span class="key played" /> <b>You played:</b> {m.playedText}
+            <p class={`verdict ${tone}`}>
+              <b>You</b> <span class="mv">{notate(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
             </p>
-            <p>
-              <span class="key best" /> <b>Best was:</b> {m.bestText} {m.why}
+            <p class="verdict best">
+              <b>Best</b> <span class="mv">{notate(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
             </p>
           </>
         )}

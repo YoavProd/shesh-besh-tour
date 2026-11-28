@@ -18,7 +18,7 @@ import {
   TABLES,
   tierById,
 } from '../economy';
-import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, pointsOf, prLine, PR_LEGEND, why } from '../review';
+import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, notate, pointsOf, prLine, PR_LEGEND, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
 
@@ -52,13 +52,19 @@ function lift(s: Position, owner: Player, pip: number): Position {
 
 
 interface Coach {
+  tone: Tone;
   title: string;
-  text: string;
+  /** Short lines under the title: what you played vs the best play, and one reason. */
+  lines: [string, string][];
 }
 
-function grade(loss: number, text: string): Coach {
-  const lead = loss < 0.04 ? 'Good move, but there was a slightly better one:' : loss < 0.08 ? 'Not ideal. A better move was:' : loss < 0.16 ? 'That was a mistake. A better move was:' : 'That was a big mistake. A much better move was:';
-  return { title: lead, text };
+const GRADE_TITLE: Record<Tone, string> = { best: 'Best move!', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
+const short = (w: string) => { const r = w.replace(/^Why: /, '').split('; ')[0].replace(/\.$/, ''); return r.charAt(0).toUpperCase() + r.slice(1) + '.'; };
+
+function grade(loss: number, played: Move[], best: Move[], reason: string): Coach {
+  const tone = toneOf(loss);
+  if (tone === 'best') return { tone, title: GRADE_TITLE.best, lines: [['', `${notate(played)} is the engine's top choice.`]] };
+  return { tone, title: `${GRADE_TITLE[tone]} · −${loss.toFixed(2)}`, lines: [['You', notate(played)], ['Best', notate(best)], ['', short(reason)]] };
 }
 
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
@@ -206,7 +212,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
-    setCoach(playedBest ? { title: 'Great move!', text: 'That is as good as the engine\'s best play.' } : grade(loss, `${entry.bestText} ${entry.why}`));
+    setCoach(grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why));
   };
 
   /** Training: rate a cube decision (analysis started earlier as `job`) once the earlier ratings are done. */
@@ -597,9 +603,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           </p>
         )}
         {coach && phase !== 'move' && phase !== 'card' && (
-          <p class="advice">
-            <b>{coach.title}</b> {coach.text}
-          </p>
+          <div class={`coach ${coach.tone}`}>
+            <span class="coach-mark">{coach.tone === 'best' ? '✓' : coach.tone === 'good' ? '✓' : '!'}</span>
+            <div class="coach-body">
+              <div class="coach-title">{coach.title}</div>
+              <div class="coach-sub">
+                {coach.lines.map(([k, v]) => (
+                  <span>{k && <b>{k} </b>}{k ? <span class="mv">{v}</span> : v}{' '}</span>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

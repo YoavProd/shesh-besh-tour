@@ -1394,3 +1394,10 @@ textarea {
 .review-text p .secondary { min-height: 32px; padding: 4px 12px; font-size: 13px; }
 /* Review scrolls; the board keeps one size so stepping through decisions doesn't jump. */
 .review > .board { flex: none; width: 100%; height: auto; }
+
+/* Review: one-glance verdict rows (green = the best play). */
+.verdict { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--panel); border-left: 3px solid var(--danger); }
+.verdict.best { border-left-color: var(--good); }
+.verdict.best:only-of-type, .verdict.best b:first-child { color: var(--good); }
+.verdict.doubtful { border-left-color: var(--accent); }
+.verdict small { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
