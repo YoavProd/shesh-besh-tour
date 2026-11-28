@@ -3,6 +3,7 @@ import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfil
 import type { Level } from '../bots';
 import { parseIds } from '../engine/ids';
 import { setSoundEnabled } from '../sound';
+import { getConsent, setConsent, track } from '../analytics';
 import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
@@ -16,6 +17,7 @@ export function App() {
   const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders'>(ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
+  const [consent, setConsentState] = useState(getConsent());
   setSoundEnabled(profile.sound);
 
   /** Synchronous update: returns the new profile and saves it. */
@@ -31,6 +33,17 @@ export function App() {
     setScreen('game');
   };
 
+  const openReview = () => {
+    track('review_opened');
+    setScreen('review');
+  };
+
+  const answerConsent = (on: boolean) => {
+    const st = ref.current.stats;
+    setConsent(on, { games: st.games, wins: st.wins, gammons: st.gammons, titles: Object.values(st.titles).reduce((a, b) => a + b, 0) });
+    setConsentState(on ? 'on' : 'off');
+  };
+
   const startTable = (tableId: string): string | null => {
     const t = TABLES.find((x) => x.id === tableId)!;
     if (ref.current.game) return BUSY;
@@ -38,6 +51,7 @@ export function App() {
     const pool = BOTS.filter((b) => b.level === t.level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
     update((p) => ({ ...p, game: newGame({ type: 'table', id: t.id }, opp.id, 0) }));
+    track('game_start', { mode: 'table', level: t.level });
     play();
     return null;
   };
@@ -47,6 +61,7 @@ export function App() {
     const pool = BOTS.filter((b) => b.level === level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
     update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, 0) }));
+    track('game_start', { mode: 'train', level });
     play();
   };
 
@@ -59,6 +74,7 @@ export function App() {
     const opp = BOTS.find((b) => b.level === 2)!; // shortcut: fixed Solid opponent, add a picker if wanted
     const g = { ...newGame({ type: 'train', level: 2 }, opp.id, s.match.length), match: s.match, cube: s.cube, pos: s.pos, toAct: s.onRoll, dice: s.onRoll === 0 ? s.dice : null, fresh: false };
     update((p) => ({ ...p, game: g }));
+    track('game_start', { mode: 'train', level: 2 });
     play();
     return null;
   };
@@ -68,6 +84,7 @@ export function App() {
     if (!ref.current.game) {
       const opp = botById(champOpponent(c));
       update((p) => ({ ...p, game: newGame({ type: 'champ' }, opp.id, tierById(c.tier).length) }));
+      track('game_start', { mode: 'champ', level: opp.level });
     }
     play();
   };
@@ -77,7 +94,7 @@ export function App() {
   return (
     <div class={theme}>
       {screen === 'blunders' ? (
-        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={() => setScreen('review')} />
+        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
       ) : screen === 'review' && profile.lastReview ? (
         <Review profile={profile} onExit={() => setScreen('lobby')} />
       ) : screen === 'game' ? (
@@ -89,7 +106,7 @@ export function App() {
             if (t) setTab(t);
             setScreen('lobby');
           }}
-          onReview={() => setScreen('review')}
+          onReview={openReview}
           onAgain={(id) => {
             if (typeof id === 'number') return startTraining(id);
             const err = startTable(id);
@@ -108,11 +125,31 @@ export function App() {
           startTable={startTable}
           startTraining={startTraining}
           startFromIds={startFromIds}
-          reviewLast={() => setScreen('review')}
+          reviewLast={openReview}
           openLog={() => setScreen('blunders')}
           resume={play}
           startChampMatch={startChampMatch}
         />
+      )}
+      {/* Asked once, back in the lobby after the first finished game (tutorialDone flips on any game end). */}
+      {consent === null && screen === 'lobby' && profile.tutorialDone && (
+        <div class="overlay">
+          <div class="card">
+            <h2>Help improve the game?</h2>
+            <p>
+              Share anonymous usage: which modes you play and whether you win. No name, no email, nothing from your save beyond a few totals.
+              Change it any time in Me → Settings.
+            </p>
+            <div class="row">
+              <button class="secondary" onClick={() => answerConsent(false)}>
+                No thanks
+              </button>
+              <button class="primary" onClick={() => answerConsent(true)}>
+                Share anonymously
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
