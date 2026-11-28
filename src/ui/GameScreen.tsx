@@ -79,6 +79,8 @@ interface Coach {
   title: string;
   /** Short lines under the title: what you played vs the best play, and one reason. */
   lines: [string, string][];
+  /** Set when your play was not the best one: the position before it and the better play, for "Show me". */
+  replay?: { start: Position; best: Move[] };
 }
 
 const GRADE_TITLE: Record<Tone, string> = { best: 'Best move!', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
@@ -235,7 +237,30 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
-    setCoach(grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why));
+    const coachNow = grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why);
+    setCoach(playedBest ? coachNow : { ...coachNow, replay: { start: t.start, best: best.play.moves } });
+  };
+
+  /** "Show me": rewind to the position before your play, play the better one, then come back. Only on your own turn. */
+  const showMe = async () => {
+    const r = coach?.replay;
+    if (!r || phase !== 'roll') return;
+    const now = pos;
+    setPhase('busy');
+    setCoachMarks([]);
+    let cur = r.start;
+    setPos(cur);
+    await wait(600);
+    for (const m of r.best) {
+      if (!alive.current) return;
+      cur = await animateStep(cur, 0, m, 650);
+      await wait(250);
+    }
+    await wait(1100);
+    if (!alive.current) return;
+    setPos(now);
+    setCoachMarks(pointsOf(r.best));
+    setPhase('roll');
   };
 
   /** Training: rate a cube decision (analysis started earlier as `job`) once the earlier ratings are done. */
@@ -595,10 +620,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           </strong>
           <span class="line">“{bot.line}”</span>
         </div>
-        {match.length > 0 && <div class="score">{match.score[1]}</div>}
-        <div class="pip">
-          {pipCount(pos, 1)}
-          <small>pips</small>
+        <div class="stats">
+          {match.length > 0 && (
+            <div class="score" title={`Match to ${match.length}`}>
+              {match.score[1]}
+              <small>/{match.length}</small>
+            </div>
+          )}
+          <div class="pip">
+            {pipCount(pos, 1)}
+            <small>pips</small>
+          </div>
         </div>
       </div>
 
@@ -650,21 +682,39 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           <strong>You</strong>
           <span class="line status">{status}</span>
         </div>
-        {match.length > 0 && <div class="score">{match.score[0]}</div>}
-        <div class="pip">
-          {pipCount(pos, 0)}
-          <small>pips</small>
+        <div class="stats">
+          {match.length > 0 && (
+            <div class="score" title={`Match to ${match.length}`}>
+              {match.score[0]}
+              <small>/{match.length}</small>
+            </div>
+          )}
+          <div class="pip">
+            {pipCount(pos, 0)}
+            <small>pips</small>
+          </div>
         </div>
       </div>
 
       <div class="actions">
-        {phase === 'roll' && <div class="waiting small">Tap the dice to roll</div>}
+        {phase === 'roll' && (
+          <>
+            {coach?.replay && (
+              <button class="primary" onClick={showMe}>
+                Show me
+              </button>
+            )}
+            <div class="waiting small">Tap the dice to roll</div>
+          </>
+        )}
         {phase === 'move' && (
           <>
-            <button class="secondary" onClick={undo} disabled={!turn || turn.made.length === 0}>
-              <IconUndo size={18} />
-              Undo
-            </button>
+            {turn && turn.made.length > 0 && (
+              <button class="secondary" onClick={undo}>
+                <IconUndo size={18} />
+                Undo
+              </button>
+            )}
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
               {thinking ? (
                 '…'

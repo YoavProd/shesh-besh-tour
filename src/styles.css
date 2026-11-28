@@ -1675,24 +1675,39 @@ textarea {
   min-width: 96px;
 }
 
-/* Landscape phones: board on the left, a slim column of chrome on the right. */
+/* Landscape phones: players on the left rail, board in the middle, status + actions on the right rail. */
 @media (orientation: landscape) and (max-height: 600px) {
   .game {
     max-width: none;
     display: grid;
-    grid-template-columns: 1fr minmax(200px, 270px);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'board top' 'board opp' 'board slot' 'board you' 'board act';
-    column-gap: 8px;
-    row-gap: 4px;
+    grid-template-columns: minmax(138px, 172px) minmax(0, 1fr) minmax(150px, 210px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'opp board top' '. board slot' 'you board act';
+    column-gap: 10px;
+    row-gap: 8px;
   }
   .game .topbar { grid-area: top; }
   .game .player:not(.you) { grid-area: opp; }
   .boardwrap { grid-area: board; }
-  .game .slot { grid-area: slot; height: auto; min-height: 0; }
+  .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: start; }
   .game .player.you { grid-area: you; }
-  .game .actions { grid-area: act; }
+  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; }
+  .game .actions .waiting { min-height: 28px; font-size: 13px; letter-spacing: 0.04em; text-align: center; }
+  .game .actions button { width: 100%; }
+
+  .game .player { flex-direction: column; text-align: center; gap: 4px; padding: 10px 8px; }
+  .game .player.you { height: auto; }
+  .game .who { flex: none; align-items: center; width: 100%; }
+  .game .who .line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .game .pip { flex-direction: row; align-items: baseline; gap: 4px; font-size: 20px; }
+  .game .stats { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 6px; border-top: 1px solid var(--hairline-gold); }
 }
+/* Match score and pips: quiet numbers, the board is the star. */
+.stats { display: contents; }
+.game .pip { border: 0; background: none; padding: 0; box-shadow: none; }
+.game .score { min-width: 0; height: auto; padding: 2px 8px; border-radius: var(--radius-s); background: none; border-color: var(--line); color: var(--muted); font-size: 13px; font-weight: 500; }
+.game .score small { font-size: 11px; opacity: 0.8; }
+.pipnum { font-size: 8px; font-weight: 600; fill: var(--gold); opacity: 0.85; }
 .alts {
   background: var(--panel);
   border: 1px solid var(--line);
