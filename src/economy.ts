@@ -3,48 +3,50 @@ import { initialPosition, Move, Player, Position } from './engine/board';
 import { DEFAULT_MET, MetId } from './engine/met';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
+import { LogEntry, logGame } from './blunderLog';
 
 // ---- catalogue ---------------------------------------------------------
 
 export interface Bot {
   id: string;
   name: string;
-  emoji: string;
+  /** Monogram for the avatar: first letter of the last word ("The Ghost" -> "G"). */
+  initial: string;
   level: Level;
   line: string;
   takesAll?: boolean;
 }
 
-const bot = (level: Level, name: string, emoji: string, line: string, takesAll = false): Bot => ({
+const bot = (level: Level, name: string, line: string, takesAll = false): Bot => ({
   id: name.toLowerCase().replace(/\W+/g, '-'),
   name,
-  emoji,
+  initial: name.split(' ').pop()![0],
   level,
   line,
   takesAll,
 });
 
 export const BOTS: Bot[] = [
-  bot(1, 'Rosa', '🐣', 'I just like the clicky sound of the dice.'),
-  bot(1, 'Benny', '🧢', "Is it my turn? It's always my turn."),
-  bot(1, 'Noa', '🌻', 'I count pips on my fingers.'),
-  bot(1, 'Gil', '🎈', 'Doubles are lucky, right?'),
-  bot(2, 'Moshe', '🧔', 'Moshe never drops a double.', true),
-  bot(2, 'Dana', '🎧', 'I play the café circuit on Fridays.'),
-  bot(2, 'Omar', '☕', "Three coffees in. Let's go."),
-  bot(2, 'Yael', '📚', 'I read a book about this once.'),
-  bot(3, 'Viktor', '🦈', 'Blots are just invitations.'),
-  bot(3, 'Leila', '🕶️', "I don't bluff. I just double."),
-  bot(3, 'Marco', '🎲', 'The dice owe me.'),
-  bot(3, 'Tamar', '🧊', 'Cold math, warm coffee.'),
-  bot(4, 'Sensei Hiro', '🥋', 'Every checker has a purpose.'),
-  bot(4, 'The Professor', '🎩', "I've computed your next three moves."),
-  bot(4, 'Zohar', '👑', 'Undefeated in Jaffa since 1987.'),
-  bot(4, 'Ada', '🤖', 'Probability is my love language.'),
-  bot(4, 'Old Nissim', '🧓', 'I learned on a board my grandfather carved.'),
-  bot(4, 'Mira', '♟️', 'Chess was too easy.'),
-  bot(4, 'The Ghost', '👻', 'You never see my moves coming.'),
-  bot(4, 'Lady Luck', '🍀', 'Skill? Never heard of her.'),
+  bot(1, 'Rosa', 'I just like the clicky sound of the dice.'),
+  bot(1, 'Benny', "Is it my turn? It's always my turn."),
+  bot(1, 'Noa', 'I count pips on my fingers.'),
+  bot(1, 'Gil', 'Doubles are lucky, right?'),
+  bot(2, 'Moshe', 'Moshe never drops a double.', true),
+  bot(2, 'Dana', 'I play the café circuit on Fridays.'),
+  bot(2, 'Omar', "Three coffees in. Let's go."),
+  bot(2, 'Yael', 'I read a book about this once.'),
+  bot(3, 'Viktor', 'Blots are just invitations.'),
+  bot(3, 'Leila', "I don't bluff. I just double."),
+  bot(3, 'Marco', 'The dice owe me.'),
+  bot(3, 'Tamar', 'Cold math, warm coffee.'),
+  bot(4, 'Sensei Hiro', 'Every checker has a purpose.'),
+  bot(4, 'The Professor', "I've computed your next three moves."),
+  bot(4, 'Zohar', 'Undefeated in Jaffa since 1987.'),
+  bot(4, 'Ada', 'Probability is my love language.'),
+  bot(4, 'Old Nissim', 'I learned on a board my grandfather carved.'),
+  bot(4, 'Mira', 'Chess was too easy.'),
+  bot(4, 'The Ghost', 'You never see my moves coming.'),
+  bot(4, 'Lady Luck', 'Skill? Never heard of her.'),
 ];
 
 export const botById = (id: string) => BOTS.find((b) => b.id === id)!;
@@ -53,33 +55,31 @@ export const LEVEL_NAMES = ['', 'Rookie', 'Regular', 'Shark', 'Grandmaster'];
 export interface Table {
   id: string;
   name: string;
-  emoji: string;
   stake: number;
   level: Level;
   unlock: number;
 }
 
 export const TABLES: Table[] = [
-  { id: 'cafe', name: 'Café', emoji: '☕', stake: 10, level: 1, unlock: 0 },
-  { id: 'club', name: 'Club', emoji: '🎱', stake: 50, level: 2, unlock: 2000 },
-  { id: 'casino', name: 'Casino', emoji: '🎰', stake: 250, level: 3, unlock: 10000 },
-  { id: 'high', name: 'High Roller', emoji: '💎', stake: 1000, level: 4, unlock: 50000 },
+  { id: 'cafe', name: 'Café', stake: 10, level: 1, unlock: 0 },
+  { id: 'club', name: 'Club', stake: 50, level: 2, unlock: 2000 },
+  { id: 'casino', name: 'Casino', stake: 250, level: 3, unlock: 10000 },
+  { id: 'high', name: 'High Roller', stake: 1000, level: 4, unlock: 50000 },
 ];
 
 export interface Tier {
   id: string;
   name: string;
-  emoji: string;
   fee: number;
   length: number;
   levels: Level[];
 }
 
 export const TIERS: Tier[] = [
-  { id: 'local', name: 'Local Cup', emoji: '🥉', fee: 100, length: 3, levels: [1, 2] },
-  { id: 'national', name: 'National', emoji: '🥈', fee: 1000, length: 5, levels: [2, 3] },
-  { id: 'world', name: 'World Open', emoji: '🥇', fee: 10000, length: 7, levels: [3, 4] },
-  { id: 'legends', name: 'Legends', emoji: '🏆', fee: 50000, length: 7, levels: [4] },
+  { id: 'local', name: 'Local Cup', fee: 100, length: 3, levels: [1, 2] },
+  { id: 'national', name: 'National', fee: 1000, length: 5, levels: [2, 3] },
+  { id: 'world', name: 'World Open', fee: 10000, length: 7, levels: [3, 4] },
+  { id: 'legends', name: 'Legends', fee: 50000, length: 7, levels: [4] },
 ];
 
 /** Pool = 8 entry fees. Winner takes 70%, runner-up 30%. */
@@ -91,23 +91,22 @@ export interface Item {
   kind: ItemKind;
   name: string;
   price: number;
-  swatch: string[];
 }
 
 export const ITEMS: Item[] = [
-  { id: 'board-classic', kind: 'board', name: 'Cedar', price: 0, swatch: ['#6b3f1d', '#2f5d45', '#a3412f', '#e8d6b0'] },
-  { id: 'board-night', kind: 'board', name: 'Midnight', price: 1500, swatch: ['#1b1f2e', '#232a40', '#5560a8', '#9aa3c7'] },
-  { id: 'board-marble', kind: 'board', name: 'Marble', price: 4000, swatch: ['#8d8a85', '#e9e6df', '#3f4a5a', '#b9a37a'] },
-  { id: 'board-ocean', kind: 'board', name: 'Lagoon', price: 8000, swatch: ['#0f4c5c', '#1d7a8a', '#f2a65a', '#f6e7cb'] },
-  { id: 'board-royal', kind: 'board', name: 'Royal', price: 25000, swatch: ['#3d0f2b', '#5e1742', '#d4af37', '#f3e3b5'] },
-  { id: 'checkers-classic', kind: 'checkers', name: 'Ivory & Ebony', price: 0, swatch: ['#f6ead6', '#2a2a2e'] },
-  { id: 'checkers-gold', kind: 'checkers', name: 'Gold & Onyx', price: 3000, swatch: ['#e9c46a', '#1b1b1b'] },
-  { id: 'checkers-ruby', kind: 'checkers', name: 'Pearl & Ruby', price: 6000, swatch: ['#f7f4ef', '#9b1d2a'] },
-  { id: 'checkers-neon', kind: 'checkers', name: 'Neon', price: 12000, swatch: ['#3ef0c4', '#ff4fa3'] },
-  { id: 'dice-classic', kind: 'dice', name: 'Bone', price: 0, swatch: ['#fdfaf3', '#1d120b'] },
-  { id: 'dice-red', kind: 'dice', name: 'Casino Red', price: 800, swatch: ['#c0392b', '#ffffff'] },
-  { id: 'dice-black', kind: 'dice', name: 'Obsidian', price: 2000, swatch: ['#16161a', '#f1c40f'] },
-  { id: 'dice-gold', kind: 'dice', name: 'Gilded', price: 10000, swatch: ['#d4af37', '#3b2314'] },
+  { id: 'board-classic', kind: 'board', name: 'Cedar', price: 0 },
+  { id: 'board-night', kind: 'board', name: 'Midnight', price: 1500 },
+  { id: 'board-marble', kind: 'board', name: 'Marble', price: 4000 },
+  { id: 'board-ocean', kind: 'board', name: 'Lagoon', price: 8000 },
+  { id: 'board-royal', kind: 'board', name: 'Royal', price: 25000 },
+  { id: 'checkers-classic', kind: 'checkers', name: 'Ivory & Ebony', price: 0 },
+  { id: 'checkers-gold', kind: 'checkers', name: 'Gold & Onyx', price: 3000 },
+  { id: 'checkers-ruby', kind: 'checkers', name: 'Pearl & Ruby', price: 6000 },
+  { id: 'checkers-neon', kind: 'checkers', name: 'Neon', price: 12000 },
+  { id: 'dice-classic', kind: 'dice', name: 'Bone', price: 0 },
+  { id: 'dice-red', kind: 'dice', name: 'Casino Red', price: 800 },
+  { id: 'dice-black', kind: 'dice', name: 'Obsidian', price: 2000 },
+  { id: 'dice-gold', kind: 'dice', name: 'Gilded', price: 10000 },
 ];
 
 // ---- profile -----------------------------------------------------------
@@ -175,6 +174,8 @@ export interface Profile {
   champ: Champ | null;
   /** The most recent finished training game, kept for review. */
   lastReview: LastReview | null;
+  /** Every mistake from every reviewed game (the blunder log). */
+  blunders: LogEntry[];
 }
 
 export const newProfile = (): Profile => ({
@@ -191,6 +192,7 @@ export const newProfile = (): Profile => ({
   game: null,
   champ: null,
   lastReview: null,
+  blunders: [],
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */
@@ -295,10 +297,15 @@ export function finishChampMatch(p: Profile, won: boolean, rng = Math.random): {
 
 const KEY = 'sbt.profile.v1';
 
+/** Log a finished review into the blunder log; running it twice on the same game changes nothing. */
+export function withLoggedReview(p: Profile, lr: LastReview | null = p.lastReview): Profile {
+  return lr ? { ...p, blunders: logGame(p.blunders, lr, botById(lr.botId).level) } : p;
+}
+
 export function loadProfile(): Profile {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...newProfile(), ...JSON.parse(raw) };
+    if (raw) return withLoggedReview({ ...newProfile(), ...JSON.parse(raw) }); // saves from before the log: pick up the last review
   } catch {
     /* corrupted or unavailable storage: start fresh */
   }
@@ -320,7 +327,7 @@ export function importCode(code: string): Profile | null {
   try {
     const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
     if (data?.v !== 1 || typeof data.coins !== 'number' || !Array.isArray(data.owned)) return null;
-    return { ...newProfile(), ...data };
+    return withLoggedReview({ ...newProfile(), ...data });
   } catch {
     return null;
   }

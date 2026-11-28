@@ -7,6 +7,8 @@ import { GameScreen } from './GameScreen';
 import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
 
+const BUSY = 'Finish your current game first.';
+
 export function App() {
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
@@ -30,7 +32,7 @@ export function App() {
 
   const startTable = (tableId: string): string | null => {
     const t = TABLES.find((x) => x.id === tableId)!;
-    if (ref.current.game) return 'Finish your current game first.';
+    if (ref.current.game) return BUSY;
     if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
     const pool = BOTS.filter((b) => b.level === t.level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
@@ -49,10 +51,10 @@ export function App() {
 
   /** Training game from a pasted XGID or "PositionID:MatchID"; returns an error message, or null when started. */
   const startFromIds = (text: string): string | null => {
-    if (ref.current.game) return 'Finish your current game first.';
+    if (ref.current.game) return BUSY;
     const s = parseIds(text);
-    if (!s) return 'Not a valid XGID or Position ID:Match ID.';
-    if (s.doubled) return "Positions with a pending double can't be loaded."; // shortcut: no mid-double state in GameSave, upgrade if asked
+    if (!s) return "Couldn't read that position. Paste an XGID or a Position ID:Match ID.";
+    if (s.doubled) return "Can't load a position with an open double offer."; // shortcut: no mid-double state in GameSave, upgrade if asked
     const opp = BOTS.find((b) => b.level === 2)!; // shortcut: fixed Solid opponent, add a picker if wanted
     const g = { ...newGame({ type: 'train', level: 2 }, opp.id, s.match.length), match: s.match, cube: s.cube, pos: s.pos, toAct: s.onRoll, dice: s.onRoll === 0 ? s.dice : null, fresh: false };
     update((p) => ({ ...p, game: g }));

@@ -115,7 +115,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <IconChevronLeft size={22} />
         </button>
         <div class="ctx">
-          Game review · vs {bot.emoji} {bot.name}
+          Game review · vs {bot.name}
         </div>
       </header>
 

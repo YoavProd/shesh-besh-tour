@@ -19,6 +19,7 @@ import {
   recordGame,
   TABLES,
   tierById,
+  withLoggedReview,
 } from '../economy';
 import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
@@ -389,7 +390,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       rating.current.then(() => {
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
-        update((p) => ({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview })); // practice: no coins, no stats
+        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
         setCard({
           icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
@@ -610,7 +611,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </header>
 
       <div class="player">
-        <div class="avatar">{bot.emoji}</div>
+        <div class="avatar" aria-hidden="true">{bot.initial}</div>
         <div class="who">
           <strong>
             {bot.name} <span class="tag">{LEVEL_NAMES[bot.level]}</span>
@@ -675,7 +676,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="player you">
-        <div class="avatar me">🙂</div>
+        <div class="avatar me" aria-hidden="true" />
         <div class="who">
           <strong>You</strong>
           <span class="coins-line">
@@ -765,7 +766,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       {phase === 'offer' && (
         <div class="overlay">
           <div class="card">
-            <div class="card-emoji">{bot.emoji}</div>
+            <div class="avatar card-avatar" aria-hidden="true">{bot.initial}</div>
             <h2>
               {bot.name} doubles to {cube.value * 2}
             </h2>

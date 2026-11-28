@@ -125,6 +125,47 @@
   }
 }
 
+/* ---------- classic skins ----------
+   The defaults above, restated as classes so a shop swatch can show the classic set even while
+   another skin is equipped on .app. A swatch carries `<kind>-classic <item id>`: the classic class
+   fills every variable, the skin class (later in this file) overrides its own. The felt values
+   repeat the felt tokens because the skins reuse those names. */
+.board-classic {
+  --frame: var(--board-frame);
+  --frame-hi: var(--hairline-gold);
+  --felt: #0f3829;
+  --felt-deep: #08211a;
+  --felt-home: #ffffff0d;
+  --point-a: var(--hairline-gold);
+  --point-b: var(--hairline-gold);
+  --bar: var(--board-frame);
+  --tray: var(--board-frame);
+  --label: var(--gold);
+}
+@media (prefers-color-scheme: light) {
+  .board-classic {
+    --felt: #1f4d3a;
+    --felt-deep: #163829;
+    --label: var(--ivory);
+  }
+}
+.checkers-classic {
+  --p0a: var(--ivory);
+  --p0b: var(--ivory-lo);
+  --p0-edge: var(--rim);
+  --p0-text: var(--ebony);
+  --p1a: var(--ebony-hi);
+  --p1b: var(--ebony);
+  --p1-edge: var(--rim);
+  --p1-text: var(--ivory);
+}
+.dice-classic {
+  --die: var(--ivory);
+  --die-hi: var(--ivory);
+  --die-lo: var(--ivory-lo);
+  --die-dot: var(--ebony);
+}
+
 /* ---------- board skins (shop) ---------- */
 .board-night {
   --frame: #1b1f2e;
@@ -412,19 +453,40 @@ button.icon {
   padding: 8px 10px;
   min-height: 58px;
 }
+/* Avatars are checkers in each side's colours: the bot's carries its initial as a monogram,
+   yours is a plain turned piece. The ring is the checker's groove. */
 .avatar {
+  position: relative;
   width: 42px;
   height: 42px;
   flex: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
   font-size: 24px;
+  line-height: 1;
+  color: var(--p1-text);
   background: radial-gradient(circle at 35% 30%, var(--p1a), var(--p1b));
-  box-shadow: 0 0 0 2px var(--panel-2);
+  border: 1px solid var(--p1-edge);
+  box-shadow: var(--elevation-piece);
+}
+.avatar::after {
+  content: '';
+  position: absolute;
+  inset: 19%;
+  border-radius: 50%;
+  border: 1px solid var(--ring);
+  pointer-events: none;
 }
 .avatar.me {
   background: radial-gradient(circle at 35% 30%, var(--p0a), var(--p0b));
+  border-color: var(--p0-edge);
+}
+.avatar.me::after {
+  border-color: var(--p0-edge);
 }
 .who {
   display: flex;
@@ -704,33 +766,6 @@ button.icon {
 .arrowhead {
   fill: var(--info);
 }
-.hint-panel {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--panel);
-  border-radius: var(--radius-m);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--info);
-  padding: 9px 12px;
-  font-size: 13px;
-}
-.hint-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--muted);
-}
-.hint-panel .what {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.hint-panel small {
-  color: var(--muted);
-}
 .actions button.hint {
   min-width: 0;
   padding: 14px 12px;
@@ -777,9 +812,11 @@ button.icon {
     opacity: 0;
   }
 }
-.card-emoji {
-  font-size: 44px;
-  line-height: 1.15;
+.avatar.card-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 32px;
+  margin: 4px auto 6px;
 }
 .card-icon {
   color: var(--gold);
@@ -1110,6 +1147,36 @@ button.icon {
   white-space: nowrap;
   padding: 8px 4px;
 }
+/* Prices are outlined chips with a gold figure: the shop has no gold fill, so nothing competes
+   with the board swatches. A lock replaces the coin when you can't afford it yet. */
+.shop-item button.price {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.shop-item button.price:not(:disabled):hover {
+  border-color: var(--gold);
+}
+.shop-item button.price:disabled {
+  opacity: 1;
+  color: var(--ink-muted);
+  border-color: var(--line);
+}
+.shop-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 32px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
 .shop-item button .icon {
   width: 14px;
   height: 14px;
@@ -1119,10 +1186,43 @@ button.icon {
 .swatch {
   width: 100%;
   height: auto;
-  max-width: 90px;
+  max-width: 96px;
+  overflow: visible;
 }
-.swatch-edge {
+/* Swatches draw with the same variables as the board, so they show exactly what you buy. */
+.swatch .frame {
+  stroke-width: 1;
+}
+.swatch .point {
+  stroke-width: 0.6;
+}
+.swatch .sw-piece {
+  filter: drop-shadow(0 1px 1px var(--rim)) drop-shadow(0 2px 2px var(--rim));
+}
+.swatch .sw-p0 {
+  stroke: var(--p0-edge);
+  stroke-width: 0.8;
+}
+.swatch .sw-p1 {
+  stroke: var(--p1-edge);
+  stroke-width: 0.8;
+}
+.swatch .sw-ring0 {
+  fill: none;
+  stroke: var(--p0-edge);
+  stroke-width: 0.6;
+}
+.swatch .sw-ring1 {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 0.6;
+}
+.swatch .sw-die {
   stroke: var(--rim);
+  stroke-width: 0.8;
+}
+.swatch .sw-pip {
+  fill: var(--die-dot);
 }
 
 .stats {
@@ -1293,11 +1393,6 @@ textarea {
   color: var(--text);
   letter-spacing: -0.01em;
 }
-.coach-cost {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  color: var(--tone);
-}
 .coach.best,
 .coach.good {
   --tone: var(--good);
@@ -1457,20 +1552,9 @@ textarea {
   color: var(--muted);
   margin-top: 2px;
 }
-.tone-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 13px;
-}
 .pr-line {
   flex-basis: 100%;
   font-weight: 600;
-}
-.pr-legend {
-  flex-basis: 100%;
-  font-size: 10px;
-  color: var(--muted);
 }
 .chip {
   display: inline-flex;

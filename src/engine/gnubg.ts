@@ -50,8 +50,6 @@ export function loadNets(buf: ArrayBuffer) {
   nets = { contact: read(), race: read(), crashed: read(), pContact: read(), pCrashed: read(), pRace: read() };
 }
 
-export const netsLoaded = () => nets !== null;
-
 // ---- neural net (lib/neuralnet.c, lib/sigmoid.h) ----------------------------
 
 /** e[k] = exp(k/10) / 10 */
