@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
-import { accuracy, countTones, describe, notate, pointsOf, prLine, PR_LEGEND, TONE_LABEL, TONES, toneOf } from '../review';
+import { accuracy, countTones, describe, brief, notate, pointsOf, prLine, PR_LEGEND, TONE_LABEL, TONES, toneOf } from '../review';
 import { xgid } from '../engine/ids';
 import { newMatch } from '../engine/game';
 import { Board, playArrows } from './Board';
@@ -103,15 +103,15 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         </div>
         {tone === 'best' ? (
           <p class="verdict best">
-            ✓ <b>Best move</b> <span class="mv">{notate(m.played)}</span>
+            ✓ <b>Best move</b> <span class="mv">{brief(m.played)}</span>
           </p>
         ) : (
           <>
             <p class={`verdict ${tone}`}>
-              <b>You</b> <span class="mv">{notate(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
+              <b>You</b> <span class="mv">{brief(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
             </p>
             <p class="verdict best">
-              <b>Best</b> <span class="mv">{notate(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+              <b>Best</b> <span class="mv">{brief(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
             </p>
           </>
         )}
@@ -137,7 +137,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
                 <tr class={`${k === 0 ? 'best' : ''}${key(a.moves) === key(m!.played) ? ' played' : ''}${k === sel ? ' sel' : ''}`} onClick={() => setSel(k === sel ? null : k)}>
                   <td>{k + 1}</td>
                   <td>
-                    {notate(a.moves)}
+                    {brief(a.moves)}
                     <small>
                       {a.plies}-ply{key(a.moves) === key(m!.played) ? ' · played' : ''}
                     </small>

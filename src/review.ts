@@ -192,3 +192,16 @@ export function notate(moves: Move[]): string {
   }
   return out.join(' ') || 'pass';
 }
+
+/** Short human form for feedback cards: "13 → 7 (hit), 8 → 7"; doubles merge as "8 → 5 ×2". */
+export function brief(moves: Move[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < moves.length; ) {
+    const m = moves[i];
+    let n = 1;
+    while (moves[i + n] && moves[i + n].from === m.from && moves[i + n].to === m.to) n++;
+    out.push(`${m.from === BAR ? 'bar' : m.from} → ${m.to === 0 ? 'off' : m.to}${m.hit ? ' (hit)' : ''}${n > 1 ? ` ×${n}` : ''}`);
+    i += n;
+  }
+  return out.join(', ') || 'pass';
+}

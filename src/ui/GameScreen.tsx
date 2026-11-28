@@ -18,7 +18,7 @@ import {
   TABLES,
   tierById,
 } from '../economy';
-import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, notate, pointsOf, prLine, PR_LEGEND, Tone, toneOf, why } from '../review';
+import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, prLine, PR_LEGEND, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
 
@@ -63,8 +63,8 @@ const short = (w: string) => { const r = w.replace(/^Why: /, '').split('; ')[0].
 
 function grade(loss: number, played: Move[], best: Move[], reason: string): Coach {
   const tone = toneOf(loss);
-  if (tone === 'best') return { tone, title: GRADE_TITLE.best, lines: [['', `${notate(played)} is the engine's top choice.`]] };
-  return { tone, title: `${GRADE_TITLE[tone]} · −${loss.toFixed(2)}`, lines: [['You', notate(played)], ['Best', notate(best)], ['', short(reason)]] };
+  if (tone === 'best') return { tone, title: GRADE_TITLE.best, lines: [['', `${brief(played)} is the engine's top choice.`]] };
+  return { tone, title: `${GRADE_TITLE[tone]} · −${loss.toFixed(2)}`, lines: [['You', brief(played)], ['Best', brief(best)], ['', short(reason)]] };
 }
 
 function diceView(owner: Player, d: [number, number], remaining: number[]): DiceView {
