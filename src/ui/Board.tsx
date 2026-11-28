@@ -322,7 +322,8 @@ export function Board(props: BoardProps) {
     const gap = size + 8;
     const cx = (dice.owner === 0 ? colX(6) : colX(0)) + 3 * CW;
     const left = cx - ((dice.values.length - 1) * gap) / 2;
-    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
+    // Keyed by owner and values: a new roll (e.g. the bot's after you were stuck) remounts the dice instead of reusing the old faces.
+    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
   } else if (rollable) {
     const cx = colX(6) + 3 * CW;
     diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
