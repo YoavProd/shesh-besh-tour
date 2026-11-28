@@ -1844,15 +1844,24 @@ textarea {
 }
 @media (orientation: landscape) {
   .hint-word { display: none; }
-  /* Narrow left panel: up to three actions wrap to a second row instead of squeezing. */
-  .game .actions button { min-width: 72px; letter-spacing: 0.12em; }
+  /* Narrow left panel: the hint is an icon button so Double and Roll fit beside it on one row. */
+  .game .actions button, .game .actions .secondary { min-width: 60px; letter-spacing: 0.08em; font-size: 10.5px; padding-left: 4px; padding-right: 4px; }
+  .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 44px; min-width: 44px; padding: 0; }
+  /* Title wraps instead of being cut off next to the back and resign buttons. */
+  .game .topbar button.icon { width: 38px; height: 38px; }
+  .game .topbar .ctx { white-space: normal; line-height: 1.2; }
+  .game .topbar .ctx-label { overflow: visible; text-overflow: clip; }
+  /* Pips with the win chance (training) stacked on the right of your row. */
+  .game .player .stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+  .game .pip.winpct { flex-direction: row; align-items: baseline; gap: 4px; font-size: 13px; line-height: 16px; }
+  .game .pip.winpct small { font-size: 10px; }
 }
 /* Status text lives in the slot above your row in portrait, and in the left panel in landscape. */
 .side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 /* Landscape-only bits stay hidden in portrait. */
 .coins-line, .ctx-score { display: none; }
 /* Match score and pips: quiet numbers, the board is the star. */
-.stats { display: contents; }
+.player .stats { display: contents; }
 .game .pip { border: 0; background: none; padding: 0; box-shadow: none; }
 .game .score { min-width: 0; height: auto; padding: 2px 8px; border-radius: var(--radius-s); background: none; border-color: var(--line); color: var(--muted); font-size: 13px; font-weight: 500; }
 .game .score small { font-size: 11px; opacity: 0.8; }
@@ -1984,6 +1993,88 @@ textarea {
   .dot { width: 26px; height: 26px; }
   .review > .review-text { padding: 4px 10px 6px; }
   .review .verdict { margin-top: 3px; padding: 4px 10px; }
+}
+
+/* ---------- landscape phones: lobby, tour, shop and me ---------- */
+/* The tab bar becomes a left rail so the content gets the full height; tile lists run in two columns. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .lobby {
+    max-width: none;
+    display: grid;
+    grid-template-columns: calc(76px + env(safe-area-inset-left)) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'rail hero' 'rail body';
+  }
+  .tabbar {
+    grid-area: rail;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    padding: 8px 4px 8px calc(env(safe-area-inset-left) + 4px);
+  }
+  .tabbar button { flex: 0 0 auto; padding: 10px 0; letter-spacing: 0.12em; font-size: 10px; }
+  .hero { grid-area: hero; padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 16px) 6px 16px; }
+  .hero h1 { font-size: 28px; }
+  .tab-body {
+    grid-area: body;
+    padding: 0 calc(env(safe-area-inset-right) + 16px) 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 10px;
+  }
+  .tab-body > * { grid-column: 1 / -1; }
+  .tab-body > .tile:not(.resume) { grid-column: auto; }
+  .tab-body h3 { margin-top: 12px; }
+  .tile { padding: 12px; }
+  .shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+}
+
+/* ---------- dialogs and result cards on short screens ---------- */
+/* A card never grows past the screen: it scrolls, and its buttons stay reachable. */
+.card { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .overlay { padding: 8px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px); }
+  .card { width: min(520px, 100%); padding: 14px 18px 0; }
+  .card h2 { margin: 2px 0 4px; font-size: 22px; line-height: 1.15; }
+  .card p { margin: 4px 0; }
+  .card .card-icon svg { width: 32px; height: 32px; }
+  .avatar.card-avatar { width: 40px; height: 40px; font-size: 22px; margin: 0 auto 2px; }
+  .resign-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+  .card .row { position: sticky; bottom: 0; margin-top: 8px; padding: 8px 0 14px; background: var(--surface-1); }
+}
+
+/* ---------- blunder log, landscape phones: board on the left, mistake and navigation on the right ---------- */
+@media (orientation: landscape) and (max-height: 600px) {
+  .blog:has(> .bl-board) {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'board top' 'board main' 'board nav';
+    column-gap: 10px;
+    row-gap: 6px;
+    padding: calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px);
+  }
+  .blog > .topbar { grid-area: top; min-height: 40px; }
+  .blog > .topbar button.icon { width: 40px; height: 40px; }
+  .blog > .bl-board, .blog > .bl-board.shrunk { grid-area: board; flex: none; min-width: 0; }
+  .blog > .bl-panel, .blog > .bl-sheet { grid-area: main; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .blog > .bl-nav { grid-area: nav; display: flex; gap: 8px; min-height: 0; }
+  .blog > .bl-nav button { flex: 1 1 0; min-height: 44px; }
+  .segmented { margin-bottom: 10px; }
+}
+
+/* Very short landscape screens (older small phones): tighter panel so the coach text is not cut off. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .game .topbar { padding-top: 6px; padding-bottom: 4px; }
+  .game .player { padding-top: 6px; padding-bottom: 6px; }
+  .game .avatar { width: 30px; height: 30px; font-size: 15px; }
+  .game .slot { padding-top: 6px; padding-bottom: 6px; }
+  .game .actions { padding-top: 6px; padding-bottom: 8px; }
+  .game .pip { font-size: 17px; line-height: 19px; }
 }
 
 /* ---------- motion: reduced ---------- */
