@@ -52,16 +52,16 @@ describe('notate', () => {
 });
 
 describe('assembleAlts', () => {
-  it('lists 2-ply first, fills with 0-ply, and appends the played play when missing', () => {
+  it('fills from the 0-ply order with re-searched plays, appends the played play, and sorts best first', () => {
     // Without loaded nets rankPlays can't run, so build stubs from legal plays.
     const plays = legalPlays(initialPosition(), 0, [3, 1]);
     const r = (i: number, equity: number) => ({ play: plays[i], equity, win: 0.5, winGammon: 0.1, loseGammon: 0.1, winBackgammon: 0, loseBackgammon: 0 });
     const top2 = [r(0, 0.2), r(1, 0.1)];
     const top0 = plays.slice(0, 10).map((_, i) => r(i, 0));
-    const out = assembleAlts(top2, top0, r(9, -0.3), 4);
-    expect(out.map((a) => a.plies)).toEqual([2, 2, 0, 0, 2]);
-    expect(out[4].equity).toBe(-0.3);
-    expect(assembleAlts(top2, top0, r(1, 0.1), 4)).toHaveLength(4);
+    const deepen = (x: ReturnType<typeof r>) => ({ ...x, equity: x.play === plays[3] ? 0.15 : -0.1 });
+    const out = assembleAlts(top2, top0, r(9, -0.3), deepen, 4);
+    expect(out.map((a) => a.equity)).toEqual([0.2, 0.15, 0.1, -0.1, -0.3]);
+    expect(assembleAlts(top2, top0, r(1, 0.1), deepen, 4)).toHaveLength(4);
   });
 });
 

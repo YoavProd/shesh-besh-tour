@@ -29,7 +29,6 @@ export interface Alt {
   moves: Move[];
   equity: number;
   probs: [number, number, number, number, number];
-  plies: 0 | 2;
 }
 
 export type CubeLabel = 'Missed double' | 'Wrong double' | 'Wrong take' | 'Wrong pass';
@@ -164,20 +163,22 @@ export function cubeEntry(start: Position, cube: CubeEntry['cube'], doubler: Pla
   return { kind: 'cube', start, cube, doubler, action, d, loss, label, why };
 }
 
-const toAlt = (r: RankedPlay, plies: 0 | 2): Alt => ({
+const toAlt = (r: RankedPlay): Alt => ({
   moves: r.play.moves,
   equity: r.equity,
   probs: [r.win, r.winGammon, r.winBackgammon, r.loseGammon, r.loseBackgammon],
-  plies,
 });
 
-/** Top `n` plays (2-ply ones first, then 0-ply fill), always including the played one. */
-export function assembleAlts(top2: RankedPlay[], top0: RankedPlay[], played: RankedPlay, n = 5): Alt[] {
-  const out = top2.map((r) => toAlt(r, 2));
+/**
+ * Top `n` plays, all at 2-ply, best first, always including the played one. `top2` are the plays
+ * the 2-ply screen kept; the list is filled from the 0-ply order, re-searching each fill play with `deepen`.
+ */
+export function assembleAlts(top2: RankedPlay[], top0: RankedPlay[], played: RankedPlay, deepen: (r: RankedPlay) => RankedPlay, n = 5): Alt[] {
+  const out = [...top2];
   const seen = new Set(top2.map((r) => positionKey(r.play.result)));
-  for (const r of top0) if (out.length < n && !seen.has(positionKey(r.play.result))) (seen.add(positionKey(r.play.result)), out.push(toAlt(r, 0)));
-  if (!seen.has(positionKey(played.play.result))) out.push(toAlt(played, 2));
-  return out;
+  for (const r of top0) if (out.length < n && !seen.has(positionKey(r.play.result))) (seen.add(positionKey(r.play.result)), out.push(deepen(r)));
+  if (!seen.has(positionKey(played.play.result))) out.push(played);
+  return out.sort((a, b) => b.equity - a.equity).map(toAlt);
 }
 
 /** Standard notation, e.g. "13/7 8/7*", "bar/22", "6/off"; doubles merge as "8/5(2)". */

@@ -106,7 +106,6 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const last = lr.entries.length - 1;
   // One display order everywhere (the bot's lists and the played move order steps differently); arrows keep the real step order.
   const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
-  const mixed = !!alts && new Set(alts.map((a) => a.plies)).size > 1;
 
   return (
     <div class="review">
@@ -180,7 +179,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
       {alts && m && (
         <div class="alts">
           <div class="alts-head">
-            GNU Backgammon {alts.some((a) => a.plies === 2) ? '2-ply' : '0-ply'} · tap a play to see it
+            GNU Backgammon 2-ply · tap a play to see it
           </div>
           <div class="alts-cols" aria-hidden="true">
             <span class="rk">#</span>
@@ -191,16 +190,15 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <ol>
             {alts.map((a, k) => {
               const played = key(a.moves) === playedKey;
-              const ref = alts.find((x) => x.plies === a.plies)!; // loss only against a play analysed at the same depth
+              const ref = alts[0];
               return (
                 <li class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
                   <button type="button" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
                     <span class="rk">{k + 1}</span>
                     <span class="pl">
                       {show(a.moves)}
-                      {(k === 0 || played || mixed) && (
+                      {(k === 0 || played) && (
                         <span class="tags">
-                          {mixed && <em class="tag">{a.plies}-ply</em>}
                           {k === 0 && <em class="tag best">Best</em>}
                           {played && <em class="tag you">You</em>}
                         </span>
@@ -221,7 +219,6 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
               );
             })}
           </ol>
-          {mixed && <p class="alts-note">Loss is measured against the best play at the same depth.</p>}
         </div>
       )}
 

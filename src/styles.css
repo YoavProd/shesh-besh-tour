@@ -1810,7 +1810,6 @@ textarea {
 .tag.best { color: var(--good); border-color: var(--good); }
 .tag.you { color: var(--on-gold); background: var(--gold); border-color: var(--gold); }
 .alt-detail { padding: 2px 8px 8px 33px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-.alts-note { margin: 4px 8px 0; font-size: 11px; color: var(--muted); }
 
 /* Landscape phones: board on the left at full height; move header, verdict, alternatives and navigation on the right. */
 @media (orientation: landscape) and (max-height: 600px) {

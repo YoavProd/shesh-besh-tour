@@ -10,7 +10,12 @@ self.onmessage = (e: MessageEvent) => {
     const result = m.cube
       ? cubeDecision(m.pos, m.player, m.cubeOwner)
       : m.alts
-      ? assembleAlts(rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 2).slice(0, 5), rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 0), playRanked(m.pos, m.player, m.dice, m.cubeOwner, m.alts))
+      ? assembleAlts(
+          rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 2).slice(0, 5),
+          rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 0),
+          playRanked(m.pos, m.player, m.dice, m.cubeOwner, m.alts),
+          (r) => playRanked(m.pos, m.player, m.dice, m.cubeOwner, r.play.result),
+        )
       : m.played
       ? playEquity(m.pos, m.player, m.dice, m.cubeOwner, m.played)
       : rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 2)[0];
