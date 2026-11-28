@@ -7,6 +7,7 @@ import { xgid } from '../engine/ids';
 import { newMatch } from '../engine/game';
 import { Board, playArrows } from './Board';
 import { CubeReview } from './CubeReview';
+import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
 
@@ -76,7 +77,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
     <div class="game review">
       <header class="topbar">
         <button class="icon" aria-label="Close review" onClick={onExit}>
-          ‹
+          <IconChevronLeft size={22} />
         </button>
         <div class="ctx">
           Game review · vs {bot.emoji} {bot.name}
@@ -103,7 +104,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         </div>
         {tone === 'best' ? (
           <p class="verdict best">
-            ✓ <b>Best move</b> <span class="mv">{brief(m.played)}</span>
+            <IconCheck size={16} /> <b>Best move</b> <span class="mv">{brief(m.played)}</span>
           </p>
         ) : (
           <>
@@ -181,13 +182,15 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="actions">
         <button class="secondary" onClick={() => (setI(Math.max(0, i - 1)), setSel(null))} disabled={i === 0}>
-          ‹ Prev
+          <IconChevronLeft size={16} />
+          Prev
         </button>
         <button class="secondary" onClick={nextMistake} disabled={counts.best + counts.good === lr.entries.length}>
           Next mistake
         </button>
         <button class="primary big" onClick={() => (setI(Math.min(lr.entries.length - 1, i + 1)), setSel(null))} disabled={i === lr.entries.length - 1}>
-          Next ›
+          Next
+          <IconChevronRight size={16} />
         </button>
       </div>
     </div>

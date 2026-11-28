@@ -327,6 +327,15 @@ export function Board(props: BoardProps) {
       }}
     >
       <defs>
+        <radialGradient id="felt-grad" cx="50%" cy="50%" r="70%">
+          <stop offset="0%" class="felt-a" />
+          <stop offset="100%" class="felt-b" />
+        </radialGradient>
+        <linearGradient id="die-face" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" class="die-a" />
+          <stop offset="45%" class="die-a" />
+          <stop offset="100%" class="die-b" />
+        </linearGradient>
         <radialGradient id="g0" cx="35%" cy="30%" r="75%">
           <stop offset="0%" class="g0a" />
           <stop offset="100%" class="g0b" />
