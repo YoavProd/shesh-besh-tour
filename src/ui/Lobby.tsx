@@ -568,6 +568,12 @@ function MeTab({ profile, update }: LobbyProps) {
         <div>
           <strong>{fmt(s.biggestWin)}</strong>best pot
         </div>
+        <div>
+          <strong>{fmt(s.coinsEarned ?? 0)}</strong>coins earned
+        </div>
+        <div>
+          <strong>{Object.values(s.titles).reduce((a, b) => a + b, 0)}</strong>tours won
+        </div>
       </div>
       {Object.keys(s.titles).length > 0 && (
         <p class="titles">
