@@ -1721,7 +1721,7 @@ textarea {
   .game .coach-sub > span { display: block; margin-top: 6px; }
   .game .coach-sub > span > b { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
   .game .coach-sub .mv { font-size: 12px; }
-  .game .advice { font-size: 12px; }
+  .game .advice { font-size: 12px; display: block; -webkit-line-clamp: unset; overflow: visible; }
 }
 /* Status text lives on the you card in portrait, and in the right panel in landscape. */
 .side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
