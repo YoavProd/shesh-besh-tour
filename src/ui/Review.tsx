@@ -5,6 +5,7 @@ import { botById, Profile } from '../economy';
 import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
+import { PipLine } from './PipLine';
 import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
@@ -140,6 +141,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
               <i /> {TONE_LABEL[tone]}
             </span>
           </div>
+          <PipLine start={e.start} opp={bot.name} />
           {tone === 'best' ? (
             <p class="verdict best">
               <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
