@@ -156,6 +156,8 @@ export interface Stats {
   wins: number;
   gammons: number;
   biggestWin: number;
+  /** Lifetime coins won at tables plus championship prizes (not net of stakes or entry fees). Missing in saves from before it was tracked. */
+  coinsEarned?: number;
   vsBot: Record<string, [number, number]>;
   titles: Record<string, number>;
 }
@@ -196,7 +198,7 @@ export const newProfile = (): Profile => ({
   unlocked: ['cafe', 'local'],
   owned: ITEMS.filter((i) => i.price === 0).map((i) => i.id),
   equip: { board: 'board-classic', checkers: 'checkers-classic', dice: 'dice-classic' },
-  stats: { games: 0, wins: 0, gammons: 0, biggestWin: 0, vsBot: {}, titles: {} },
+  stats: { games: 0, wins: 0, gammons: 0, biggestWin: 0, coinsEarned: 0, vsBot: {}, titles: {} },
   lastLoan: 0,
   sound: true,
   commit: 'auto',
@@ -236,6 +238,7 @@ export function recordGame(p: Profile, botId: string, won: boolean, kind: 'singl
       wins: s.wins + (won ? 1 : 0),
       gammons: s.gammons + (won && kind !== 'single' ? 1 : 0),
       biggestWin: Math.max(s.biggestWin, coinsWon),
+      coinsEarned: (s.coinsEarned ?? 0) + coinsWon,
       vsBot: { ...s.vsBot, [botId]: won ? [vs[0] + 1, vs[1]] : [vs[0], vs[1] + 1] },
     },
   };
@@ -297,7 +300,7 @@ export function finishChampMatch(p: Profile, won: boolean, rng = Math.random): {
     prize = won ? prizes(tier).first : prizes(tier).second;
   } else if (!won) result = 'out';
 
-  let profile: Profile = { ...addCoins(p, prize), champ: { ...c, rounds, result } };
+  let profile: Profile = { ...addCoins(p, prize), champ: { ...c, rounds, result }, stats: { ...p.stats, coinsEarned: (p.stats.coinsEarned ?? 0) + prize } };
   if (result === 'champion') {
     const next = TIERS[TIERS.indexOf(tier) + 1];
     const titles = { ...profile.stats.titles, [tier.id]: (profile.stats.titles[tier.id] ?? 0) + 1 };

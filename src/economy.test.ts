@@ -7,6 +7,7 @@ import {
   exportCode,
   finishChampMatch,
   importCode,
+  recordGame,
   newProfile,
   prizes,
   takeLoan,
@@ -39,6 +40,8 @@ describe('economy', () => {
     for (let r = 0; r < 3; r++) p = finishChampMatch(p, true).profile;
     expect(p.champ!.result).toBe('champion');
     expect(p.coins).toBe(900 + prizes(local).first);
+    expect(p.stats.coinsEarned).toBe(prizes(local).first);
+    expect(p.stats.titles[local.id]).toBe(1);
     expect(p.unlocked).toContain('national');
   });
 
@@ -52,6 +55,15 @@ describe('economy', () => {
     q = finishChampMatch(q, false).profile;
     expect(q.champ!.result).toBe('runnerUp');
     expect(q.coins).toBe(900 + prizes(TIERS[0]).second);
+  });
+
+  it('counts coins earned from table wins and prizes, and copes with saves from before it was tracked', () => {
+    let p = recordGame(newProfile(), 'rosa', true, 'single', 40);
+    p = recordGame(p, 'rosa', false, 'single', 0);
+    expect(p.stats.coinsEarned).toBe(40);
+    const old = { ...newProfile(), stats: { games: 2, wins: 1, gammons: 0, biggestWin: 40, vsBot: {}, titles: {} } };
+    expect(recordGame(old, 'rosa', true, 'single', 25).stats.coinsEarned).toBe(25);
+    expect(finishChampMatch(enterChamp(old, TIERS[0]), false).profile.stats.coinsEarned).toBe(0);
   });
 
   it('round-trips a backup code and rejects junk', () => {

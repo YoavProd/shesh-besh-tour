@@ -19,7 +19,6 @@ export function App() {
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [consent, setConsentState] = useState(getConsent());
-  // Asked once, back in the lobby after the player's first finished game (tutorialDone flips on any game end).
   setSoundEnabled(profile.sound);
 
   /** Synchronous update: returns the new profile and saves it. */
@@ -136,6 +135,7 @@ export function App() {
           startChampMatch={startChampMatch}
         />
       )}
+      {/* Asked once, back in the lobby after the first finished game (tutorialDone flips on any game end). */}
       {consent === null && screen === 'lobby' && profile.tutorialDone && (
         <div class="overlay">
           <div class="card">
