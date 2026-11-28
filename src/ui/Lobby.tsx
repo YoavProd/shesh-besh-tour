@@ -22,6 +22,8 @@ import {
 import type { Level } from '../bots';
 import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
+import { getConsent, setConsent, track } from '../analytics';
+import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { fmt } from './GameScreen';
 import pkg from '../../package.json';
 import {
@@ -36,6 +38,7 @@ import {
   IconLock,
   IconMedal,
   IconPlay,
+  IconTarget,
   IconTrophy,
   IconXCircle,
   IconComponent,
@@ -67,6 +70,7 @@ interface LobbyProps {
   startFromIds: (text: string) => string | null;
   reviewLast: () => void;
   openLog: () => void;
+  openDrill: () => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -128,7 +132,9 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 function PlayTab(props: LobbyProps) {
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog } = props;
+  const drillable = drillCount(props.profile.blunders);
+  const dueCount = dueNow(props.profile.blunders, props.profile.drill, Date.now()).length;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -161,6 +167,14 @@ function PlayTab(props: LobbyProps) {
               <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
             </span>
             <span class="tile-side">Open ›</span>
+          </button>
+          <button class="tile" disabled={drillable < DRILL_MIN} onClick={openDrill}>
+            <TileIcon icon={IconTarget} />
+            <span class="tile-main">
+              <strong>Drill your mistakes</strong>
+              <small>{drillable < DRILL_MIN ? unlockText(drillable) : dueCount ? `${dueCount} due now` : 'All caught up'}</small>
+            </span>
+            <span class="tile-side">{drillable < DRILL_MIN ? <IconLock size={16} /> : 'Start ›'}</span>
           </button>
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
@@ -340,6 +354,7 @@ function TourTab(props: LobbyProps) {
             disabled={!open || !afford}
             onClick={() => {
               sfx('coin');
+              track('champ_entered', { tier: t.id });
               update((p) => enterChamp(p, t));
             }}
           >
@@ -526,6 +541,7 @@ function MeTab({ profile, update }: LobbyProps) {
   const s = profile.stats;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
+  const [share, setShare] = useState(getConsent() === 'on');
   const records = Object.entries(s.vsBot).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1]));
 
   const copy = async () => {
@@ -602,6 +618,42 @@ function MeTab({ profile, update }: LobbyProps) {
           type="checkbox"
           checked={profile.commit === 'confirm'}
           onChange={(e) => update((p) => ({ ...p, commit: (e.target as HTMLInputElement).checked ? 'confirm' : 'auto' }))}
+        />
+      </label>
+
+      <label class="toggle">
+        <span>Bear-off tray on the</span>
+        <select value={profile.bearOff} onChange={(e) => update((p) => ({ ...p, bearOff: (e.target as HTMLSelectElement).value as 'right' | 'left' }))}>
+          <option value="right">Right</option>
+          <option value="left">Left</option>
+        </select>
+      </label>
+
+      <label class="toggle">
+        <span>Auto-finish races (max bear-off)</span>
+        <input type="checkbox" checked={profile.autoFinish} onChange={(e) => update((p) => ({ ...p, autoFinish: (e.target as HTMLInputElement).checked }))} />
+      </label>
+
+      <label class="toggle">
+        <span>Training tutor</span>
+        <select value={String(profile.tutor)} onChange={(e) => update((p) => ({ ...p, tutor: Number((e.target as HTMLSelectElement).value) }))}>
+          <option value="0.04">Doubtful plays and worse</option>
+          <option value="0.08">Errors and blunders</option>
+          <option value="0.16">Blunders only</option>
+          <option value="0">Off</option>
+        </select>
+      </label>
+
+      <label class="toggle">
+        <span>Share anonymous usage</span>
+        <input
+          type="checkbox"
+          checked={share}
+          onChange={(e) => {
+            const on = (e.target as HTMLInputElement).checked;
+            setConsent(on, { games: s.games, wins: s.wins, gammons: s.gammons, titles: Object.values(s.titles).reduce((a, b) => a + b, 0) });
+            setShare(on);
+          }}
         />
       </label>
 

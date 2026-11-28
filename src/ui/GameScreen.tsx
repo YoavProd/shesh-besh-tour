@@ -27,6 +27,8 @@ import {
 } from '../economy';
 import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
+import { track } from '../analytics';
+import { autoFinishable, maxBearOff } from '../autoFinish';
 import { Board, DiceView, Flight, topSpot } from './Board';
 import {
   Glyph,
@@ -50,7 +52,7 @@ import {
   venueIcon,
 } from './icons';
 
-type Phase = 'busy' | 'roll' | 'move' | 'confirm' | 'bot' | 'offer' | 'card';
+type Phase = 'busy' | 'roll' | 'move' | 'confirm' | 'tutor' | 'bot' | 'offer' | 'card';
 
 interface Card {
   icon: IconComponent;
@@ -134,6 +136,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
   const [thinking, setThinking] = useState(false);
+  /** Tutor: the play just made loses `loss`; `best` is what the engine prefers. */
+  const [tutorWarn, setTutorWarn] = useState<{ loss: number; best: RankedPlay } | null>(null);
   // Training: the live cube hint (shown before you roll, or when the bot doubles you), and the bot's cube analysis for its offer.
   const [cubeAdvice, setCubeAdvice] = useState<CubeAdvice | null>(null);
   const offerJob = useRef<Promise<CubeDecision | null> | null>(null);
@@ -215,12 +219,13 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       await wait(1600);
       return botTurn(p);
     }
-    if (t.targets.size === 1 && made.length === 0) {
+    const race = profile.autoFinish && made.length === 0 && autoFinishable(p, cubeOff(g.current.cube, g.current.match));
+    if ((t.targets.size === 1 && made.length === 0) || race) {
       setPhase('busy');
-      setNote('Only one way to play. Moving for you.');
+      setNote(race ? 'Race is decided. Bearing off for you.' : 'Only one way to play. Moving for you.');
       await wait(600);
       let cur = p;
-      for (const m of legalPlays(p, 0, d)[0].moves) {
+      for (const m of (race ? maxBearOff(p, 0, d)! : legalPlays(p, 0, d)[0]).moves) {
         cur = await animateStep(cur, 0, m, 260);
         t = makeStep(t, m.from, m.die);
         setDice(diceView(0, d, t.remaining));
@@ -329,6 +334,26 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCubeAdvice(offer ? takerAdvice(d) : doublerAdvice(d, bot.name));
   };
 
+  /** Your turn is complete: with the tutor on in training, check the play first and warn if it's a mistake. */
+  const endTurn = async (t: Turn) => {
+    const limit = profile.tutor;
+    if (!training || !limit || t.made.length === 0) return finishHuman(t);
+    setPhase('busy');
+    setNote('Checking your play…');
+    const job = hintJob.current ?? bestPlay(t.start, 0, t.dice, g.current.cube.owner);
+    hintJob.current = job;
+    const best = await job;
+    const same = best && positionKey(best.play.result) === positionKey(t.pos);
+    const eq = best && !same ? await playedEquity(t.start, 0, t.dice, g.current.cube.owner, t.pos) : best?.equity;
+    if (!alive.current) return;
+    setNote('');
+    const loss = best && eq != null ? Math.max(0, best.equity - eq) : 0;
+    if (!best || loss < limit) return finishHuman(t);
+    sfx('lose');
+    setTutorWarn({ loss, best });
+    setPhase('tutor');
+  };
+
   const finishHuman = (t: Turn, rate = true) => {
     if (training && rate && t.made.length > 0) {
       const job = hintJob.current;
@@ -414,6 +439,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned = false) => {
     const won = winner === 0;
+    track('game_end', { mode: ctx.type, level: bot.level, won, kind, ...(resigned ? { resigned: true } : {}), ...(dropped ? { dropped: true } : {}) });
     sfx(won ? 'win' : 'lose');
     setPhase('card');
     setTurn(null);
@@ -538,7 +564,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (turnComplete(u)) {
       if (profile.commit === 'confirm') return setPhase('confirm'); // you chose these moves: wait for Confirm, Undo still works
       await wait(350);
-      return finishHuman(u);
+      return endTurn(u);
     }
     const rest = forcedRest(u);
     if (rest && rest.length) {
@@ -571,7 +597,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   /** Take back the last choice (with any forced steps played after it), or the whole turn when `all`. */
   const undo = (all = false) => {
-    if (!turn || turn.made.length === 0 || (phase !== 'move' && phase !== 'confirm')) return;
+    if (!turn || turn.made.length === 0 || (phase !== 'move' && phase !== 'confirm' && phase !== 'tutor')) return;
+    setTutorWarn(null);
     const u = undoSteps(turn, all ? turn.made.length : forcedTail.current + 1);
     forcedTail.current = 0;
     persist({ made: u.made });
@@ -600,7 +627,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   };
 
   const confirmTurn = () => {
-    if (phase === 'confirm' && turn) finishHuman(turn);
+    if (phase === 'confirm' && turn) endTurn(turn);
   };
 
   /** Pay for GNU Backgammon's best play for this roll (charged once per turn). */
@@ -621,7 +648,26 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       update((p) => addCoins(p, -price)); // charged only once an answer is ready
       sfx('coin');
     }
+    track('hint_used', { mode: ctx.type });
     setHint(best);
+  };
+
+  /** Tutor's "Play better": rewind to the start of the turn and play the engine's choice. */
+  const playHint2 = (best: RankedPlay) => {
+    if (!turn) return;
+    const fresh = startTurn(turn.start, 0, turn.dice);
+    setPos(fresh.pos);
+    playPath(best.play.moves, true, fresh);
+  };
+
+  /** The race is decided: offer to play it out (and keep doing so) instead of the Settings toggle. */
+  const raceNow = phase === 'move' && !profile.autoFinish && !!turn && turn.made.length === 0 && autoFinishable(turn.start, cubeOff(cube, match));
+  const autoFinishNow = () => {
+    if (!turn) return;
+    update((p) => ({ ...p, autoFinish: true }));
+    const fresh = startTurn(turn.start, 0, turn.dice);
+    setPos(fresh.pos);
+    playPath(maxBearOff(turn.start, 0, turn.dice)!.moves, true, fresh);
   };
 
   const playHint = () => {
@@ -695,6 +741,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
       else status = 'Drag a checker, or tap it to see its moves.';
     } else if (phase === 'confirm') status = 'Tap Confirm to end your turn, or Undo to change it.';
+    else if (phase === 'tutor' && tutorWarn) status = `Tutor: this play loses ${tutorWarn.loss.toFixed(2)}. Better: ${brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}.`;
     else if (phase === 'bot') status = `${bot.name} is thinking…`;
   }
 
@@ -761,6 +808,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       <div class="boardwrap">
         {training && win && <WinBar now={win.now} prev={win.prev} n={win.n} />}
       <Board
+        mirror={profile.bearOff === 'left'}
         pos={pos}
         movable={movable}
         selected={selected}
@@ -865,6 +913,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Undo
               </button>
             )}
+            {raceNow && (
+              <button class="secondary" onClick={autoFinishNow}>
+                Auto-finish
+              </button>
+            )}
             <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
               {thinking ? (
                 '…'
@@ -881,6 +934,20 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Play it
               </button>
             )}
+          </>
+        )}
+        {phase === 'tutor' && tutorWarn && turn && (
+          <>
+            <button class="secondary" onClick={() => undo(true)}>
+              <IconUndo size={18} />
+              Rethink
+            </button>
+            <button class="secondary" onClick={() => (setTutorWarn(null), finishHuman(turn))}>
+              Play anyway
+            </button>
+            <button class="primary big" onClick={() => (setTutorWarn(null), playHint2(tutorWarn.best))}>
+              Play better
+            </button>
           </>
         )}
         {phase === 'confirm' && (

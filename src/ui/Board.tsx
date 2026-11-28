@@ -17,6 +17,9 @@ let VIEW_H = 0;
 let MID = 0;
 let barX = 0;
 let trayX = 0;
+let flipH = false; // bear-off tray on the left: the whole board mirrored left to right
+/** Left edge of a horizontal span [x, x+w] drawn on the board, mirrored when flipped. */
+const X = (x: number, w = 0) => (flipH ? VIEW_W - x - w : x);
 function layout() {
   VIEW_W = M + 12 * CW + BW + GAP + TW + M;
   VIEW_H = 2 * M + 2 * PH + MIDH;
@@ -48,7 +51,7 @@ function fit(w: number, h: number, stretch: boolean): boolean {
   return true;
 }
 
-const colX = (c: number) => M + c * CW + (c >= 6 ? BW : 0);
+const colX = (c: number) => X(M + c * CW + (c >= 6 ? BW : 0), CW);
 
 /** How many checkers fit a point before the stack is squeezed. */
 const stackCap = () => Math.max(5, Math.floor((PH - 4) / (2 * R)));
@@ -63,11 +66,11 @@ function geom(i: number) {
 export function spotXY(owner: Player, pip: number, k: number, n: number): [number, number] {
   if (pip === OFF) {
     const y = owner === 0 ? VIEW_H - M - 5 - k * 9.5 : M + 5 + k * 9.5;
-    return [trayX + TW / 2, y];
+    return [X(trayX + TW / 2), y];
   }
   if (pip === BAR) {
     const step = Math.min(2 * R, (PH - 30 - 2 * R) / Math.max(n - 1, 1));
-    return [barX + BW / 2, owner === 0 ? MID + 30 + k * step : MID - 30 - k * step];
+    return [X(barX + BW / 2), owner === 0 ? MID + 30 + k * step : MID - 30 - k * step];
   }
   const { top, x } = geom(toIndex(owner, pip));
   const step = n <= stackCap() ? 2 * R : (PH - 2 * R) / (n - 1);
@@ -82,6 +85,7 @@ export function topSpot(pos: Position, owner: Player, pip: number, extra = 0): [
 
 /** Which of player 0's pips is under a board coordinate (0 = tray, 25 = bar). */
 function pipAt(x: number, y: number): number | null {
+  if (flipH) x = VIEW_W - x;
   if (x >= trayX - GAP) return OFF;
   if (x >= barX && x < barX + BW) return BAR;
   const c = x < barX ? Math.floor((x - M) / CW) : 6 + Math.floor((x - barX - BW) / CW);
@@ -136,6 +140,8 @@ export interface BoardProps {
   onDiceTap?: () => void;
   /** Nobody can double any more (Crawford game, dead cube, or the cube is at 64): drawn dimmed. */
   cubeOff?: boolean;
+  /** Mirror the board so the bear-off tray is on the left. */
+  mirror?: boolean;
   /** The cube on the right edge: tap it to offer a double (when allowed). */
   canDouble?: boolean;
   onCubeTap?: () => void;
@@ -197,7 +203,8 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, cubeOff, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  flipH = !!mirror; // module-wide like the rest of the geometry, set before anything is placed
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
   const drag = useRef<{ from: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -262,8 +269,8 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
-    else if (canDouble && Math.abs(x - (trayX + TW / 2)) < 22 && Math.abs(y - (cube.owner === 0 ? MID + 34 : MID)) < 22) onCubeTap?.();
-    else if (rollable && !dice && Math.abs(x - (colX(6) + 3 * CW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
+    else if (canDouble && Math.abs(x - X(trayX + TW / 2)) < 22 && Math.abs(y - (cube.owner === 0 ? MID + 34 : MID)) < 22) onCubeTap?.();
+    else if (rollable && !dice && Math.abs(x - X(M + 9 * CW + BW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
     else onTap(pipAt(x, y));
   };
 
@@ -306,7 +313,7 @@ export function Board(props: BoardProps) {
   const ghosts = dests.map((pip) => {
     const [gx, gy] = topSpot(pos, 0, pip, pip === OFF ? 1 : own(pos, 0, pip) > 0 ? 1 : 0);
     return pip === OFF ? (
-      <rect key={`g${pip}`} x={trayX + 3} y={gy - 4} width={TW - 6} height={8} rx={2} class="slab p0 ghost" />
+      <rect key={`g${pip}`} x={X(trayX + 3, TW - 6)} y={gy - 4} width={TW - 6} height={8} rx={2} class="slab p0 ghost" />
     ) : (
       <Checker key={`g${pip}`} x={gx} y={gy} owner={0} cls="ghost" />
     );
@@ -316,7 +323,7 @@ export function Board(props: BoardProps) {
   for (const owner of [0, 1] as Player[]) {
     for (let k = 0; k < pos.off[owner]; k++) {
       const [, y] = spotXY(owner, OFF, k, 0);
-      slabs.push(<rect key={`o${owner}-${k}`} x={trayX + 3} y={y - 4} width={TW - 6} height={8} rx={2} class={`slab p${owner}`} />);
+      slabs.push(<rect key={`o${owner}-${k}`} x={X(trayX + 3, TW - 6)} y={y - 4} width={TW - 6} height={8} rx={2} class={`slab p${owner}`} />);
     }
   }
 
@@ -324,12 +331,12 @@ export function Board(props: BoardProps) {
   if (dice) {
     const size = dice.values.length === 4 ? 24 : 32;
     const gap = size + 8;
-    const cx = (dice.owner === 0 ? colX(6) : colX(0)) + 3 * CW;
+    const cx = X(dice.owner === 0 ? M + 9 * CW + BW : M + 3 * CW);
     const left = cx - ((dice.values.length - 1) * gap) / 2;
     // Keyed by owner and values: a new roll (e.g. the bot's after you were stuck) remounts the dice instead of reusing the old faces.
     dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
   } else if (rollable) {
-    const cx = colX(6) + 3 * CW;
+    const cx = X(M + 9 * CW + BW);
     diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
     diceEls.push(
       <text key="it" x={cx} y={MID + 32} class="board-hint" text-anchor="middle">
@@ -381,11 +388,11 @@ export function Board(props: BoardProps) {
         </marker>
       </defs>
       <rect width={VIEW_W} height={VIEW_H} rx={14} class="frame" />
-      <rect x={M} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
-      <rect x={barX + BW} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
-      <rect x={barX + BW} y={MID + 4} width={6 * CW} height={PH + MIDH / 2 - 4} class="home" />
-      <rect x={barX} y={M} width={BW} height={VIEW_H - 2 * M} class="bar" />
-      <rect x={trayX} y={M} width={TW} height={VIEW_H - 2 * M} rx={4} class={`tray${offTarget ? ' target' : ''}`} />
+      <rect x={X(M, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
+      <rect x={X(barX + BW, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
+      <rect x={X(barX + BW, 6 * CW)} y={MID + 4} width={6 * CW} height={PH + MIDH / 2 - 4} class="home" />
+      <rect x={X(barX, BW)} y={M} width={BW} height={VIEW_H - 2 * M} class="bar" />
+      <rect x={X(trayX, TW)} y={M} width={TW} height={VIEW_H - 2 * M} rx={4} class={`tray${offTarget ? ' target' : ''}`} />
       {points}
       {Array.from({ length: 24 }, (_, i) => {
         const { top, x } = geom(i);
@@ -399,7 +406,7 @@ export function Board(props: BoardProps) {
       {checkers}
       {ghosts}
       {diceEls}
-      <g class={`cube${canDouble ? ' can' : ''}${cubeOff ? ' off' : ''}`} transform={`translate(${trayX + TW / 2},${cubeY})`}>
+      <g class={`cube${canDouble ? ' can' : ''}${cubeOff ? ' off' : ''}`} transform={`translate(${X(trayX + TW / 2)},${cubeY})`}>
         <rect x={-13} y={-13} width={26} height={26} rx={5} />
         <text y={5.5} text-anchor="middle">
           {cube.value === 1 ? 64 : cube.value}

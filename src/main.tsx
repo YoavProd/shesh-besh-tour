@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
+import { startAnalytics } from './analytics';
 // Fonts are bundled with the app (no network needed), so they work offline.
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -27,4 +28,5 @@ if (navigator.serviceWorker?.controller) {
 // Ask the browser not to evict saved progress (helps on iOS).
 navigator.storage?.persist?.().catch(() => {});
 
+startAnalytics();
 render(<App />, document.getElementById('app')!);

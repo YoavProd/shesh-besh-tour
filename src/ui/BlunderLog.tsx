@@ -93,6 +93,7 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
       {header}
       <div class={`boardwrap bl-board${sheet === 'none' ? '' : ' shrunk'}`}>
         <Board
+          mirror={profile.bearOff === 'left'}
           pos={e.start}
           movable={[]}
           selected={null}

@@ -2187,3 +2187,11 @@ textarea {
 .resign-options label:has(input:disabled) {
   opacity: 0.5;
 }
+
+/* Drill (TL-2) */
+.dr-q { margin: 4px 0 8px; font-weight: 600; font-size: 16px; }
+.dr-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dr-opts button { min-height: 48px; font-variant-numeric: tabular-nums; }
+.dr-grade { margin-top: 8px; }
+.dr-grade button { flex-direction: column; gap: 0; line-height: 1.15; }
+.dr-grade small { font-size: 11px; opacity: 0.75; font-weight: 500; }

@@ -1,3 +1,4 @@
+import type { Deck } from './drill';
 import type { Level } from './bots';
 import { initialPosition, Move, Player, Position } from './engine/board';
 import { DEFAULT_MET, MetId } from './engine/met';
@@ -170,6 +171,12 @@ export interface Profile {
   sound: boolean;
   /** How your turn ends: 'auto' plays on once the last die is used; 'confirm' waits for a Confirm tap (Undo until then). */
   commit: 'auto' | 'confirm';
+  /** Training tutor: warn before a play that loses at least this much equity (0 = off); on from doubtful plays by default. */
+  tutor: number;
+  /** Which side the bear-off tray is on. */
+  bearOff: 'right' | 'left';
+  /** Play a finished race (no contact, cube dead) for you, taking the most checkers off each turn. */
+  autoFinish: boolean;
   /** Match equity table the bots use for cube decisions in championship matches. */
   met: MetId;
   tutorialDone: boolean;
@@ -179,6 +186,8 @@ export interface Profile {
   lastReview: LastReview | null;
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
+  /** Spaced-repetition schedule of the blunder log, by log entry id. */
+  drill: Deck;
 }
 
 export const newProfile = (): Profile => ({
@@ -191,12 +200,16 @@ export const newProfile = (): Profile => ({
   lastLoan: 0,
   sound: true,
   commit: 'auto',
+  tutor: 0.04,
+  bearOff: 'right',
+  autoFinish: false,
   met: DEFAULT_MET,
   tutorialDone: false,
   game: null,
   champ: null,
   lastReview: null,
   blunders: [],
+  drill: {},
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */

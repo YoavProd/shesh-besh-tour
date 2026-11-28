@@ -163,6 +163,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="boardwrap">
         <Board
+          mirror={profile.bearOff === 'left'}
           pos={e.start}
           movable={[]}
           selected={null}
