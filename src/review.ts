@@ -84,9 +84,10 @@ export const prBand = (pr: number) => PR_BANDS.find(([max]) => pr < max)![1];
 const f1 = (x: number | null) => (x === null ? '–' : x.toFixed(1));
 export const prLine = (entries: ReviewEntry[]) => {
   const { pr, checker, cube } = errorRates(entries);
-  return pr === null ? '' : `PR ${f1(pr)} (${prBand(pr)}) · Checker ${f1(checker)} · Cube ${f1(cube)}`;
+  return pr === null ? '' : `PR ${f1(pr)} (${prBand(pr)}) · Checker plays ${f1(checker)} · Cube decisions ${f1(cube)}`;
 };
-export const PR_LEGEND = 'PR = 500 × equity lost per decision; lower is better. World class < 4, expert < 8, intermediate < 14, beginner above.';
+export const PR_LEGEND =
+  'PR (performance rating) is the average equity you gave away per decision, scaled so it is easy to read. Lower is better: under 4 is world class, under 8 expert, under 14 intermediate, above that beginner. Checker plays are your moves; cube decisions are when you doubled, took or passed.';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const NUM = ['', 'a', 'two', 'three', 'four'];
