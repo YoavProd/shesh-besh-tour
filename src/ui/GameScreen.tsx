@@ -1,3 +1,5 @@
+import type { ComponentChildren } from 'preact';
+import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
@@ -18,7 +20,7 @@ import {
   TABLES,
   tierById,
 } from '../economy';
-import { accuracy, countTones, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, prLine, PR_LEGEND, Tone, toneOf, why } from '../review';
+import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
 import { sfx } from '../sound';
 import { Board, DiceView, Flight, topSpot } from './Board';
 
@@ -28,6 +30,7 @@ interface Card {
   emoji: string;
   title: string;
   lines: string[];
+  body?: ComponentChildren;
   actions: { label: string; primary?: boolean; run: () => void }[];
 }
 
@@ -342,17 +345,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
         update((p) => ({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview })); // practice: no coins, no stats
-        const c = countTones(entries);
         setCard({
           emoji: won ? '🎉' : '📚',
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
           lines: [
             how,
-            acc === null ? 'No moves to rate this game.' : `Your score: ${acc} / 100`,
-            prLine(entries),
-            acc === null ? '' : `${c.best} best · ${c.good} good · ${c.doubtful} doubtful · ${c.error} errors · ${c.blunder} blunders`,
-            acc === null ? '' : PR_LEGEND,
+            acc === null ? 'No moves to rate this game.' : '',
           ].filter(Boolean),
+          body: <ReviewSummary entries={entries} />,
           actions: [
             ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
             { label: 'Train again', primary: !entries.length, run: () => onAgain(training.level) },
@@ -707,6 +707,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             {card.lines.map((l) => (
               <p>{l}</p>
             ))}
+            {card.body}
             <div class="row">
               {card.actions.map((a) => (
                 <button class={a.primary ? 'primary' : 'secondary'} onClick={a.run}>

@@ -2,13 +2,51 @@ import { useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
-import { accuracy, countTones, describe, brief, notate, pointsOf, prLine, PR_LEGEND, TONE_LABEL, TONES, toneOf } from '../review';
+import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { xgid } from '../engine/ids';
 import { newMatch } from '../engine/game';
 import { Board, playArrows } from './Board';
 import { CubeReview } from './CubeReview';
 
 const noop = () => {};
+
+/** Score ring, PR and tone counts; used on the review screen and the end-of-game card. */
+export function ReviewSummary({ entries }: { entries: ReviewEntry[] }) {
+  const acc = accuracy(entries);
+  if (acc === null) return null;
+  const { pr, checker, cube } = errorRates(entries);
+  const c = countTones(entries);
+  const f = (x: number | null) => (x === null ? '–' : x.toFixed(1));
+  return (
+    <div class="summary">
+      <div class="score-ring">
+        <strong>{acc}</strong>
+        <small>/ 100</small>
+      </div>
+      <div class="sum-body">
+        {pr !== null && (
+          <div class="pr-line">
+            PR {f(pr)} <span class="band">{prBand(pr)}</span>
+          </div>
+        )}
+        <div class="sum-sub">
+          Checker {f(checker)} · Cube {f(cube)}
+        </div>
+        <div class="chips">
+          {TONES.filter((t) => c[t]).map((t) => (
+            <span class={`chip ${t}`}>
+              <i /> {c[t]} {TONE_LABEL[t]}
+            </span>
+          ))}
+        </div>
+      </div>
+      <details class="pr-help">
+        <summary>What is PR?</summary>
+        {PR_LEGEND}
+      </details>
+    </div>
+  );
+}
 
 export function Review({ profile, onExit }: { profile: Profile; onExit: () => void }) {
   const lr = profile.lastReview!;
@@ -17,7 +55,6 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const [sel, setSel] = useState<number | null>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
-  const acc = accuracy(lr.entries)!;
   const counts = countTones(lr.entries);
   const nextMistake = () => {
     const n = lr.entries.length;
@@ -46,21 +83,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         </div>
       </header>
 
-      <div class="summary">
-        <div class="score-ring">
-          <strong>{acc}</strong>
-          <small>score</small>
-        </div>
-        <div class="tone-counts">
-          <span class="pr-line">{prLine(lr.entries)}</span>
-          <small class="pr-legend">{PR_LEGEND}</small>
-          {TONES.map((t) => (
-            <span class={`chip ${t}`}>
-              <i /> {counts[t]} {TONE_LABEL[t]}
-            </span>
-          ))}
-        </div>
-      </div>
+      <ReviewSummary entries={lr.entries} />
 
       <div class="strip" role="tablist" aria-label="Your moves">
         {lr.entries.map((x, k) => (
@@ -68,31 +91,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         ))}
       </div>
 
-      <Board
-        pos={e.start}
-        movable={[]}
-        selected={null}
-        dests={[]}
-        dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
-        cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
-        flight={null}
-        arrows={m ? (shown ? playArrows(e.start, shown.moves, 'best') : [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))]) : []}
-        marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
-        onTap={noop}
-        onDragStart={noop}
-        onDrop={noop}
-      />
-
-      {e.kind === 'cube' ? (
-        <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />
-      ) : m && (
+      {m && (
       <div class="review-text">
-        <p>
-          <small>{id}</small>{' '}
-          <button class="secondary" onClick={() => id && navigator.clipboard?.writeText(id)}>
-            Copy
-          </button>
-        </p>
         <div class="review-head">
           <strong>
             Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
@@ -116,6 +116,31 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           </>
         )}
       </div>
+      )}
+
+
+      <Board
+        pos={e.start}
+        movable={[]}
+        selected={null}
+        dests={[]}
+        dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
+        cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
+        flight={null}
+        arrows={m ? (shown ? playArrows(e.start, shown.moves, 'best') : [...playArrows(e.start, m.best, 'best'), ...(tone === 'best' ? [] : playArrows(e.start, m.played, 'played'))]) : []}
+        marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
+        onTap={noop}
+        onDragStart={noop}
+        onDrop={noop}
+      />
+      {e.kind === 'cube' && <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />}
+      {m && (
+        <div class="idrow">
+          <small>{id}</small>
+          <button class="secondary" onClick={() => id && navigator.clipboard?.writeText(id)}>
+            Copy ID
+          </button>
+        </div>
       )}
 
       {alts && (
