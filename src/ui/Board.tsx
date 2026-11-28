@@ -3,32 +3,55 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { applyStep, BAR, Move, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
 import type { Cube } from '../engine/game';
 
-// Geometry (SVG user units).
+// Geometry (SVG user units). Module-wide `let`s: fit() re-computes them to suit the box the board is in.
 const M = 12; // frame
-const CW = 28; // point width
 const BW = 26; // bar width
 const TW = 30; // bear-off tray width
 const GAP = 6;
-const R = 13; // checker radius
-let PH = 196; // point height; grows to fill a tall screen (see fit below)
 const MIDH = 48; // strip between the halves (dice live here)
-const VIEW_W = M + 12 * CW + BW + GAP + TW + M;
-let VIEW_H = 2 * M + 2 * PH + MIDH;
-let MID = VIEW_H / 2;
+let CW = 28; // point width; grows in landscape so the board fills the width
+let R = 13; // checker radius
+let PH = 196; // point height; grows to fill a tall screen
+let VIEW_W = 0;
+let VIEW_H = 0;
+let MID = 0;
+let barX = 0;
+let trayX = 0;
+function layout() {
+  VIEW_W = M + 12 * CW + BW + GAP + TW + M;
+  VIEW_H = 2 * M + 2 * PH + MIDH;
+  MID = VIEW_H / 2;
+  barX = M + 6 * CW;
+  trayX = barX + BW + 6 * CW + GAP;
+}
+layout();
 // shortcut: geometry is module-wide, fine while only one Board is on screen at a time.
 function fit(w: number, h: number, stretch: boolean): boolean {
   if (!w || !h) return false;
-  const ph = stretch ? Math.round(Math.min(320, Math.max(196, ((VIEW_W * h) / w - 2 * M - MIDH) / 2))) : 196;
-  if (ph === PH) return false;
+  let cw = 28;
+  let ph = 196;
+  if (stretch && w / h > 1.05) {
+    // Landscape: fixed point height, points widen until the board fills the width.
+    ph = 168;
+    const vw = ((2 * M + 2 * ph + MIDH) * w) / h;
+    cw = Math.min(46, Math.max(28, (vw - 2 * M - BW - GAP - TW) / 12));
+  } else if (stretch) {
+    const baseW = M + 12 * 28 + BW + GAP + TW + M;
+    ph = Math.round(Math.min(320, Math.max(196, ((baseW * h) / w - 2 * M - MIDH) / 2)));
+  }
+  const r = Math.min(18, Math.max(13, Math.round(cw * 0.46)));
+  if (cw === CW && ph === PH && r === R) return false;
+  CW = cw;
   PH = ph;
-  VIEW_H = 2 * M + 2 * PH + MIDH;
-  MID = VIEW_H / 2;
+  R = r;
+  layout();
   return true;
 }
-const barX = M + 6 * CW;
-const trayX = barX + BW + 6 * CW + GAP;
 
 const colX = (c: number) => M + c * CW + (c >= 6 ? BW : 0);
+
+/** How many checkers fit a point before the stack is squeezed. */
+const stackCap = () => Math.max(5, Math.floor((PH - 4) / (2 * R)));
 
 /** Absolute index 0..11 = bottom row (right to left), 12..23 = top row (left to right). */
 function geom(i: number) {
@@ -47,7 +70,7 @@ export function spotXY(owner: Player, pip: number, k: number, n: number): [numbe
     return [barX + BW / 2, owner === 0 ? MID + 30 + k * step : MID - 30 - k * step];
   }
   const { top, x } = geom(toIndex(owner, pip));
-  const step = n <= 6 ? 2 * R : (PH - 2 * R) / (n - 1);
+  const step = n <= stackCap() ? 2 * R : (PH - 2 * R) / (n - 1);
   return [x + CW / 2, top ? M + R + k * step : VIEW_H - M - R - k * step];
 }
 
@@ -269,7 +292,7 @@ export function Board(props: BoardProps) {
         if (owner === 0 && isTop && selected === pip) cls = 'selected';
         else if (owner === 0 && isTop && selected === null && movable.includes(pip)) cls = 'movable';
         checkers.push(
-          <Checker key={`c${owner}-${pip}-${k}`} x={cx} y={cy} owner={owner} cls={cls} label={isTop && n > 6 ? n : undefined} />,
+          <Checker key={`c${owner}-${pip}-${k}`} x={cx} y={cy} owner={owner} cls={cls} label={isTop && n > stackCap() ? n : undefined} />,
         );
       }
     }

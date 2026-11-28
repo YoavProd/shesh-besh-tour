@@ -1680,27 +1680,31 @@ textarea {
   .game {
     max-width: none;
     display: grid;
-    grid-template-columns: minmax(138px, 172px) minmax(0, 1fr) minmax(150px, 210px);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'opp board top' '. board slot' 'you board act';
-    column-gap: 10px;
+    grid-template-columns: minmax(128px, 152px) minmax(0, 1fr) minmax(136px, 164px);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: 'opp board top' 'opp board slot' 'you board slot' 'you board act';
+    column-gap: 8px;
     row-gap: 8px;
   }
   .game .topbar { grid-area: top; }
   .game .player:not(.you) { grid-area: opp; }
   .boardwrap { grid-area: board; }
-  .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: start; }
+  .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: center; }
   .game .player.you { grid-area: you; }
-  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; }
-  .game .actions .waiting { min-height: 28px; font-size: 13px; letter-spacing: 0.04em; text-align: center; }
-  .game .actions button { width: 100%; }
+  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; gap: 8px; }
+  .game .actions .waiting.small { display: none; }
+  .game .actions button { width: 100%; min-width: 0; }
+  .game .topbar .ctx { display: none; }
+  .game .topbar { justify-content: space-between; }
 
-  .game .player { flex-direction: column; text-align: center; gap: 4px; padding: 10px 8px; }
+  .game .player { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 10px 8px; min-height: 0; height: auto; }
   .game .player.you { height: auto; }
+  .game .avatar { width: 40px; height: 40px; }
   .game .who { flex: none; align-items: center; width: 100%; }
-  .game .who .line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .game .who strong { font-size: 15px; }
+  .game .who .line { font-size: 11px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   .game .pip { flex-direction: row; align-items: baseline; gap: 4px; font-size: 20px; }
-  .game .stats { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 6px; border-top: 1px solid var(--hairline-gold); }
+  .game .stats { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 8px; border-top: 1px solid var(--hairline-gold); }
 }
 /* Match score and pips: quiet numbers, the board is the star. */
 .stats { display: contents; }
