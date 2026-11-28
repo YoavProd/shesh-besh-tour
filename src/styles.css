@@ -1696,6 +1696,16 @@ textarea {
   .game .score { display: none; }
   .game .player.you .status { display: none; }
   .game .side-status { display: block; }
+  /* Coach feedback inside the right panel: no card of its own, mark + title on one line, one fact per line. */
+  .game .slot { overflow-y: auto; align-items: flex-start; }
+  .game .coach { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 6px; align-items: center; background: none; border: 0; padding: 0; width: 100%; }
+  .game .coach-body { display: contents; }
+  .game .coach-title { grid-column: 2; font-size: 13px; line-height: 1.25; }
+  .game .coach-sub { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.4; }
+  .game .coach-sub > span { display: block; margin-top: 6px; }
+  .game .coach-sub > span > b { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  .game .coach-sub .mv { font-size: 12px; }
+  .game .advice { font-size: 12px; }
   /* One left panel: the two player cards join along a hairline. */
   .game .player:not(.you) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
   .game .player.you { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: var(--hairline-gold); }
