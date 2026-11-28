@@ -34,7 +34,7 @@ function fit(w: number, h: number, stretch: boolean): boolean {
     // Landscape: fixed point height, points widen until the board fills the width.
     ph = 168;
     const vw = ((2 * M + 2 * ph + MIDH) * w) / h;
-    cw = Math.min(46, Math.max(28, (vw - 2 * M - BW - GAP - TW) / 12));
+    cw = Math.min(54, Math.max(28, (vw - 2 * M - BW - GAP - TW) / 12));
   } else if (stretch) {
     const baseW = M + 12 * 28 + BW + GAP + TW + M;
     ph = Math.round(Math.min(320, Math.max(196, ((baseW * h) / w - 2 * M - MIDH) / 2)));

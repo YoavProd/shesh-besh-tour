@@ -1676,26 +1676,34 @@ textarea {
 }
 
 /* Landscape phones: players on the left rail, board in the middle, status + actions on the right rail. */
-@media (orientation: landscape) and (max-height: 600px) {
+@media (orientation: landscape) {
   .game {
     max-width: none;
     display: grid;
-    grid-template-columns: minmax(128px, 152px) minmax(0, 1fr) minmax(136px, 164px);
+    grid-template-columns: minmax(132px, 156px) minmax(0, 1fr) minmax(128px, 148px);
     grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas: 'opp board top' 'opp board slot' 'you board slot' 'you board act';
     column-gap: 8px;
-    row-gap: 8px;
+    row-gap: 0;
   }
-  .game .topbar { grid-area: top; }
+  /* One right panel behind the status column, matching the left one. */
+  .game::before { content: ''; grid-column: 3; grid-row: 1 / 5; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
+  .game .topbar { grid-area: top; padding: 10px 10px 8px; flex-wrap: wrap; gap: 8px; }
+  .game .slot, .game .actions { padding-left: 10px; padding-right: 10px; }
   .game .player:not(.you) { grid-area: opp; }
   .boardwrap { grid-area: board; }
   .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: center; }
+  .game .score { display: none; }
+  .game .player.you .status { display: none; }
+  .game .side-status { display: block; }
+  /* One left panel: the two player cards join along a hairline. */
+  .game .player:not(.you) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+  .game .player.you { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: var(--hairline-gold); }
   .game .player.you { grid-area: you; }
-  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; gap: 8px; }
+  .game .actions { grid-area: act; flex-direction: column; height: auto; align-self: end; gap: 8px; padding-top: 8px; padding-bottom: 10px; }
   .game .actions .waiting.small { display: none; }
   .game .actions button { width: 100%; min-width: 0; }
   .game .topbar .ctx { display: none; }
-  .game .topbar { justify-content: space-between; }
 
   .game .player { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 10px 8px; min-height: 0; height: auto; }
   .game .player.you { height: auto; }
@@ -1706,6 +1714,8 @@ textarea {
   .game .pip { flex-direction: row; align-items: baseline; gap: 4px; font-size: 20px; }
   .game .stats { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding-top: 8px; border-top: 1px solid var(--hairline-gold); }
 }
+/* Status text lives on the you card in portrait, and in the right panel in landscape. */
+.side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 /* Match score and pips: quiet numbers, the board is the star. */
 .stats { display: contents; }
 .game .pip { border: 0; background: none; padding: 0; box-shadow: none; }

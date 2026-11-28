@@ -656,6 +656,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       </div>
 
       <div class="slot">
+        {status && !hint && !coach && <p class="side-status">{status}</p>}
         {hint && phase === 'move' && turn && (
           <p class="advice">
             <b>Suggested:</b> {describe(hint.play.moves)} {why(turn.start, hint.play.moves, hint.play.result, null, bot.name)}
