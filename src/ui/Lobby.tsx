@@ -597,6 +597,15 @@ function MeTab({ profile, update }: LobbyProps) {
       </label>
 
       <label class="toggle">
+        <span>Confirm my turn before it ends</span>
+        <input
+          type="checkbox"
+          checked={profile.commit === 'confirm'}
+          onChange={(e) => update((p) => ({ ...p, commit: (e.target as HTMLInputElement).checked ? 'confirm' : 'auto' }))}
+        />
+      </label>
+
+      <label class="toggle">
         <span>Match equity table</span>
         <select value={profile.met} onChange={(e) => update((p) => ({ ...p, met: (e.target as HTMLSelectElement).value as MetId }))}>
           {(Object.keys(MET_NAMES) as MetId[]).map((id) => (

@@ -150,12 +150,15 @@ export function resumeTurn(t: Turn, made: Move[]): Turn {
   return made.reduce((u, m) => makeStep(u, m.from, m.die), t);
 }
 
-/** Take back the last step of the turn. */
-export function undoLast(t: Turn): Turn {
+/** Take back the last n steps of the turn (all of them when n is large). */
+export function undoSteps(t: Turn, n: number): Turn {
   let u: Turn = { ...t, pos: t.start, remaining: diceToUse(t.dice), made: [] };
-  for (const m of t.made.slice(0, -1)) u = makeStep(u, m.from, m.die);
+  for (const m of t.made.slice(0, Math.max(0, t.made.length - n))) u = makeStep(u, m.from, m.die);
   return u;
 }
+
+/** Take back the last step of the turn. */
+export const undoLast = (t: Turn): Turn => undoSteps(t, 1);
 
 /**
  * Where one checker can go this turn, using one or more dice in a row,

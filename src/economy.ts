@@ -168,6 +168,8 @@ export interface Profile {
   stats: Stats;
   lastLoan: number;
   sound: boolean;
+  /** How your turn ends: 'auto' plays on once the last die is used; 'confirm' waits for a Confirm tap (Undo until then). */
+  commit: 'auto' | 'confirm';
   /** Match equity table the bots use for cube decisions in championship matches. */
   met: MetId;
   tutorialDone: boolean;
@@ -188,6 +190,7 @@ export const newProfile = (): Profile => ({
   stats: { games: 0, wins: 0, gammons: 0, biggestWin: 0, vsBot: {}, titles: {} },
   lastLoan: 0,
   sound: true,
+  commit: 'auto',
   met: DEFAULT_MET,
   tutorialDone: false,
   game: null,

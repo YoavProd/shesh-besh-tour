@@ -2070,3 +2070,29 @@ textarea {
 .cube-advice .eqs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cube-advice .eqs .best { color: var(--good); font-weight: 600; }
 .card .cube-advice { margin: 8px 0; }
+
+/* ---------- match rules: Crawford tag, dimmed cube ---------- */
+.ctx-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rule-tag { flex: none; margin-left: 2px; padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cube.off { opacity: 0.38; filter: grayscale(1); }
+
+/* ---------- win bar (training): your win chance on the board's left edge ---------- */
+.boardwrap { position: relative; }
+.winbar { position: absolute; z-index: 1; left: 3px; top: 14px; bottom: 14px; width: 5px; border-radius: 3px; background: #0000007a; overflow: hidden; pointer-events: none; }
+.wb-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--good); transition: height 0.9s var(--ease-out, ease-out); }
+.wb-mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ink); opacity: 0.5; }
+.wb-delta { position: absolute; left: 0; right: 0; animation: wb-flash 2.6s ease-out forwards; }
+.wb-delta.up { background: var(--gold-hi); }
+.wb-delta.down { background: var(--danger); }
+@keyframes wb-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+.pip.winpct { color: var(--good); }
+@media (prefers-reduced-motion: reduce) { .wb-fill { transition: none; } .wb-delta { animation: none; opacity: 0; } }
+
+.resign-options {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.resign-options label:has(input:disabled) {
+  opacity: 0.5;
+}

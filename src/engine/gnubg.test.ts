@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import fixture from './gnubg.fixture.json';
 import cubeFixture from './gnubg.cube.fixture.json';
 import { cubeDecision, evaluate, loadNets, playEquity, rankPlays, toGBoard } from './gnubg';
-import type { Player, Position } from './board';
+import { initialPosition, Player, Position } from './board';
 
 // Reference values captured from the real GNU Backgammon 1.08.003 (see fixture "source").
 beforeAll(() => {
@@ -50,4 +50,15 @@ describe('cube decision', () => {
       expect(d.proper).toBe(proper);
     }
   }, 120_000);
+});
+
+describe('win chance', () => {
+  it('is about even in the opening position and lopsided when far ahead', () => {
+    const start = initialPosition();
+    const even = evaluate(toGBoard(start, 0))[0];
+    expect(even).toBeGreaterThan(0.45);
+    expect(even).toBeLessThan(0.55);
+    const ahead = { points: Array.from({ length: 24 }, (_, i) => (i >= 3 && i <= 5 ? 5 : i === 0 ? -15 : 0)), bar: [0, 0] as [number, number], off: [0, 0] as [number, number] };
+    expect(evaluate(toGBoard(ahead, 0))[0]).toBeGreaterThan(0.8);
+  });
 });

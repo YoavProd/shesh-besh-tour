@@ -59,4 +59,11 @@ describe('economy', () => {
     expect(importCode(exportCode(p))!.coins).toBe(2234);
     expect(importCode('not a code')).toBeNull();
   });
+
+  it('defaults the turn commit mode to auto, including for backups made before the setting', () => {
+    expect(newProfile().commit).toBe('auto');
+    const { commit: _drop, ...old } = newProfile();
+    expect(importCode(exportCode(old as never))!.commit).toBe('auto');
+    expect(importCode(exportCode({ ...newProfile(), commit: 'confirm' }))!.commit).toBe('confirm');
+  });
 });
