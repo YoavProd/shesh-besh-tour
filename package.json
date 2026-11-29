@@ -7,15 +7,21 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:native": "tsc --noEmit && vite build --mode native",
+    "ios:sync": "npm run build:native && cap sync ios",
+    "ios:open": "cap open ios",
     "preview": "vite preview --host",
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@fontsource/cormorant-garamond": "5.3.0",
     "@fontsource/inter": "5.3.0",
     "preact": "^10.24.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@preact/preset-vite": "^2.9.1",
     "@types/node": "^22.20.7",
     "typescript": "^5.6.3",

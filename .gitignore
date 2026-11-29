@@ -2,3 +2,14 @@ node_modules
 dist
 .DS_Store
 .boost/
+
+# Capacitor / iOS generated artefacts
+ios/App/App/public
+ios/App/App/capacitor.config.json
+ios/App/CapApp-SPM/.build
+ios/.build
+ios/DerivedData
+DerivedData
+xcuserdata
+*.xcuserstate
+build/

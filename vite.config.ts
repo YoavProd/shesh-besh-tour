@@ -3,12 +3,13 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Relative base so the build works on GitHub Pages under /<repo>/
   base: './',
   plugins: [
     preact(),
-    VitePWA({
+    // Native (Capacitor) builds ship the files in the app bundle: no service worker or manifest.
+    mode !== 'native' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
@@ -34,4 +35,4 @@ export default defineConfig({
     }),
   ],
   test: { include: ['src/**/*.test.ts'] },
-});
+}));
