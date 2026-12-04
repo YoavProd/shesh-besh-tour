@@ -7,6 +7,7 @@ import { Profile } from '../economy';
 import { brief, notate, pointsOf } from '../review';
 import { Board } from './Board';
 import { IconChevronLeft } from './icons';
+import { WhyDetails } from './WhyCard';
 
 const noop = () => {};
 const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
@@ -144,7 +145,14 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
                   You played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why}
                 </small>
               )}
+              {right && <small>{m ? m.why.replace(/^Why: /, '') : e.why}</small>}
             </p>
+            {(m ?? e).more && (m ?? e).more!.length > 0 && (
+              <details class="why-more">
+                <summary>{(m ?? e).theme ? `${(m ?? e).theme}: the numbers` : 'The numbers'}</summary>
+                <WhyDetails more={(m ?? e).more!} />
+              </details>
+            )}
             <nav class="actions dr-grade" aria-label="How did it feel">
               {right ? (
                 GRADES.map(({ g, label }) => (

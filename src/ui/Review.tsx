@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
+import { explain } from '../explain';
 import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
+import { WhyDetails } from './WhyCard';
 import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
@@ -101,6 +103,12 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const values = m ? diceToUse(m.dice) : [];
   const alts = m?.alts;
   const shown = sel !== null && alts?.[sel];
+  // Why a tapped play ranks where it does: only worked out for the one open row (each run searches every roll).
+  const altWhy = alts && sel !== null && alts[sel] && alts.length > 1 && e
+    ? sel === 0
+      ? explain(e.start, alts[0], alts[1], bot.name, 'the runner-up')
+      : explain(e.start, alts[0], alts[sel], bot.name, 'this play')
+    : null;
   const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
   const pct = (x: number) => Math.round(x * 100);
   const playedKey = m ? key(m.played) : '';
@@ -143,9 +151,18 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           </div>
           <PipLine start={e.start} opp={bot.name} />
           {tone === 'best' ? (
-            <p class="verdict best">
-              <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
-            </p>
+            <>
+              <p class="verdict best">
+                <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
+                {alts && alts.length > 1 && m.why && <small>{m.why.replace(/^Why: /, '')}</small>}
+              </p>
+              {alts && alts.length > 1 && m.more && m.more.length > 0 && (
+                <details class="why-more">
+                  <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
+                  <WhyDetails more={m.more} />
+                </details>
+              )}
+            </>
           ) : (
             <>
               <p class={`verdict ${tone}`}>
@@ -154,6 +171,12 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
               <p class="verdict best">
                 <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
               </p>
+              {m.more && m.more.length > 0 && (
+                <details class="why-more">
+                  <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
+                  <WhyDetails more={m.more} />
+                </details>
+              )}
             </>
           )}
         </div>
@@ -216,6 +239,15 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
                         Win/Gammon/BG: you {pct(a.probs[0])}/{pct(a.probs[1])}/{pct(a.probs[2])} · opp {pct(1 - a.probs[0])}/{pct(a.probs[3])}/{pct(a.probs[4])}
                       </div>
                       <div>{describe(a.moves)}</div>
+                      {altWhy && (
+                        <>
+                          <div class="why-line">{k === 0 ? 'Why #1 is best: ' : 'Why #1 ranks higher: '}{altWhy.headline}</div>
+                          <details class="why-more">
+                            <summary>{altWhy.theme}: the numbers</summary>
+                            <WhyDetails more={altWhy.details} />
+                          </details>
+                        </>
+                      )}
                     </div>
                   )}
                 </li>

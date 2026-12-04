@@ -6,6 +6,7 @@ import { BOTS, LEVEL_NAMES, Profile } from '../economy';
 import { brief, notate, pointsOf, TONE_LABEL, toneOf } from '../review';
 import { Board } from './Board';
 import { IconChevronLeft, IconChevronRight } from './icons';
+import { WhyDetails } from './WhyCard';
 
 const noop = () => {};
 const minus = (x: number) => `−${x.toFixed(3)}`;
@@ -146,12 +147,26 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
               <p class="verdict best">
                 <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
               </p>
+              {m.more && m.more.length > 0 && (
+                <details class="why-more">
+                  <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
+                  <WhyDetails more={m.more} />
+                </details>
+              )}
             </>
           ) : (
             e.kind === 'cube' && (
+              <>
               <p class={`verdict ${tone}`}>
                 <b>{e.label ?? 'Cube decision'}</b> <small>loses {e.loss.toFixed(3)}</small> <small>{e.why}</small>
               </p>
+              {e.more && e.more.length > 0 && (
+                <details class="why-more">
+                  <summary>{e.theme ? `${e.theme}: the numbers` : 'The numbers'}</summary>
+                  <WhyDetails more={e.more} />
+                </details>
+              )}
+              </>
             )
           )}
           <p class="bl-meta">

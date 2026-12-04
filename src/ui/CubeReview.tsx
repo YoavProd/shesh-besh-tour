@@ -1,6 +1,7 @@
 import type { CubeEntry } from '../review';
 import { TONE_LABEL, toneOf } from '../review';
 import { PipLine } from './PipLine';
+import { WhyDetails } from './WhyCard';
 
 const ACTION = { double: 'You doubled.', 'no double': "You didn't double.", take: 'You took.', pass: 'You passed.' };
 const eq = (x: number) => (x > 0 ? '+' : '') + x.toFixed(3);
@@ -28,6 +29,12 @@ export function CubeReview({ e, i, n, bot }: { e: CubeEntry; i: number; n: numbe
       <p>
         <b>{ACTION[e.action]}</b> {e.why}
       </p>
+      {e.more && e.more.length > 0 && (
+        <details class="why-more">
+          <summary>{e.theme ? `${e.theme}: the numbers` : 'The numbers'}</summary>
+          <WhyDetails more={e.more} />
+        </details>
+      )}
       <table class="cube-eq">
         <caption>Equities for {e.doubler === 0 ? 'you' : bot} (the proper action is highlighted)</caption>
         <tbody>

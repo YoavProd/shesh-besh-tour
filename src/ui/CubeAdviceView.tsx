@@ -1,4 +1,5 @@
 import { CubeAdvice, signed } from '../cubeHint';
+import { WhyDetails } from './WhyCard';
 
 /** The live cube hint: verdict, why, and the equities with the best choice in bold. */
 export function CubeAdviceView({ a }: { a: CubeAdvice }) {
@@ -14,6 +15,12 @@ export function CubeAdviceView({ a }: { a: CubeAdvice }) {
           </span>
         ))}
       </p>
+      {a.more && a.more.length > 0 && (
+        <details class="why-more">
+          <summary>The numbers</summary>
+          <WhyDetails more={a.more} />
+        </details>
+      )}
     </div>
   );
 }

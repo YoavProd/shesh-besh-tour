@@ -1,5 +1,7 @@
-import { BAR, Move, own, Player, Position, positionKey } from './engine/board';
+import { BAR, Move, Player, Position, positionKey } from './engine/board';
 import type { CubeDecision, RankedPlay } from './engine/gnubg';
+import { explain } from './explain';
+import { explainCube } from './explainCube';
 
 export type Tone = 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
 export const TONES: Tone[] = ['best', 'good', 'doubtful', 'error', 'blunder'];
@@ -19,6 +21,10 @@ export interface MoveEntry {
   playedText: string;
   bestText: string;
   why: string;
+  /** The numbers behind `why`: hit chances, points made, win and gammon chances (absent in older saves). */
+  more?: string[];
+  /** Kind of position: Opening, Race, Attack (blitz), Holding game ... */
+  theme?: string;
   bestWin: number;
   /** Ranked alternatives (absent in reviews saved before this existed). */
   alts?: Alt[];
@@ -47,6 +53,9 @@ export interface CubeEntry {
   loss: number;
   label: CubeLabel | null;
   why: string;
+  /** The numbers behind `why`, one per line; absent in older saves. */
+  more?: string[];
+  theme?: string;
 }
 
 export type ReviewEntry = MoveEntry | CubeEntry;
@@ -106,19 +115,9 @@ export function describe(moves: Move[]): string {
   return out.length ? `${cap(out.join(', then '))}.` : 'Pass.';
 }
 
-const blots = (q: Position) => Array.from({ length: 24 }, (_, i) => own(q, 0, i + 1)).filter((n) => n === 1).length;
-
-/** Why the best play is strong, in words. */
+/** One-line reason the best play is better (see explain.ts for the full comparison). `playedResult` is your play, when it differs. */
 export function why(start: Position, bestMoves: Move[], bestResult: Position, playedResult: Position | null, bot: string): string {
-  const w: string[] = [];
-  const hits = bestMoves.filter((m) => m.hit).length;
-  if (hits) w.push(`it hits ${bot}'s ${hits > 1 ? 'checkers and sends them' : 'checker and sends it'} back to the start`);
-  const made: number[] = [];
-  for (let p = 1; p <= 24; p++) if (own(bestResult, 0, p) >= 2 && own(start, 0, p) < 2) made.push(p);
-  if (made.length) w.push(`it builds ${made.length > 1 ? 'safe points' : 'a safe point'} on ${made.join(' and ')} that ${bot} can't land on`);
-  if (playedResult && blots(bestResult) < blots(playedResult)) w.push('it leaves fewer of your checkers alone where they could be hit');
-  if (bestMoves.some((m) => m.to === 0)) w.push('it gets checkers off the board');
-  return w.length ? `Why: ${w.join('; ')}.` : 'Overall it gives you the strongest position.';
+  return explain(start, { moves: bestMoves, result: bestResult }, playedResult ? { moves: [], result: playedResult } : null, bot).headline;
 }
 
 /** Board points (1–24) a play touches, for highlighting. */
@@ -156,7 +155,17 @@ export function cubeEntry(start: Position, cube: CubeEntry['cube'], doubler: Pla
             : action === 'double'
               ? `Good double: you're so far ahead that ${opp} should give up the game.`
               : `You should have doubled: you're so far ahead that ${opp} should give up the game, and you'd win right away.`;
-  return { kind: 'cube', start, cube, doubler, action, d, loss, label, why };
+  // With win and gammon chances on hand, give the reasons behind the verdict instead of the bare percentages.
+  const ex = explainCube(start, d, doubler, doubler === 0 ? opp : 'you');
+  if (!ex) return { kind: 'cube', start, cube, doubler, action, d, loss, label, why };
+  const doubles = d.proper === 'double, take' || d.proper === 'double, pass';
+  const right = action === 'double' ? doubles : action === 'no double' ? !doubles : action === 'take' ? d.dt <= 1 : d.dt > 1;
+  const opener = right
+    ? ''
+    : action === 'double'
+      ? d.proper === 'too good' ? 'Too good to double. ' : 'Too early to double. '
+      : action === 'no double' ? 'You should have doubled. ' : action === 'take' ? 'You should have passed. ' : 'You should have taken. ';
+  return { kind: 'cube', start, cube, doubler, action, d, loss, label, why: opener + ex.headline, more: ex.details, theme: ex.theme };
 }
 
 const toAlt = (r: RankedPlay): Alt => ({

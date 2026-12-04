@@ -61,3 +61,7 @@ export const rankedAlts = (pos: Position, player: Player, dice: [number, number]
 
 /** Cubeless win / gammon / backgammon chances for `player` about to roll at `pos` (gnubg static 0-ply). */
 export const positionProbs = (pos: Position, player: Player) => ask<Probs>({ probs: true, pos, player });
+
+/** Top ranked plays (2-ply) for the position with the dice already rolled, for comparing the best play with the runner-up. */
+export const topAlts = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null) =>
+  ask<Alt[]>({ pos, player, dice, cubeOwner, top: true });
