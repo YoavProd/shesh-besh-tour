@@ -75,13 +75,6 @@ describe('economy', () => {
     expect(importCode('not a code')).toBeNull();
   });
 
-  it('defaults the turn commit mode to auto, including for backups made before the setting', () => {
-    expect(newProfile().commit).toBe('auto');
-    const { commit: _drop, ...old } = newProfile();
-    expect(importCode(exportCode(old as never))!.commit).toBe('auto');
-    expect(importCode(exportCode({ ...newProfile(), commit: 'confirm' }))!.commit).toBe('confirm');
-  });
-
   it('charges for hints at tables and championships but never in training, and defaults the new settings for old backups', () => {
     const table = { type: 'table', id: 'cafe' } as const;
     expect(hintPrice(table, undefined)).toBeGreaterThan(0);

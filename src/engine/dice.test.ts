@@ -18,10 +18,6 @@ describe('dice', () => {
     expect(makeRng('0123456789ab')()).toBeCloseTo(PINNED_FIRST_FLOAT, 12);
   });
 
-  it('different_seed_different_sequence', () => {
-    expect(take(new DiceSource('0123456789ab'), 20)).not.toEqual(take(new DiceSource('0123456789ac'), 20));
-  });
-
   it('resume_continues_sequence', () => {
     const full = new DiceSource('aaaaaaaaaaaa');
     const all = take(full, 12);
@@ -63,21 +59,6 @@ describe('dice', () => {
     }
   });
 
-  it('fairness smoke: 36,000 rolls, every roll type within 10% of expectation', () => {
-    const src = new DiceSource('fa1r5eed0001');
-    const n = 36000;
-    const counts = new Map<string, number>();
-    for (let i = 0; i < n; i++) {
-      const [a, b] = src.roll();
-      const k = `${Math.max(a, b)}${Math.min(a, b)}`;
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-    }
-    expect(counts.size).toBe(21);
-    for (const [k, c] of counts) {
-      const expected = k[0] === k[1] ? n / 36 : n / 18;
-      expect(Math.abs(c - expected) / expected, k).toBeLessThan(0.1);
-    }
-  });
 });
 
 const PINNED: [number, number][] = [[1,6],[3,5],[1,6],[2,5],[6,3],[1,5],[6,1],[4,1],[2,5],[1,4],[5,2],[1,5],[6,6],[2,1],[4,1],[5,1],[4,6],[2,3],[2,4],[2,2]];

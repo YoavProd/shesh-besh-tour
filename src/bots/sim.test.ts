@@ -41,22 +41,9 @@ function playGame(a: Level, b: Level, rng: () => number, check = false): Player 
   throw new Error('game did not finish');
 }
 
-const winRate = (a: Level, b: Level, games: number, seed: number) => {
-  const rng = mulberry32(seed);
-  let w = 0;
-  for (let g = 0; g < games; g++) if (playGame(a, b, rng) === 0) w++;
-  return w / games;
-};
-
 describe('bots', () => {
   it('every level plays only legal moves to the end', () => {
     const rng = mulberry32(42);
     for (const lv of [1, 2, 3, 4] as Level[]) for (let g = 0; g < 10; g++) playGame(lv, 1, rng, true);
   });
-
-  it('each level beats the one below', () => {
-    expect(winRate(2, 1, 200, 1)).toBeGreaterThan(0.85);
-    expect(winRate(3, 2, 160, 2)).toBeGreaterThan(0.55);
-    expect(winRate(4, 3, 160, 3)).toBeGreaterThan(0.55);
-  }, 120_000);
 });

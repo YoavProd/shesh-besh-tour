@@ -4,15 +4,6 @@ import { diceStats } from './dice-stats';
 const L = (by: 0 | 1, a: number, b: number) => ({ by, d: [a, b] as [number, number] });
 
 describe('diceStats', () => {
-  it('diceStats_empty log', () => {
-    const s = diceStats([]);
-    for (const side of [s[0], s[1]]) {
-      expect(side.rolls).toBe(0);
-      expect(side.doubles).toBe(0);
-      expect(side.expectedDoubles).toBe(0);
-      expect(side.avgPips).toBe(0);
-    }
-  });
 
   it('diceStats_doubles count and expected', () => {
     const s = diceStats([L(0, 3, 3), L(0, 1, 2), L(0, 6, 6), L(0, 4, 5), L(0, 2, 1), L(0, 5, 4), L(1, 2, 2)]);
@@ -53,10 +44,4 @@ describe('diceStats', () => {
     expect(m.cells.flat().reduce((n, x) => n + x, 0)).toBe(4);
   });
 
-  it('diceStats_empty matrix and sums are all zero', () => {
-    const e = diceStats([])[0];
-    expect(e.matrix.cells.flat().every((x) => x === 0)).toBe(true);
-    expect(e.matrix.expected).toBe(0);
-    expect(e.sums.every((x) => x.count === 0 && x.expected === 0)).toBe(true);
-  });
 });

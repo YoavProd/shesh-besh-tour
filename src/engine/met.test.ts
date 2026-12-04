@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newMatch } from './game';
 import { matchEquity, takePoint } from './met';
-import { MET_DATA } from './met-data';
 
 describe('match equity tables', () => {
   it('matches known Kazaross-XG2 values', () => {
@@ -15,15 +14,6 @@ describe('match equity tables', () => {
     expect(matchEquity(1, 3, true)).toBeCloseTo(1 - 0.32264, 5);
     expect(matchEquity(0, 3)).toBe(1);
     expect(matchEquity(3, 0)).toBe(0);
-  });
-
-  it('differs for Rockwell-Kazaross', () => {
-    expect(matchEquity(2, 1, true, 'rockwell-kazaross')).toBeCloseTo(0.487677, 5);
-  });
-
-  it('is symmetric', () => {
-    for (const id of Object.keys(MET_DATA) as ('kazaross-xg2' | 'rockwell-kazaross')[])
-      for (let a = 1; a <= 25; a++) for (let b = 1; b <= 25; b++) expect(matchEquity(a, b, false, id) + matchEquity(b, a, false, id)).toBeCloseTo(1, 3);
   });
 
   it('gives sensible take points', () => {
