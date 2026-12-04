@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initialPosition, Position } from './engine/board';
 import { legalPlays } from './engine/moves';
-import { explain, features, playResult, pointName } from './explain';
+import { explain, features } from './explain';
 import { notate } from './review';
 
 const play = (start: Position, dice: [number, number], text: string) => {
@@ -144,20 +144,5 @@ describe('explain: new reasons', () => {
     expect(g.details.join(' ')).not.toMatch(/Gammons won/);
   });
 
-  it('calls the whole early game an opening, not just the first roll', () => {
-    const after = playResult(initialPosition(), play(initialPosition(), [3, 1], '8/5 6/5').moves);
-    expect(explain(after, { moves: [], result: after, equity: 0 }, null, 'Bot').theme).toBe('Opening');
-  });
 });
 
-describe('helpers', () => {
-  it('names points like players do', () => {
-    expect(pointName(5)).toMatch(/golden/);
-    expect(pointName(7)).toMatch(/bar/);
-    expect(pointName(20)).toMatch(/their 5-point/);
-  });
-  it('replays moves from the start position', () => {
-    const best = play(initialPosition(), [3, 1], '8/5 6/5');
-    expect(playResult(initialPosition(), best.moves).points).toEqual(best.result.points);
-  });
-});

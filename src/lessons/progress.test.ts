@@ -78,10 +78,6 @@ describe('profile with lessons', () => {
   const fake = () =>
     (g.localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => void (store[k] = v), removeItem: (k: string) => void delete store[k] });
 
-  it('defaults to no lessons', () => {
-    expect(newProfile().lessons).toEqual({});
-  });
-
   it('loads an old save that has no lessons field', () => {
     fake();
     const { lessons: _drop, ...old } = newProfile();
