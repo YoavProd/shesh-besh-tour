@@ -1,13 +1,13 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { applyStep, Move, Position } from '../engine/board';
-import { diceToUse } from '../engine/moves';
+import { applyStep, Move, Position, positionKey } from '../engine/board';
+import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, uniquePlays, undoLast } from '../engine/moves';
 import { parseIds } from '../engine/ids';
 import type { Profile } from '../economy';
 import { LESSONS } from '../lessons';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
 import { Graded, parseItem } from '../lessons/grade';
-import { parseStep, readablePlay, readableText } from '../lessons/notation';
+import { notate, parseStep, readablePlay, readableText } from '../lessons/notation';
 import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, setProgress, startExample, startQuiz } from '../lessons/progress';
 import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
 import { Board } from './Board';
@@ -27,25 +27,34 @@ const touched = (moves: Move[]) => [...new Set(moves.flatMap((m) => [m.from, m.t
 /** The cube as drawn: a double on offer sits centred at twice the current value. */
 const cubeOf = (s: { doubled: boolean; cube: { value: number; owner: 0 | 1 | null } }) => (s.doubled ? { value: s.cube.value * 2, owner: null } : s.cube);
 
-/** The lesson's position, read-only: the board as a picture, never a control. */
-function LessonBoard({ profile, pos, dice, used, cube, marks, best }: { profile: Profile; pos: Position; dice?: [number, number] | null; used?: boolean[]; cube?: { value: number; owner: 0 | 1 | null }; marks?: number[]; best?: Move[] }) {
+interface BoardInput {
+  movable: number[];
+  selected: number | null;
+  dests: number[];
+  onTap: (pip: number | null) => void;
+  onDragStart: (pip: number) => void;
+  onDrop: (from: number, to: number | null) => void;
+}
+
+/** The lesson's position: a picture, except in a quiz question where `input` lets you play the move. */
+function LessonBoard({ profile, pos, dice, used, cube, marks, best, input }: { profile: Profile; pos: Position; dice?: [number, number] | null; used?: boolean[]; cube?: { value: number; owner: 0 | 1 | null }; marks?: number[]; best?: Move[]; input?: BoardInput }) {
   const values = dice ? diceToUse(dice) : [];
   return (
     <div class="boardwrap bl-board">
       <Board
         mirror={profile.bearOff === 'left'}
         pos={pos}
-        movable={[]}
-        selected={null}
-        dests={[]}
+        movable={input?.movable ?? []}
+        selected={input?.selected ?? null}
+        dests={input?.dests ?? []}
         dice={dice ? { owner: 0, values, used: values.map((_, i) => !!used?.[i]), still: true } : null}
         cube={cube ?? { value: 1, owner: null }}
         flight={null}
         plays={best ? [{ start: pos, moves: best, kind: 'best' as const }] : []}
         marks={marks ?? []}
-        onTap={noop}
-        onDragStart={noop}
-        onDrop={noop}
+        onTap={input?.onTap ?? noop}
+        onDragStart={input?.onDragStart ?? noop}
+        onDrop={input?.onDrop ?? noop}
       />
     </div>
   );
@@ -260,10 +269,15 @@ interface QuizProps {
 function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizProps) {
   const item: QuizItem = lesson.quiz[index];
   const s = useMemo(() => parseItem(item), [item]);
+  const checker = item.kind === 'checker';
+  const fresh = () => (checker ? startTurn(s.pos, s.onRoll, s.dice!) : null);
   const [q, setQ] = useState<Question | null | undefined>(undefined); // undefined = asking the engine
   const [pick, setPick] = useState<string | null>(null);
   const [graded, setGraded] = useState<Graded | null | undefined>(undefined);
   const [tries, setTries] = useState(0);
+  // Checker questions are played on the board: the turn in progress, and the checker whose destinations are lit.
+  const [turn, setTurn] = useState<Turn | null>(fresh);
+  const [selected, setSelected] = useState<number | null>(null);
   const last = index === lesson.quiz.length - 1;
 
   useEffect(() => {
@@ -281,19 +295,69 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
     const g = await gradeQuizLive(item, a);
     setGraded(g);
     if (g) onAnswer(g.right ? 'right' : 'wrong');
-    else setPick(null);
+    else {
+      setPick(null);
+      setTurn(fresh());
+    }
   };
 
+  const playing = !!turn && pick === null;
+  const movable = useMemo(() => (turn && playing ? [...new Set(nextSteps(turn).map((m) => m.from))] : []), [turn, playing]);
+  const dests = useMemo(() => (turn && playing && selected !== null ? destinations(turn, selected) : new Map<number, Move[]>()), [turn, playing, selected]);
+
+  /** Make the steps of one choice (plus any forced remainder); a finished turn is graded at once. */
+  const play = (path: Move[]) => {
+    if (!turn) return;
+    let u = turn;
+    for (const m of path) u = makeStep(u, m.from, m.die);
+    const rest = turnComplete(u) ? null : forcedRest(u);
+    for (const m of rest ?? []) u = makeStep(u, m.from, m.die);
+    setTurn(u);
+    setSelected(null);
+    if (turnComplete(u)) {
+      const found = uniquePlays(legalPlays(s.pos, s.onRoll, s.dice!)).find((p) => positionKey(p.result) === positionKey(u.pos));
+      if (found) answer(notate(found.moves));
+    }
+  };
+  const onTap = (pip: number | null) => {
+    if (!turn || !playing) return;
+    if (pip !== null && selected !== null && dests.has(pip)) return play(dests.get(pip)!);
+    if (pip !== null && movable.includes(pip)) {
+      const d = destinations(turn, pip);
+      if (d.size === 1) return play([...d.values()][0]);
+      return setSelected(pip === selected ? null : pip);
+    }
+    setSelected(null);
+  };
+  const onDrop = (from: number, to: number | null) => {
+    if (!turn || !playing) return;
+    const d = destinations(turn, from);
+    if (to !== null && d.has(to)) return play(d.get(to)!);
+    setSelected(from);
+  };
+  const input: BoardInput | undefined = playing ? { movable, selected, dests: [...dests.keys()], onTap, onDragStart: (pip) => setSelected(pip), onDrop } : undefined;
+
   const question =
-    item.kind === 'cube' ? (s.doubled ? 'Your opponent doubles. Take or pass?' : 'You are on roll with the cube in the middle. Double or not?') : `You rolled ${Math.max(...s.dice!)}-${Math.min(...s.dice!)}. What is your play?`;
+    item.kind === 'cube' ? (s.doubled ? 'Your opponent doubles. Take or pass?' : 'You are on roll with the cube in the middle. Double or not?') : `You rolled ${Math.max(...s.dice!)}-${Math.min(...s.dice!)}. Play it on the board.`;
   const done = graded !== undefined && graded !== null;
-  const bestMoves = done && item.kind === 'checker' ? q?.bestMoves : undefined;
+  const missed = done && checker && !graded!.right;
+  const bestMoves = missed ? q?.bestMoves : undefined;
+  // After a miss the board goes back to the start with the best play drawn; after a hit it shows your play.
+  const shown = turn && !missed ? turn.pos : s.pos;
+  const values = checker ? diceToUse(s.dice!) : [];
+  const spare = turn && !missed ? [...turn.remaining] : [...values];
+  const used = values.map((v) => {
+    const k = spare.indexOf(v);
+    if (k < 0) return true;
+    spare.splice(k, 1);
+    return false;
+  });
 
   return (
     <div class="blog ls">
       {header}
       {steps}
-      <LessonBoard profile={profile} pos={s.pos} dice={item.kind === 'checker' ? s.dice : null} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} />
+      <LessonBoard profile={profile} pos={shown} dice={checker ? s.dice : null} used={used} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} input={input} />
       <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
         <p class="ls-count">
           Question {index + 1} of {lesson.quiz.length}
@@ -301,7 +365,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
         <p class="dr-q">{question}</p>
         {!done && (
           <>
-            {q === undefined && <p class="ls-wait">Setting up the question…</p>}
+            {q === undefined && !checker && <p class="ls-wait">Setting up the question…</p>}
             {q === null && (
               <div class="ls-wait">
                 <p>GNU Backgammon could not start, so this question cannot be checked yet.</p>
@@ -310,7 +374,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
                 </button>
               </div>
             )}
-            {q && (
+            {q && !checker && (
               <div class="dr-opts ls-opts" role="group" aria-label="Answers">
                 {q.options.map((a) => (
                   <button class="secondary" disabled={pick !== null} aria-pressed={pick === a} onClick={() => answer(a)}>
@@ -319,8 +383,9 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
                 ))}
               </div>
             )}
+            {playing && <p class="ls-wait">{selected !== null ? 'Tap a glowing spot to move there.' : 'Tap a checker, then where it goes.'}</p>}
             {pick !== null && graded === undefined && <p class="ls-wait">Checking with GNU Backgammon…</p>}
-            {graded === null && <p class="ls-wait">The engine did not answer. Pick again.</p>}
+            {graded === null && <p class="ls-wait">The engine did not answer. {checker ? 'Play it again.' : 'Pick again.'}</p>}
           </>
         )}
         {done && (
@@ -351,6 +416,11 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
         )}
       </section>
       <nav class="actions bl-nav" aria-label="Lesson navigation">
+        {checker && !done && (
+          <button class="secondary" disabled={!playing || !turn || turn.made.length === 0} onClick={() => turn && (setTurn(undoLast(turn)), setSelected(null))}>
+            Undo
+          </button>
+        )}
         <button class="primary" disabled={!done} onClick={onNext}>
           {last ? 'Finish lesson' : 'Next question'}
           <IconChevronRight size={16} />
