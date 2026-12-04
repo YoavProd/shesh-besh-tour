@@ -202,6 +202,8 @@ export interface Profile {
   tutor: number;
   /** Which side the bear-off tray is on. */
   bearOff: 'right' | 'left';
+  /** Text size for the whole app, as a percentage of normal. */
+  textSize: 100 | 118 | 136;
   /** Play a finished race (no contact, cube dead) for you, taking the most checkers off each turn. */
   autoFinish: boolean;
   /** Match equity table the bots use for cube decisions in championship matches. */
@@ -234,6 +236,7 @@ export const newProfile = (): Profile => ({
   trainLength: 0,
   tutor: 0.04,
   bearOff: 'right',
+  textSize: 100,
   autoFinish: false,
   met: DEFAULT_MET,
   tutorialDone: false,

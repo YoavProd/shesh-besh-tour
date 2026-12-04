@@ -325,17 +325,26 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
         )}
         {done && (
           <>
-            <p class={`verdict ${graded!.right ? 'best' : 'blunder'}`}>
-              <b>{graded!.right ? 'Right' : 'Not this time'}</b>
-              You chose <span class="mv">{label(pick!)}</span>.
-              <small>
-                The engine's best is <b class="mv">{label(graded!.best)}</b>
-                {graded!.loss > 0.0005 ? `; your choice gives up ${graded!.loss.toFixed(2)} in equity.` : '.'}
-              </small>
-            </p>
-            <p class="ls-why">
-              <b>Why:</b> {item.why}
-            </p>
+            <div class={`ls-result ${graded!.right ? 'right' : 'wrong'}`} role="status">
+              <p class="ls-head">{graded!.right ? 'Correct' : 'Not this time'}</p>
+              <dl class="ls-ans">
+                <dt>You chose</dt>
+                <dd class="mv">{label(pick!)}</dd>
+                {!graded!.right && (
+                  <>
+                    <dt>Best play</dt>
+                    <dd class="mv ls-best">{label(graded!.best)}</dd>
+                  </>
+                )}
+              </dl>
+              {!graded!.right && graded!.loss > 0.0005 && <p class="ls-loss">Your choice gives up {graded!.loss.toFixed(2)} in equity.</p>}
+            </div>
+            <div class="ls-why">
+              <h3>Why</h3>
+              {item.why.split(/(?<=[.!?])\s+/).map((t) => (
+                <p>{t}</p>
+              ))}
+            </div>
           </>
         )}
       </section>

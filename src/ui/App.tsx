@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
 import { parseIds } from '../engine/ids';
@@ -91,6 +91,10 @@ export function App() {
     }
     play();
   };
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--fs', String((profile.textSize ?? 100) / 100));
+  }, [profile.textSize]);
 
   const theme = `app ${profile.equip.board} ${profile.equip.checkers} ${profile.equip.dice}`;
 
