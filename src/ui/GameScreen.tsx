@@ -5,7 +5,6 @@ import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
-import { SeedLine } from './SeedLine';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
@@ -459,7 +458,6 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   };
 
   const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned = false) => {
-    const seed = g.current.seed;
     const won = winner === 0;
     track('game_end', { mode: ctx.type, level: bot.level, won, kind, ...(resigned ? { resigned: true } : {}), ...(dropped ? { dropped: true } : {}) });
     sfx(won ? 'win' : 'lose');
@@ -495,12 +493,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             how,
             acc === null ? 'No moves to rate this game.' : '',
           ].filter(Boolean),
-          body: (
-            <>
-              <ReviewSummary entries={entries} />
-              <SeedLine seed={g.current.seed} />
-            </>
-          ),
+          body: <ReviewSummary entries={entries} />,
           actions: [
             ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
             { label: 'Replay with same dice', run: () => onAgain(training.level, g.current.seed) },
@@ -519,7 +512,6 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         icon: won ? IconStar : IconAlert,
         title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
         lines: [how, cubeLine].filter(Boolean),
-        body: <SeedLine seed={g.current.seed} />,
         actions: [
           { label: 'Lobby', run: () => onExit('play') },
           { label: 'Play again', primary: true, run: () => onAgain(table.id) },
@@ -554,7 +546,6 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       title:
         result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
       lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
-      body: <SeedLine seed={seed} />,
       actions: [{ label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
     });
   };
@@ -562,6 +553,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Start or resume.
   useEffect(() => {
     const s = g.current;
+    console.info(`[dice] seed ${s.seed} v${s.diceVersion} used ${s.used}`); // the seed is for logs only, never shown in the UI
     if (s.fresh) startGame();
     else if (s.toAct === 1) botTurn(s.pos, s.dice ?? undefined);
     else if (s.dice) beginHuman(s.pos, s.dice, s.made);

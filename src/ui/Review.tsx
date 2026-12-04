@@ -6,7 +6,7 @@ import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, pr
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
-import { IconCheck, IconChevronLeft, IconChevronRight } from './icons';
+import { IconChart, IconCheck, IconChevronLeft, IconChevronRight } from './icons';
 
 const noop = () => {};
 
@@ -121,8 +121,8 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           Game review · vs {bot.name}
         </div>
         {lr.rollLog && (
-          <button type="button" class="seed-copy" onClick={() => setShowDice(true)}>
-            Dice
+          <button type="button" class="icon rv-dice-btn" aria-label="Dice statistics" title="Dice statistics" onClick={() => setShowDice(true)}>
+            <IconChart size={20} />
           </button>
         )}
       </header>

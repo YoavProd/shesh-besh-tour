@@ -5,12 +5,19 @@ export interface RollEntry {
   d: [number, number];
 }
 
-export interface HistBar {
-  /** Higher die then lower die, e.g. '61'. */
-  key: string;
-  a: number;
-  b: number;
+export interface SumBar {
+  /** Sum of the two dice, 2..12 (a double counts once, e.g. 3-3 = 6). */
+  sum: number;
   count: number;
+  /** rolls × ways / 36 */
+  expected: number;
+}
+
+export interface Matrix {
+  /** cells[first die - 1][second die - 1] */
+  cells: number[][];
+  /** The same for every cell: rolls / 36 */
+  expected: number;
 }
 
 export interface SideStats {
@@ -20,23 +27,24 @@ export interface SideStats {
   expectedDoubles: number;
   /** Average pips moved per roll (a double counts four times). Expected 49/6 ≈ 8.17. */
   avgPips: number;
-  /** The 21 distinct rolls. */
-  histogram: HistBar[];
+  /** Distribution of the sum of the two dice. */
+  sums: SumBar[];
+  /** How often each ordered pair (first die, second die) came up. */
+  matrix: Matrix;
 }
 
 export const EXPECTED_PIPS = 49 / 6;
 
-export const rollKey = (x: number, y: number) => `${Math.max(x, y)}${Math.min(x, y)}`;
-
-export const ROLL_KEYS: { key: string; a: number; b: number }[] = [];
-for (let a = 1; a <= 6; a++) for (let b = 1; b <= a; b++) ROLL_KEYS.push({ key: `${a}${b}`, a, b });
+const WAYS = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]; // ways to make 2..12 out of 36
 
 function side(log: RollEntry[]): SideStats {
-  const counts = new Map<string, number>();
+  const sums = new Array(11).fill(0);
+  const cells = Array.from({ length: 6 }, () => new Array(6).fill(0));
   let doubles = 0;
   let pips = 0;
   for (const { d } of log) {
-    counts.set(rollKey(d[0], d[1]), (counts.get(rollKey(d[0], d[1])) ?? 0) + 1);
+    sums[d[0] + d[1] - 2]++;
+    cells[d[0] - 1][d[1] - 1]++;
     if (d[0] === d[1]) doubles++;
     pips += d[0] === d[1] ? d[0] * 4 : d[0] + d[1];
   }
@@ -45,7 +53,8 @@ function side(log: RollEntry[]): SideStats {
     doubles,
     expectedDoubles: log.length / 6,
     avgPips: log.length ? pips / log.length : 0,
-    histogram: ROLL_KEYS.map((k) => ({ ...k, count: counts.get(k.key) ?? 0 })),
+    sums: sums.map((count, i) => ({ sum: i + 2, count, expected: (log.length * WAYS[i]) / 36 })),
+    matrix: { cells, expected: log.length / 36 },
   };
 }
 
