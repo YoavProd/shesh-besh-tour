@@ -7,6 +7,7 @@ import { brief, notate, pointsOf, TONE_LABEL, toneOf } from '../review';
 import { Board } from './Board';
 import { IconChevronLeft, IconChevronRight } from './icons';
 import { WhyDetails } from './WhyCard';
+import { deliver, exportFileName, toCsv, toXgidList } from '../blunderExport';
 
 const noop = () => {};
 const minus = (x: number) => `−${x.toFixed(3)}`;
@@ -30,6 +31,13 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
   const l = list[i];
   const filters = activeFilters(f);
   const change = (next: Filters) => (setF(next), setIdx(0));
+  const [exported, setExported] = useState('');
+  /** Exports what the filters show, worst first (DI-9). Local only: share sheet or a download. */
+  const exportAs = async (kind: 'csv' | 'xgid') => {
+    const name = exportFileName(kind === 'csv' ? 'csv' : 'txt');
+    const r = await deliver(kind === 'csv' ? toCsv(list) : toXgidList(list), name, kind === 'csv' ? 'text/csv' : 'text/plain');
+    setExported(r === 'cancelled' ? '' : r === 'shared' ? `Shared ${name}` : `Saved ${name}`);
+  };
 
   const header = (
     <header class="topbar">
@@ -117,6 +125,15 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
           <div class="bl-sheet-head">
             <strong>{list.length} mistakes</strong>
             <span class="fine">Worst first</span>
+          </div>
+          <div class="bl-export" role="group" aria-label="Export these mistakes">
+            <span class="fine">{exported || `Export these ${list.length}`}</span>
+            <button class="fchip" onClick={() => exportAs('csv')}>
+              Spreadsheet (CSV)
+            </button>
+            <button class="fchip" onClick={() => exportAs('xgid')} title="One XGID per line, for GNU Backgammon, XG or AnkiGammon">
+              XGID list
+            </button>
           </div>
           <ol class="bl-list">
             {list.map((x, k) => (
