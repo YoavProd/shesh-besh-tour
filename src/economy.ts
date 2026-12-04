@@ -2,9 +2,12 @@ import type { Deck } from './drill';
 import type { Level } from './bots';
 import { initialPosition, Move, Player, Position } from './engine/board';
 import { DEFAULT_MET, MetId } from './engine/met';
+import { DICE_VERSION, makeSeed } from './engine/dice';
+import type { RollEntry } from './dice-stats';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 import { LogEntry, logGame } from './blunderLog';
+import type { LessonProgress } from './lessons/types';
 
 // ---- catalogue ---------------------------------------------------------
 
@@ -131,9 +134,17 @@ export interface GameSave {
   fresh: boolean;
   /** Training: every rated turn so far, for the end-of-game review. */
   review?: ReviewEntry[];
+  /** Seed of this game's dice (see engine/dice.ts). */
+  seed: string;
+  diceVersion: number;
+  /** rng() calls consumed so far: a resumed game fast-forwards the generator by this. */
+  used: number;
+  /** Every roll of the game, in order. */
+  rollLog: RollEntry[];
 }
 
-export const newGame = (ctx: GameCtx, botId: string, length: number): GameSave => ({
+/** `seed` is passed to replay an earlier game's dice; otherwise a fresh one is drawn. */
+export const newGame = (ctx: GameCtx, botId: string, length: number, seed: string = makeSeed()): GameSave => ({
   ctx,
   botId,
   match: newMatch(length),
@@ -142,7 +153,15 @@ export const newGame = (ctx: GameCtx, botId: string, length: number): GameSave =
   toAct: 0,
   dice: null,
   fresh: true,
+  seed,
+  diceVersion: DICE_VERSION,
+  used: 0,
+  rollLog: [],
 });
+
+/** Saves from before verifiable dice have no seed: give them a fresh one (their dice so far can't be reproduced). */
+export const withSeed = (g: GameSave | null): GameSave | null =>
+  g && typeof g.seed !== 'string' ? { ...g, seed: makeSeed(), diceVersion: DICE_VERSION, used: 0, rollLog: [] } : g;
 
 export interface Champ {
   tier: string;
@@ -196,6 +215,8 @@ export interface Profile {
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
   drill: Deck;
+  /** Lesson progress by lesson id. Missing in saves from before the lessons existed. */
+  lessons: Record<string, LessonProgress>;
 }
 
 export const newProfile = (): Profile => ({
@@ -221,6 +242,7 @@ export const newProfile = (): Profile => ({
   lastReview: null,
   blunders: [],
   drill: {},
+  lessons: {},
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */
@@ -331,10 +353,12 @@ export function withLoggedReview(p: Profile, lr: LastReview | null = p.lastRevie
   return lr ? { ...p, blunders: logGame(p.blunders, lr, BOTS.find((b) => b.id === lr.botId)?.level ?? 0) } : p;
 }
 
+const withSeedIn = (p: Profile): Profile => ({ ...p, game: withSeed(p.game) });
+
 export function loadProfile(): Profile {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return withLoggedReview({ ...newProfile(), ...JSON.parse(raw) }); // saves from before the log: pick up the last review
+    if (raw) return withLoggedReview(withSeedIn({ ...newProfile(), ...JSON.parse(raw) })); // saves from before the log: pick up the last review
   } catch {
     /* corrupted or unavailable storage: start fresh */
   }
@@ -356,7 +380,7 @@ export function importCode(code: string): Profile | null {
   try {
     const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
     if (data?.v !== 1 || typeof data.coins !== 'number' || !Array.isArray(data.owned)) return null;
-    return withLoggedReview({ ...newProfile(), ...data });
+    return withLoggedReview(withSeedIn({ ...newProfile(), ...data }));
   } catch {
     return null;
   }
