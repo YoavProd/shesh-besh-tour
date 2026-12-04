@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { applyStep, canStep } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
-import { LESSONS } from './index';
+import { LESSONS, lessonsIn } from './index';
 import { bestCubeAnswer, checkerAnswers, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
 import type { QuizItem } from './types';
@@ -25,8 +25,9 @@ describe('lesson content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('ships the ten lessons, in teaching order', () => {
-    expect(LESSONS.map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
+  it('ships the ten basic lessons and four advanced ones, in teaching order', () => {
+    expect(lessonsIn('advanced').map((l) => l.id)).toEqual(['adv-efficiency', 'adv-connectivity', 'adv-non-commitment', 'adv-robustness']);
+    expect(lessonsIn('basic').map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
   });
 
   for (const l of LESSONS) {

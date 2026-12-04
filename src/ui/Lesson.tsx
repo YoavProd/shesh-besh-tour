@@ -4,7 +4,7 @@ import { applyStep, Move, Position } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { parseIds } from '../engine/ids';
 import type { Profile } from '../economy';
-import { LESSONS } from '../lessons';
+import { LESSONS, lessonsIn, trackOf } from '../lessons';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
 import { Graded, parseItem } from '../lessons/grade';
 import { parseStep, readablePlay, readableText } from '../lessons/notation';
@@ -94,7 +94,8 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
   );
 
   if (stage === 'summary') {
-    const next = LESSONS[LESSONS.findIndex((l) => l.id === id) + 1];
+    const same = lessonsIn(trackOf(lesson)); // "Next lesson" stays within Basics or Advanced
+    const next = same[same.findIndex((l) => l.id === id) + 1];
     return (
       <div class="blog ls">
         {header}
