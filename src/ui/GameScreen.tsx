@@ -5,6 +5,8 @@ import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
+import { positionId } from '../engine/ids';
+import type { RollEntry } from '../dice-stats';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
@@ -195,11 +197,15 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const src = useRef<DiceSource>(null as unknown as DiceSource);
   if (!src.current) src.current = new DiceSource(g.current.seed, g.current.used);
   /** Log a roll and save how far the generator has advanced, together, so a resume continues the same sequence. */
-  const logRoll = (by: Player, d: [number, number], extra: Partial<GameSave> = {}) =>
-    persist({ ...extra, used: src.current.used, rollLog: [...g.current.rollLog, { by, d }] });
-  const rollFor = (by: Player): [number, number] => {
+  // Each roll also keeps the position and cube it was rolled into, so the review can measure its luck.
+  const logRoll = (by: Player, d: [number, number], at: Position, extra: Partial<GameSave> = {}, open = false) => {
+    const { value: cv, owner: co } = g.current.cube;
+    const entry: RollEntry = { by, d, pid: positionId(at, by), cv, co, ...(open ? { open } : {}) };
+    persist({ ...extra, used: src.current.used, rollLog: [...g.current.rollLog, entry] });
+  };
+  const rollFor = (by: Player, at: Position): [number, number] => {
     const d = src.current.roll();
-    logRoll(by, d);
+    logRoll(by, d, at);
     return d;
   };
 
@@ -228,7 +234,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setPhase('busy');
     const { first, dice: d } = src.current.opening();
     // Saved with the dice, so quitting during the pause resumes this very opening roll.
-    logRoll(first, d, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] });
+    logRoll(first, d, p0, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] }, true);
     sfx('roll');
     setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
     await wait(1600);
@@ -440,7 +446,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       persist({ cube: c });
       setPhase('bot');
     }
-    const d = opening ?? rollFor(1);
+    const d = opening ?? rollFor(1, p);
     persist({ pos: p, toAct: 1, dice: d }); // a resumed bot turn keeps these dice
     const remaining = diceToUse(d);
     sfx('roll');
@@ -515,7 +521,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       rating.current.then(() => {
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
-        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
+        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog, points: won ? points : -points } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
         setCard({
           icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
@@ -752,7 +758,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (phase !== 'roll') return;
     rateCube(cubeJob.current, 0, 'no double');
     sfx('roll');
-    beginHuman(pos, rollFor(0));
+    beginHuman(pos, rollFor(0, pos));
   };
 
   // ---- resign ----------------------------------------------------------

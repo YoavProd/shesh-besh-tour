@@ -69,6 +69,8 @@ export interface LastReview {
   /** The finished game's dice (older saves lack them). */
   seed?: string;
   rollLog?: RollEntry[];
+  /** Points you won (+) or lost (−) this game, cube and gammons included. */
+  points?: number;
 }
 
 /** 0–100 score: each move is worth 100·e^(−4·loss), averaged. */

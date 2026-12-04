@@ -2415,3 +2415,9 @@ textarea {
 
 /* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
 .game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* SH-2: luck */
+.dc-luck td b { font-variant-numeric: tabular-nums; }
+.dc-luckline { margin: 12px 0 0; font-size: calc(13px * var(--fs, 1)); line-height: 1.4; }
+.dc-luckline b { font-variant-numeric: tabular-nums; }
+.dc-luckline small { display: block; margin-top: 2px; color: var(--muted); font-size: calc(11px * var(--fs, 1)); }

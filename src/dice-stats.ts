@@ -3,6 +3,13 @@ import type { Player } from './engine/board';
 export interface RollEntry {
   by: Player;
   d: [number, number];
+  /** Position before the roll (gnubg Position ID, roller on roll), for luck. Missing in older games. */
+  pid?: string;
+  /** Cube value and owner when rolled. */
+  cv?: number;
+  co?: Player | null;
+  /** The opening roll (never a double). */
+  open?: boolean;
 }
 
 export interface SumBar {
