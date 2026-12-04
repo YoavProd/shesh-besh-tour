@@ -2312,7 +2312,6 @@ textarea {
   .blog.ls > .topbar button.icon { height: 40px; }
   .ls-text { padding: 4px 10px; }
 }
-=======
 /* Verifiable dice: seed line + Dice card */
 /* Dice card (Review): actual vs expected */
 .dice-card { --dc-more: #c8821e; --dc-less: #3f7fb5; text-align: left; }
@@ -2361,4 +2360,3 @@ textarea {
 /* Cards with 3+ buttons (training end-of-game) wrap to two per row instead of running off a 375px screen. */
 .card .row:has(> :nth-child(3)) { flex-wrap: wrap; }
 .card .row:has(> :nth-child(3)) > button { flex: 1 1 calc(50% - 5px); }
->>>>>>> origin/main
