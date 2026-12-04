@@ -24,8 +24,11 @@ const STAGES: { id: 'concept' | 'example' | 'quiz'; label: string }[] = [
 /** Pips (1–24) a play touches, to outline them on the board. */
 const touched = (moves: Move[]) => [...new Set(moves.flatMap((m) => [m.from, m.to]).filter((p) => p >= 1 && p <= 24))];
 
+/** The cube as drawn: a double on offer sits centred at twice the current value. */
+const cubeOf = (s: { doubled: boolean; cube: { value: number; owner: 0 | 1 | null } }) => (s.doubled ? { value: s.cube.value * 2, owner: null } : s.cube);
+
 /** The lesson's position, read-only: the board as a picture, never a control. */
-function LessonBoard({ profile, pos, dice, used, cube, marks, best }: { profile: Profile; pos: Position; dice?: [number, number] | null; used?: boolean[]; cube?: { value: number; owner: null }; marks?: number[]; best?: Move[] }) {
+function LessonBoard({ profile, pos, dice, used, cube, marks, best }: { profile: Profile; pos: Position; dice?: [number, number] | null; used?: boolean[]; cube?: { value: number; owner: 0 | 1 | null }; marks?: number[]; best?: Move[] }) {
   const values = dice ? diceToUse(dice) : [];
   return (
     <div class="boardwrap bl-board">
@@ -135,7 +138,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
       <div class="blog ls">
         {header}
         {steps}
-        <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={s.doubled ? { value: 2, owner: null } : undefined} />
+        <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={cubeOf(s)} />
         <section class="bl-panel ls-text" aria-label="Concept">
           <p class="ls-body">{lesson.concept.text}</p>
         </section>
@@ -213,7 +216,7 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
     <div class="blog ls">
       {header}
       {steps}
-      <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={state.doubled ? { value: 2, owner: null } : undefined} />
+      <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={cubeOf(state)} />
       <section class="bl-panel ls-text" aria-label="Worked example">
         <p class="ls-count">
           Step {at + 1} of {n}
@@ -290,7 +293,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
     <div class="blog ls">
       {header}
       {steps}
-      <LessonBoard profile={profile} pos={s.pos} dice={item.kind === 'checker' ? s.dice : null} cube={s.doubled ? { value: 2, owner: null } : undefined} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} />
+      <LessonBoard profile={profile} pos={s.pos} dice={item.kind === 'checker' ? s.dice : null} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} />
       <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
         <p class="ls-count">
           Question {index + 1} of {lesson.quiz.length}

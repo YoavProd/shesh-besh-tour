@@ -25,8 +25,8 @@ describe('lesson content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('ships the two lessons of this release, free and in order', () => {
-    expect(LESSONS.map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies']);
+  it('ships the ten lessons, in teaching order', () => {
+    expect(LESSONS.map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
   });
 
   for (const l of LESSONS) {
