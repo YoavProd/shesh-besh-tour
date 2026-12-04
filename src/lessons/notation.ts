@@ -32,3 +32,18 @@ export function parseStep(token: string): { from: number; to: number } | null {
   if (!m) return null;
   return { from: m[1] === 'bar' ? BAR : Number(m[1]), to: m[2] === 'off' ? 0 : Number(m[2]) };
 }
+
+const MOVE = /(?:bar|\d{1,2})(?:\/(?:\d{1,2}|off|bar)\*?)+(?:\(\d\))?/g;
+
+// One move in plain words: 13/7 then 6, twice, becomes "13 → 7 → 6 ×2".
+const spell = (m: string) =>
+  m
+    .replace(/\((\d)\)$/, ' ×$1')
+    .replace(/\*/g, ' (hit)')
+    .replace(/\//g, ' → ');
+
+/** A whole play as a list: "6/5* 8/5" becomes "6 → 5 (hit), 8 → 5". */
+export const readablePlay = (play: string) => play.split(' ').map(spell).join(', ');
+
+/** Prose with every move spelled out, so "24/20 13/11" reads "24 → 20, 13 → 11". */
+export const readableText = (text: string) => text.replace(new RegExp(`${MOVE.source}(?: ${MOVE.source})*`, 'g'), readablePlay);

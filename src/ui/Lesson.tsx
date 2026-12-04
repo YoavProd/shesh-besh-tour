@@ -7,7 +7,7 @@ import type { Profile } from '../economy';
 import { LESSONS } from '../lessons';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
 import { Graded, parseItem } from '../lessons/grade';
-import { parseStep } from '../lessons/notation';
+import { parseStep, readablePlay, readableText } from '../lessons/notation';
 import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, setProgress, startExample, startQuiz } from '../lessons/progress';
 import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
 import { Board } from './Board';
@@ -140,7 +140,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
         {steps}
         <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={cubeOf(s)} />
         <section class="bl-panel ls-text" aria-label="Concept">
-          <p class="ls-body">{lesson.concept.text}</p>
+          <p class="ls-body">{readableText(lesson.concept.text)}</p>
         </section>
         <nav class="actions bl-nav" aria-label="Lesson navigation">
           <button
@@ -221,7 +221,7 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
         <p class="ls-count">
           Step {at + 1} of {n}
         </p>
-        <p class="ls-body">{step.caption}</p>
+        <p class="ls-body">{readableText(step.caption)}</p>
       </section>
       <nav class="actions bl-nav" aria-label="Lesson navigation">
         <button class="secondary" onClick={() => (at === 0 ? goConcept() : to(at - 1))}>
@@ -245,7 +245,7 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
 }
 
 const ANSWER_TEXT: Record<string, string> = { double: 'Double', 'no double': 'No double', take: 'Take', pass: 'Pass' };
-const label = (a: string) => ANSWER_TEXT[a] ?? a;
+const label = (a: string) => ANSWER_TEXT[a] ?? readablePlay(a);
 
 interface QuizProps {
   lesson: LessonData;
@@ -326,7 +326,10 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
         {done && (
           <>
             <div class={`ls-result ${graded!.right ? 'right' : 'wrong'}`} role="status">
-              <p class="ls-head">{graded!.right ? 'Correct' : 'Not this time'}</p>
+              <p class="ls-head">
+                {graded!.right ? 'Correct' : 'Not this time'}
+                {!graded!.right && graded!.loss > 0.0005 && <span class="ls-loss"> · gives up {graded!.loss.toFixed(2)} in equity</span>}
+              </p>
               <dl class="ls-ans">
                 <dt>You chose</dt>
                 <dd class="mv">{label(pick!)}</dd>
@@ -337,11 +340,10 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
                   </>
                 )}
               </dl>
-              {!graded!.right && graded!.loss > 0.0005 && <p class="ls-loss">Your choice gives up {graded!.loss.toFixed(2)} in equity.</p>}
             </div>
             <div class="ls-why">
               <h3>Why</h3>
-              {item.why.split(/(?<=[.!?])\s+/).map((t) => (
+              {readableText(item.why).split(/(?<=[.!?])\s+/).map((t) => (
                 <p>{t}</p>
               ))}
             </div>
