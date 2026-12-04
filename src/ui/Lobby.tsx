@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
+import { backupFileName, backupSummary, readBackup, saveFile, writeBackup } from '../backup';
 import {
   botById,
   canLoan,
   champOpponent,
   enterChamp,
   exportCode,
-  importCode,
   Item,
   ITEMS,
   ItemKind,
@@ -570,14 +570,27 @@ function MeTab({ profile, update }: LobbyProps) {
     }
   };
 
-  const restore = () => {
-    const p = importCode(code);
-    if (!p) return setMsg("That backup code isn't valid. Make sure you copied all of it.");
-    if (confirm(`Replace your progress with this backup (${fmt(p.coins)} coins)?`)) {
+  const apply = (p: Profile | null, bad: string) => {
+    if (!p) return setMsg(bad);
+    if (confirm(`Replace your progress with this backup (${backupSummary(p)})? Your current progress will be lost.`)) {
       update(() => p);
       setCode('');
       setMsg('Progress restored.');
     }
+  };
+  const restore = () => apply(readBackup(code), "That backup code isn't valid. Make sure you copied all of it.");
+
+  // DI-4: a backup file the player keeps in Files, iCloud Drive or Downloads.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const saveBackup = async () => {
+    const name = backupFileName();
+    const r = await saveFile(writeBackup(profile), name);
+    if (r !== 'cancelled') setMsg(r === 'shared' ? `Backup shared as ${name}.` : `Backup saved as ${name} (in your downloads).`);
+  };
+  const restoreFile = async (f: File | undefined) => {
+    if (!f) return;
+    apply(readBackup(await f.text()), `${f.name} isn't a Shesh Besh backup.`);
+    if (fileInput.current) fileInput.current.value = '';
   };
 
   return (
@@ -699,17 +712,29 @@ function MeTab({ profile, update }: LobbyProps) {
       </Group>
 
       <h3>Backup</h3>
-      <p class="fine">Progress lives on this phone. A backup code lets you restore it if the app's data gets cleared.</p>
+      <p class="fine">Progress lives on this device: coins, unlocks, stats, your blunder log, drills, lessons and settings. Save a backup file to restore it if the app's data gets cleared or you move to another device.</p>
       <div class="row">
-        <button class="secondary" onClick={copy}>
-          Copy backup code
+        <button class="secondary" onClick={saveBackup}>
+          Save backup file
         </button>
-        <button class="secondary" onClick={restore} disabled={!code.trim()}>
-          Restore
+        <button class="secondary" onClick={() => fileInput.current?.click()}>
+          Restore from file
         </button>
       </div>
-      <textarea placeholder="Paste a backup code to restore" value={code} onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)} />
-      {msg && <p class="fine">{msg}</p>}
+      <input ref={fileInput} type="file" accept=".json,application/json,text/plain" hidden onChange={(e) => restoreFile((e.target as HTMLInputElement).files?.[0])} />
+      {msg && <p class="fine" role="status">{msg}</p>}
+      <details class="backup-code">
+        <summary>Use a backup code instead</summary>
+        <div class="row">
+          <button class="secondary" onClick={copy}>
+            Copy backup code
+          </button>
+          <button class="secondary" onClick={restore} disabled={!code.trim()}>
+            Restore
+          </button>
+        </div>
+        <textarea placeholder="Paste a backup code to restore" value={code} onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)} />
+      </details>
       <button
         class="danger"
         onClick={() => {

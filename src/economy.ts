@@ -381,10 +381,15 @@ export const exportCode = (p: Profile) => btoa(unescape(encodeURIComponent(JSON.
 /** Parse a backup code; null if it isn't a valid save. */
 export function importCode(code: string): Profile | null {
   try {
-    const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-    if (data?.v !== 1 || typeof data.coins !== 'number' || !Array.isArray(data.owned)) return null;
-    return withLoggedReview(withSeedIn({ ...newProfile(), ...data }));
+    return fromSave(JSON.parse(decodeURIComponent(escape(atob(code.trim())))));
   } catch {
     return null;
   }
+}
+
+/** A saved profile object (from a backup code or file) as a full profile, newer settings defaulted; null if it isn't one. */
+export function fromSave(data: unknown): Profile | null {
+  const d = data as Partial<Profile> | null;
+  if (!d || typeof d !== 'object' || Array.isArray(d) || d.v !== 1 || typeof d.coins !== 'number' || !Array.isArray(d.owned)) return null;
+  return withLoggedReview(withSeedIn({ ...newProfile(), ...d }));
 }
