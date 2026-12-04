@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, openingRoll, rollDice, ruleTag, WinKind } from '../engine/game';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
@@ -246,7 +246,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       await wait(1600);
       return botTurn(p);
     }
-    const race = profile.autoFinish && made.length === 0 && autoFinishable(p, cubeOff(g.current.cube, g.current.match));
+    const race = profile.autoFinish && made.length === 0 && autoFinishable(p);
     if ((t.targets.size === 1 && made.length === 0) || race) {
       setPhase('busy');
       setNote(race ? 'Race is decided. Bearing off for you.' : 'Only one way to play. Moving for you.');
@@ -701,7 +701,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   };
 
   /** The race is decided: offer to play it out (and keep doing so) instead of the Settings toggle. */
-  const raceNow = phase === 'move' && !profile.autoFinish && !!turn && turn.made.length === 0 && autoFinishable(turn.start, cubeOff(cube, match));
+  const raceNow = phase === 'move' && !profile.autoFinish && !!turn && turn.made.length === 0 && autoFinishable(turn.start);
   const autoFinishNow = () => {
     if (!turn) return;
     update((p) => ({ ...p, autoFinish: true }));
@@ -719,6 +719,16 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   // The hint's play, drawn as arrows while the board is still at the start of the turn (Board resolves the coordinates).
   const plays = hint && turn && turn.made.length === 0 ? [{ start: turn.start, moves: hint.play.moves }] : [];
+
+  // Closed out from the bar: no roll can move, so skip the throw (and the wait) and pass the turn.
+  useEffect(() => {
+    if (phase !== 'roll' || !closedOut(pos, 0)) return;
+    setPhase('busy');
+    setNote("Closed out: no way to enter. Your turn passes.");
+    wait(1200).then(() => {
+      if (alive.current) botTurn(pos);
+    });
+  }, [phase, pos]);
 
   const roll = () => {
     if (phase !== 'roll') return;
