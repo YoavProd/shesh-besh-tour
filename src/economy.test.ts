@@ -8,6 +8,8 @@ import {
   finishChampMatch,
   hintPrice,
   importCode,
+  loadProfile,
+  newGame,
   recordGame,
   newProfile,
   prizes,
@@ -80,15 +82,42 @@ describe('economy', () => {
     expect(importCode(exportCode({ ...newProfile(), commit: 'confirm' }))!.commit).toBe('confirm');
   });
 
-  it('keeps hints free unless the player opts into the hint tax, and defaults the new settings for old backups', () => {
+  it('charges for hints at tables and championships but never in training, and defaults the new settings for old backups', () => {
     const table = { type: 'table', id: 'cafe' } as const;
-    expect(hintPrice(table, undefined)).toBe(0);
-    expect(hintPrice({ type: 'champ' }, 'local')).toBe(0);
-    expect(hintPrice(table, undefined, true)).toBeGreaterThan(0);
-    expect(hintPrice({ type: 'champ' }, 'local', true)).toBe(5);
-    expect(hintPrice({ type: 'train', level: 2 }, undefined, true)).toBe(0);
-    const { competition: _a, hintTax: _b, trainLength: _c, hidePips: _d, ...old } = newProfile();
+    expect(hintPrice(table, undefined)).toBeGreaterThan(0);
+    expect(hintPrice({ type: 'champ' }, 'local')).toBe(10);
+    expect(hintPrice({ type: 'train', level: 2 }, undefined)).toBe(0);
+    const { competition: _a, trainLength: _c, hidePips: _d, ...old } = newProfile();
     const p = importCode(exportCode(old as never))!;
-    expect([p.competition, p.hintTax, p.trainLength, p.hidePips]).toEqual([false, false, 0, true]);
+    expect([p.competition, p.trainLength, p.hidePips]).toEqual([false, 0, true]);
+  });
+});
+
+describe('verifiable dice saves', () => {
+  const g = globalThis as { localStorage?: unknown };
+
+  it('old_save_without_seed_loads', () => {
+    const old = JSON.parse(JSON.stringify(newProfile()));
+    const game = { ...newGame({ type: 'train', level: 2 }, 'x', 0), fresh: false, dice: [3, 5], toAct: 0 } as Record<string, unknown>;
+    delete game.seed;
+    delete game.diceVersion;
+    delete game.used;
+    delete game.rollLog;
+    old.game = game;
+    g.localStorage = { getItem: () => JSON.stringify(old), setItem: () => {} };
+    const p = loadProfile();
+    expect(p.game!.seed).toMatch(/^[0-9a-f]{12}$/);
+    expect(p.game!.used).toBe(0);
+    expect(p.game!.rollLog).toEqual([]);
+    expect(p.game!.dice).toEqual([3, 5]);
+    // and through a backup code
+    expect(importCode(exportCode({ ...p, game: { ...p.game!, seed: undefined as never } }))!.game!.seed).toMatch(/^[0-9a-f]{12}$/);
+    delete g.localStorage;
+  });
+
+  it('newGame keeps a given seed (replay) and draws a fresh one otherwise', () => {
+    const a = newGame({ type: 'train', level: 2 }, 'x', 0, 'abcabcabcabc');
+    expect(a.seed).toBe('abcabcabcabc');
+    expect(newGame({ type: 'train', level: 2 }, 'x', 0).seed).not.toBe(newGame({ type: 'train', level: 2 }, 'x', 0).seed);
   });
 });

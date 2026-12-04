@@ -665,9 +665,6 @@ function MeTab({ profile, update }: LobbyProps) {
             <Switch on={profile.hidePips} set={(v) => update((p) => ({ ...p, hidePips: v }))} />
           </Row>
         )}
-        <Row title="Hint tax" hint="Best-move hints cost coins at tables and in championships. Always free in training.">
-          <Switch on={profile.hintTax} set={(v) => update((p) => ({ ...p, hintTax: v }))} />
-        </Row>
       </Group>
 
       <Group title="Analysis">

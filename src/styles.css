@@ -1981,6 +1981,7 @@ textarea {
   .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; } /* cube decisions: no alternatives list */
   .review .topbar { grid-area: top; min-height: 0; align-self: center; }
   .review .topbar button.icon { width: 40px; height: 40px; }
+  .review .topbar { flex-direction: column; gap: 6px; }
   .review .topbar .ctx { display: none; }
   .rv-sum { grid-area: sum; min-width: 0; }
   .strip { grid-area: strip; }
@@ -2311,3 +2312,53 @@ textarea {
   .blog.ls > .topbar button.icon { height: 40px; }
   .ls-text { padding: 4px 10px; }
 }
+=======
+/* Verifiable dice: seed line + Dice card */
+/* Dice card (Review): actual vs expected */
+.dice-card { --dc-more: #c8821e; --dc-less: #3f7fb5; text-align: left; }
+.dice-card h3 { margin: 0 0 8px; font-size: 15px; }
+.dc-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+.dc-table th { font-weight: 600; text-align: right; padding: 2px 0 4px; }
+.dc-table th:first-child { text-align: left; font-weight: 500; color: var(--muted); }
+.dc-table td { text-align: right; font-variant-numeric: tabular-nums; padding: 2px 0; }
+.dc-table small { color: var(--muted); font-size: 11px; }
+.dc-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--hairline-gold, currentColor); border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+.dc-seg button { min-height: 36px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; cursor: pointer; }
+.dc-seg button.on { background: var(--gold, #8a5a14); color: var(--surface-1, #fff); }
+.dc-legend { margin: 0 0 8px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.dc-legend .sw { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-left: 6px; }
+.dc-legend .sw:first-child { margin-left: 0; }
+.dc-legend .sw.act { background: var(--dc-more); }
+.dc-legend .sw.exp { height: 0; border-top: 2px solid var(--text); width: 14px; border-radius: 0; }
+.dc-legend .sw.more { background: var(--dc-more); }
+.dc-legend .sw.less { background: var(--dc-less); }
+.dc-users { display: grid; gap: 12px; }
+@media (min-width: 640px) { .dc-users { grid-template-columns: 1fr 1fr; } }
+.dc-user h4 { margin: 0 0 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: baseline; }
+.dc-user h4 small { color: var(--muted); font-weight: 400; font-size: 11px; }
+.dc-sums { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
+.dc-col { display: flex; flex-direction: column; align-items: stretch; }
+.dc-plot { position: relative; height: 76px; border-bottom: 1px solid var(--muted); }
+.dc-act { position: absolute; left: 14%; right: 14%; bottom: 0; background: var(--dc-more); border-radius: 2px 2px 0 0; min-height: 0; }
+.dc-act em { position: absolute; left: 50%; transform: translateX(-50%); top: -14px; z-index: 2; padding: 0 2px; background: var(--surface-1, #fff); border-radius: 3px; text-align: center; font-style: normal; font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; }
+.dc-exp { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--text); z-index: 1; }
+.dc-col > span { text-align: center; font-size: 11px; color: var(--muted); padding-top: 2px; }
+.dc-grid { display: grid; grid-template-columns: 16px repeat(6, minmax(0, 1fr)); gap: 2px; }
+.dc-axis { text-align: center; font-size: 11px; color: var(--muted); line-height: 18px; }
+.dc-cell { aspect-ratio: 1.4; display: grid; place-items: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 4px; background-clip: padding-box; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .25); }
+.dc-cell.dbl { box-shadow: inset 0 0 0 2px var(--text); }
+.dc-foot { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+/* Landscape phones: the card goes two-column (key figures left, charts right) so the charts get the height. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .card:has(.dice-card) { width: min(780px, 100%); padding-top: 14px; }
+  .dice-card { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .dice-card .dc-seg { margin-bottom: 8px; }
+  .dc-cell { aspect-ratio: 2.4; font-size: 12px; }
+  .dc-plot { height: 100px; }
+  .dc-foot { margin-top: 4px; }
+}
+/* Cards with 3+ buttons (training end-of-game) wrap to two per row instead of running off a 375px screen. */
+.card .row:has(> :nth-child(3)) { flex-wrap: wrap; }
+.card .row:has(> :nth-child(3)) > button { flex: 1 1 calc(50% - 5px); }
+>>>>>>> origin/main
