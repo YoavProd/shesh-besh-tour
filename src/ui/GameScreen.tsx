@@ -157,7 +157,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Ratings run one after another; the end-of-game score waits for the last one.
   const rating = useRef<Promise<void>>(Promise.resolve());
   const rateSeq = useRef(0);
-  const price = hintPrice(ctx, profile.champ?.tier, profile.hintTax);
+  const price = hintPrice(ctx, profile.champ?.tier);
   /** Competition mode hides every aid while you play; the review afterwards shows it all. */
   const aids = !profile.competition;
   const showPips = aids || !profile.hidePips;
