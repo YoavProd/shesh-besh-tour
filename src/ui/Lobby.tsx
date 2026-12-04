@@ -643,6 +643,15 @@ function MeTab({ profile, update }: LobbyProps) {
             ))}
           </div>
         </Row>
+        <Row title="Text size" hint="Makes text larger across the whole app." as="div">
+          <div class="set-seg" role="radiogroup" aria-label="Text size">
+            {([[100, 'Normal'], [118, 'Large'], [136, 'Larger']] as const).map(([v, name]) => (
+              <button role="radio" aria-checked={profile.textSize === v} class={profile.textSize === v ? 'on' : ''} onClick={() => update((p) => ({ ...p, textSize: v }))}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </Row>
         <Row title="Sound">
           <Switch on={profile.sound} set={(v) => update((p) => ({ ...p, sound: v }))} />
         </Row>
