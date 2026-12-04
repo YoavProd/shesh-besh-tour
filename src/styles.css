@@ -2415,3 +2415,6 @@ textarea {
 
 /* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
 .game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Blunder log export (DI-9) */
+.bl-export { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 8px; }
+.bl-export .fine { flex: 1 1 100%; }
