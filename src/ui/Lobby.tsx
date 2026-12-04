@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import {
   botById,
@@ -176,6 +177,16 @@ function PlayTab(props: LobbyProps) {
             </span>
             <span class="tile-side">{drillable < DRILL_MIN ? <IconLock size={16} /> : 'Start ›'}</span>
           </button>
+          <Group>
+            <Row title="Match length" hint="Money game, or first to 1 to 25 points.">
+              <select class="set-select" value={profile.trainLength} onChange={(e) => update((p) => ({ ...p, trainLength: Number((e.target as HTMLSelectElement).value) }))}>
+                <option value="0">Money</option>
+                {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
+                  <option value={n}>{n === 1 ? '1 point' : `${n} points`}</option>
+                ))}
+              </select>
+            </Row>
+          </Group>
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
             <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
@@ -612,65 +623,70 @@ function MeTab({ profile, update }: LobbyProps) {
         </div>
       )}
 
-      <h3>Settings</h3>
-      <label class="toggle">
-        <span>Sound</span>
-        <input type="checkbox" checked={profile.sound} onChange={(e) => update((p) => ({ ...p, sound: (e.target as HTMLInputElement).checked }))} />
-      </label>
+      <Group title="Playing">
+        <Row title="Confirm my turn" hint="Tap Confirm to end your turn. You can undo until then.">
+          <Switch on={profile.commit === 'confirm'} set={(v) => update((p) => ({ ...p, commit: v ? 'confirm' : 'auto' }))} />
+        </Row>
+        <Row title="Auto-finish races" hint="Once a race is decided, bears off the most checkers for you.">
+          <Switch on={profile.autoFinish} set={(v) => update((p) => ({ ...p, autoFinish: v }))} />
+        </Row>
+        <Row title="Bear-off tray" as="div">
+          <div class="set-seg" role="radiogroup" aria-label="Bear-off tray side">
+            {(['left', 'right'] as const).map((side) => (
+              <button role="radio" aria-checked={profile.bearOff === side} class={profile.bearOff === side ? 'on' : ''} onClick={() => update((p) => ({ ...p, bearOff: side }))}>
+                {side === 'left' ? 'Left' : 'Right'}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row title="Sound">
+          <Switch on={profile.sound} set={(v) => update((p) => ({ ...p, sound: v }))} />
+        </Row>
+      </Group>
 
-      <label class="toggle">
-        <span>Confirm my turn before it ends</span>
-        <input
-          type="checkbox"
-          checked={profile.commit === 'confirm'}
-          onChange={(e) => update((p) => ({ ...p, commit: (e.target as HTMLInputElement).checked ? 'confirm' : 'auto' }))}
-        />
-      </label>
+      <Group title="Hints and coaching">
+        <Row title="Training tutor" hint="Warns before a play that loses this much or more.">
+          <select class="set-select" value={String(profile.tutor)} onChange={(e) => update((p) => ({ ...p, tutor: Number((e.target as HTMLSelectElement).value) }))}>
+            <option value="0.04">Doubtful +</option>
+            <option value="0.08">Errors +</option>
+            <option value="0.16">Blunders</option>
+            <option value="0">Off</option>
+          </select>
+        </Row>
+        <Row title="Competition mode" hint="Hides hints, ratings, win chance and the tutor while you play. The review shows everything after.">
+          <Switch on={profile.competition} set={(v) => update((p) => ({ ...p, competition: v }))} />
+        </Row>
+        {profile.competition && (
+          <Row sub title="Hide pip counts">
+            <Switch on={profile.hidePips} set={(v) => update((p) => ({ ...p, hidePips: v }))} />
+          </Row>
+        )}
+        <Row title="Hint tax" hint="Best-move hints cost coins at tables and in championships. Always free in training.">
+          <Switch on={profile.hintTax} set={(v) => update((p) => ({ ...p, hintTax: v }))} />
+        </Row>
+      </Group>
 
-      <label class="toggle">
-        <span>Bear-off tray on the</span>
-        <select value={profile.bearOff} onChange={(e) => update((p) => ({ ...p, bearOff: (e.target as HTMLSelectElement).value as 'right' | 'left' }))}>
-          <option value="right">Right</option>
-          <option value="left">Left</option>
-        </select>
-      </label>
+      <Group title="Analysis">
+        <Row title="Match equity table" hint="Used to judge match-play decisions.">
+          <select class="set-select" value={profile.met} onChange={(e) => update((p) => ({ ...p, met: (e.target as HTMLSelectElement).value as MetId }))}>
+            {(Object.keys(MET_NAMES) as MetId[]).map((id) => (
+              <option value={id}>{MET_NAMES[id]}</option>
+            ))}
+          </select>
+        </Row>
+      </Group>
 
-      <label class="toggle">
-        <span>Auto-finish races (max bear-off)</span>
-        <input type="checkbox" checked={profile.autoFinish} onChange={(e) => update((p) => ({ ...p, autoFinish: (e.target as HTMLInputElement).checked }))} />
-      </label>
-
-      <label class="toggle">
-        <span>Training tutor</span>
-        <select value={String(profile.tutor)} onChange={(e) => update((p) => ({ ...p, tutor: Number((e.target as HTMLSelectElement).value) }))}>
-          <option value="0.04">Doubtful plays and worse</option>
-          <option value="0.08">Errors and blunders</option>
-          <option value="0.16">Blunders only</option>
-          <option value="0">Off</option>
-        </select>
-      </label>
-
-      <label class="toggle">
-        <span>Share anonymous usage</span>
-        <input
-          type="checkbox"
-          checked={share}
-          onChange={(e) => {
-            const on = (e.target as HTMLInputElement).checked;
-            setConsent(on, { games: s.games, wins: s.wins, gammons: s.gammons, titles: Object.values(s.titles).reduce((a, b) => a + b, 0) });
-            setShare(on);
-          }}
-        />
-      </label>
-
-      <label class="toggle">
-        <span>Match equity table</span>
-        <select value={profile.met} onChange={(e) => update((p) => ({ ...p, met: (e.target as HTMLSelectElement).value as MetId }))}>
-          {(Object.keys(MET_NAMES) as MetId[]).map((id) => (
-            <option value={id}>{MET_NAMES[id]}</option>
-          ))}
-        </select>
-      </label>
+      <Group title="Privacy">
+        <Row title="Share anonymous usage" hint="Which modes you play and whether you win. No name, no email.">
+          <Switch
+            on={share}
+            set={(on) => {
+              setConsent(on, { games: s.games, wins: s.wins, gammons: s.gammons, titles: Object.values(s.titles).reduce((a, b) => a + b, 0) });
+              setShare(on);
+            }}
+          />
+        </Row>
+      </Group>
 
       <h3>Backup</h3>
       <p class="fine">Progress lives on this phone. A backup code lets you restore it if the app's data gets cleared.</p>
@@ -706,3 +722,31 @@ function MeTab({ profile, update }: LobbyProps) {
     </>
   );
 }
+
+/** A titled card of settings rows. */
+function Group({ title, children }: { title?: string; children: ComponentChildren }) {
+  return (
+    <>
+      {title && <h3>{title}</h3>}
+      <div class="set-group">{children}</div>
+    </>
+  );
+}
+
+/** One setting: a title, an optional line of explanation, and its control on the right. A label, so tapping anywhere on the row flips its switch. */
+function Row({ title, hint, sub, as, children }: { title: string; hint?: string; sub?: boolean; as?: 'div'; children: ComponentChildren }) {
+  const Tag = as ?? 'label';
+  return (
+    <Tag class={`set-row${sub ? ' sub' : ''}`}>
+      <span class="set-text">
+        <strong>{title}</strong>
+        {hint && <small>{hint}</small>}
+      </span>
+      {children}
+    </Tag>
+  );
+}
+
+const Switch = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => (
+  <input type="checkbox" role="switch" class="switch" checked={on} onChange={(e) => set((e.target as HTMLInputElement).checked)} />
+);

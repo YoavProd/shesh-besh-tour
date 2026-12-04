@@ -157,7 +157,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Ratings run one after another; the end-of-game score waits for the last one.
   const rating = useRef<Promise<void>>(Promise.resolve());
   const rateSeq = useRef(0);
-  const price = hintPrice(ctx, profile.champ?.tier);
+  const price = hintPrice(ctx, profile.champ?.tier, profile.hintTax);
+  /** Competition mode hides every aid while you play; the review afterwards shows it all. */
+  const aids = !profile.competition;
+  const showPips = aids || !profile.hidePips;
 
   const persist = (patch: Partial<GameSave>) => {
     g.current = { ...g.current, ...patch };
@@ -265,6 +268,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     };
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;
+    if (!aids) return;
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
     const coachNow = grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why);
     setCoach(playedBest ? coachNow : { ...coachNow, replay: { start: t.start, best: best.play.moves } });
@@ -315,7 +319,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   // Training: re-read your win chance each time it's your turn to roll, so the bar shows how the game swings.
   useEffect(() => {
-    if (!training || phase !== 'roll') return;
+    if (!training || !aids || phase !== 'roll') return;
     let live = true;
     winChance(pos, 0).then((w) => live && w !== null && setWin((o) => (o && Math.abs(o.now - w) < 1e-9 ? o : { now: w, prev: o ? o.now : null, n: (o?.n ?? 0) + 1 })));
     return () => void (live = false);
@@ -337,7 +341,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   /** Your turn is complete: with the tutor on in training, check the play first and warn if it's a mistake. */
   const endTurn = async (t: Turn) => {
     const limit = profile.tutor;
-    if (!training || !limit || t.made.length === 0) return finishHuman(t);
+    if (!training || !aids || !limit || t.made.length === 0) return finishHuman(t);
     setPhase('busy');
     setNote('Checking your play…');
     const job = hintJob.current ?? bestPlay(t.start, 0, t.dice, g.current.cube.owner);
@@ -798,15 +802,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               <small>/{match.length}</small>
             </div>
           )}
-          <div class="pip">
-            {pipCount(pos, 1)}
-            <small>pips</small>
-          </div>
+          {showPips && (
+            <div class="pip">
+              {pipCount(pos, 1)}
+              <small>pips</small>
+            </div>
+          )}
         </div>
       </div>
 
       <div class="boardwrap">
-        {training && win && <WinBar now={win.now} prev={win.prev} n={win.n} />}
+        {training && aids && win && <WinBar now={win.now} prev={win.prev} n={win.n} />}
       <Board
         mirror={profile.bearOff === 'left'}
         pos={pos}
@@ -869,15 +875,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
               <small>/{match.length}</small>
             </div>
           )}
-          {training && win && (
+          {training && aids && win && (
             <div class="pip winpct" title="Your chance to win">
               {Math.round(win.now * 100)}%<small>win</small>
             </div>
           )}
-          <div class="pip">
-            {pipCount(pos, 0)}
-            <small>pips</small>
-          </div>
+          {showPips && (
+            <div class="pip">
+              {pipCount(pos, 0)}
+              <small>pips</small>
+            </div>
+          )}
         </div>
       </div>
 
@@ -889,7 +897,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Show me
               </button>
             )}
-            {training && canOffer && (
+            {training && aids && canOffer && (
               <button class="secondary hint" onClick={() => toggleCubeHint(false)} disabled={thinking} aria-pressed={!!cubeAdvice} aria-label="Cube hint">
                 <IconBulb size={18} />
                 {thinking ? '…' : <span class="hint-word">Hint</span>}
@@ -918,7 +926,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Auto-finish
               </button>
             )}
-            <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
+            {aids && <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
               {thinking ? (
                 '…'
               ) : (
@@ -928,7 +936,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                   {price ? fmt(price) : 'Free'}
                 </>
               )}
-            </button>
+            </button>}
             {hint && (
               <button class="primary big" onClick={playHint}>
                 Play it
@@ -1049,6 +1057,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 : `Take to play this game for ${cube.value * 2} points, or drop and give up ${cube.value} now.`}
             </p>
             {training &&
+              aids &&
               (cubeAdvice ? (
                 <CubeAdviceView a={cubeAdvice} />
               ) : (

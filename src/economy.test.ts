@@ -6,6 +6,7 @@ import {
   enterChamp,
   exportCode,
   finishChampMatch,
+  hintPrice,
   importCode,
   recordGame,
   newProfile,
@@ -77,5 +78,17 @@ describe('economy', () => {
     const { commit: _drop, ...old } = newProfile();
     expect(importCode(exportCode(old as never))!.commit).toBe('auto');
     expect(importCode(exportCode({ ...newProfile(), commit: 'confirm' }))!.commit).toBe('confirm');
+  });
+
+  it('keeps hints free unless the player opts into the hint tax, and defaults the new settings for old backups', () => {
+    const table = { type: 'table', id: 'cafe' } as const;
+    expect(hintPrice(table, undefined)).toBe(0);
+    expect(hintPrice({ type: 'champ' }, 'local')).toBe(0);
+    expect(hintPrice(table, undefined, true)).toBeGreaterThan(0);
+    expect(hintPrice({ type: 'champ' }, 'local', true)).toBe(5);
+    expect(hintPrice({ type: 'train', level: 2 }, undefined, true)).toBe(0);
+    const { competition: _a, hintTax: _b, trainLength: _c, hidePips: _d, ...old } = newProfile();
+    const p = importCode(exportCode(old as never))!;
+    expect([p.competition, p.hintTax, p.trainLength, p.hidePips]).toEqual([false, false, 0, true]);
   });
 });
