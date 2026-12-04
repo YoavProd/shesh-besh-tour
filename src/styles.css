@@ -2415,3 +2415,15 @@ textarea {
 
 /* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
 .game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Review: jump between mistakes of a chosen size (AE-9) */
+.rv-nav .rv-jump { flex: 2 1 0; min-width: 0; display: flex; gap: 0; }
+.rv-nav > button.secondary { flex: 0.8 1 0; }
+.rv-nav > button.primary { flex: 1 1 0; }
+.rv-nav .rv-jump > button { border-radius: 0; flex: none; width: 32px; min-width: 0; padding: 0; }
+.rv-nav .rv-jump > button:first-child { border-radius: var(--radius-m) 0 0 var(--radius-m); }
+.rv-nav .rv-jump > button:last-child { border-radius: 0 var(--radius-m) var(--radius-m) 0; }
+.rv-jump > button + button { margin-left: -1px; }
+.rv-nav .rv-jump > .rv-size { flex: 1 1 auto; width: auto; min-width: 0; gap: 5px; padding: 0 4px; overflow: hidden; }
+.rv-size b { font-variant-numeric: tabular-nums; }
+.rv-sw { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); flex: none; }
+.dot.dim { opacity: 0.18; }

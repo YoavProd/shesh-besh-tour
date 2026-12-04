@@ -215,3 +215,19 @@ export function brief(moves: Move[]): string {
   }
   return out.join(', ') || 'pass';
 }
+
+// ---- review navigation (AE-9) -------------------------------------------
+
+/** Sizes the review can jump between: everything from doubtful up, errors and blunders, or blunders only. */
+export type MinSize = 'doubtful' | 'error' | 'blunder';
+export const MIN_SIZES: MinSize[] = ['doubtful', 'error', 'blunder'];
+export const MIN_SIZE_LABEL: Record<MinSize, string> = { doubtful: 'Mistakes', error: 'Errors+', blunder: 'Blunders' };
+
+export const atLeast = (loss: number, min: MinSize) => TONES.indexOf(toneOf(loss)) >= TONES.indexOf(min);
+export const countAtLeast = (xs: { loss: number }[], min: MinSize) => xs.filter((x) => atLeast(x.loss, min)).length;
+
+/** Index of the nearest decision after (`dir` 1) or before (-1) `from` whose loss is at least `min`; null at the end. */
+export function findMistake(xs: { loss: number }[], from: number, dir: 1 | -1, min: MinSize): number | null {
+  for (let j = from + dir; j >= 0 && j < xs.length; j += dir) if (atLeast(xs[j].loss, min)) return j;
+  return null;
+}
