@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { initialPosition } from './engine/board';
 import type { CubeDecision } from './engine/gnubg';
 import { legalPlays } from './engine/moves';
-import { assembleAlts, cubeEntry, errorRates, notate, prBand } from './review';
+import { assembleAlts, atLeast, countAtLeast, cubeEntry, errorRates, findMistake, notate, prBand } from './review';
 
 const dec = (nd: number, dt: number, win = 0.7): CubeDecision => ({
   nd,
@@ -75,5 +75,28 @@ describe('errorRates', () => {
     expect(r.pr).toBeCloseTo((500 * 0.07) / 3);
     expect(errorRates([]).pr).toBeNull();
     expect(prBand(7.4)).toBe('Expert');
+  });
+});
+
+describe('findMistake (AE-9)', () => {
+  const at = (...losses: number[]) => losses.map((loss) => ({ loss }));
+  // tones: best, doubtful, good, blunder, error, best
+  const xs = at(0, 0.05, 0.01, 0.2, 0.1, 0);
+  it('steps forward and back to the next mistake at or above the size', () => {
+    expect(findMistake(xs, 0, 1, 'doubtful')).toBe(1);
+    expect(findMistake(xs, 1, 1, 'doubtful')).toBe(3);
+    expect(findMistake(xs, 0, 1, 'error')).toBe(3);
+    expect(findMistake(xs, 3, 1, 'error')).toBe(4);
+    expect(findMistake(xs, 3, 1, 'blunder')).toBeNull();
+    expect(findMistake(xs, 5, -1, 'blunder')).toBe(3);
+    expect(findMistake(xs, 3, -1, 'doubtful')).toBe(1);
+    expect(findMistake(xs, 1, -1, 'doubtful')).toBeNull();
+  });
+  it('counts mistakes at or above a size', () => {
+    expect(countAtLeast(xs, 'doubtful')).toBe(3);
+    expect(countAtLeast(xs, 'error')).toBe(2);
+    expect(countAtLeast(xs, 'blunder')).toBe(1);
+    expect(atLeast(0.08, 'error')).toBe(true);
+    expect(atLeast(0.079, 'error')).toBe(false);
   });
 });

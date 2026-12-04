@@ -3,7 +3,7 @@ import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById, Profile } from '../economy';
 import { explain } from '../explain';
-import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
+import { accuracy, brief, countAtLeast, countTones, findMistake, MinSize, MIN_SIZES, MIN_SIZE_LABEL, atLeast, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
@@ -90,15 +90,29 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
   const stripRef = useRef<HTMLDivElement>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
-  const counts = countTones(lr.entries);
   const go = (j: number) => (setI(j), setSel(null));
-  const nextMistake = () => {
-    const n = lr.entries.length;
-    for (let k = 1; k <= n; k++) {
-      const j = (i + k) % n;
-      if (toneOf(lr.entries[j].loss) !== 'best' && toneOf(lr.entries[j].loss) !== 'good') return go(j);
-    }
-  };
+  // AE-9: jump between mistakes of at least a chosen size; the strip dims the moves below it.
+  const [min, setMin] = useState<MinSize>('doubtful');
+  const prevErr = findMistake(lr.entries, i, -1, min);
+  const nextErr = findMistake(lr.entries, i, 1, min);
+  const nMin = countAtLeast(lr.entries, min);
+  const cycleMin = () => setMin(MIN_SIZES[(MIN_SIZES.indexOf(min) + 1) % MIN_SIZES.length]);
+  // Keyboard (gnubg-style): ←/→ step one decision, Shift+←/→ or [ ] jump between mistakes. Reads the latest state via a ref.
+  const nav = useRef({ i, min });
+  nav.current = { i, min };
+  useEffect(() => {
+    const key = (ev: KeyboardEvent) => {
+      if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
+      const dir = ev.key === 'ArrowLeft' || ev.key === '[' ? -1 : ev.key === 'ArrowRight' || ev.key === ']' ? 1 : 0;
+      if (!dir) return;
+      ev.preventDefault();
+      const { i: at, min: size } = nav.current;
+      const j = ev.shiftKey || ev.key === '[' || ev.key === ']' ? findMistake(lr.entries, at, dir, size) : at + dir;
+      if (j !== null && j >= 0 && j < lr.entries.length) go(j);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [lr]);
   useEffect(() => {
     (stripRef.current?.children[i] as HTMLElement | undefined)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [i]);
@@ -153,7 +167,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="strip" role="tablist" aria-label="Your moves" ref={stripRef}>
         {lr.entries.map((x, k) => (
-          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => go(k)}>
+          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}${atLeast(x.loss, min) ? '' : ' dim'}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => go(k)}>
             {k + 1}
           </button>
         ))}
@@ -282,9 +296,18 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <IconChevronLeft size={16} />
           Prev
         </button>
-        <button class="secondary" onClick={nextMistake} disabled={counts.best + counts.good === lr.entries.length}>
-          Next mistake
-        </button>
+        <div class="rv-jump" role="group" aria-label="Jump between mistakes">
+          <button class="secondary" aria-label={`Previous ${MIN_SIZE_LABEL[min].toLowerCase()}`} title="Previous (Shift+←)" onClick={() => prevErr !== null && go(prevErr)} disabled={prevErr === null}>
+            <IconChevronLeft size={16} />
+          </button>
+          <button class="secondary rv-size" onClick={cycleMin} aria-label={`Jumping between ${MIN_SIZE_LABEL[min].toLowerCase()} (${nMin}). Tap to change.`}>
+            <i class={`rv-sw ${min}`} />
+            {MIN_SIZE_LABEL[min]} <b>{nMin}</b>
+          </button>
+          <button class="secondary" aria-label={`Next ${MIN_SIZE_LABEL[min].toLowerCase()}`} title="Next (Shift+→)" onClick={() => nextErr !== null && go(nextErr)} disabled={nextErr === null}>
+            <IconChevronRight size={16} />
+          </button>
+        </div>
         <button class="primary" onClick={() => go(Math.min(last, i + 1))} disabled={i === last}>
           Next
           <IconChevronRight size={16} />
