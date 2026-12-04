@@ -7,6 +7,7 @@ import type { RollEntry } from './dice-stats';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 import { LogEntry, logGame } from './blunderLog';
+import type { LessonProgress } from './lessons/types';
 
 // ---- catalogue ---------------------------------------------------------
 
@@ -214,6 +215,8 @@ export interface Profile {
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
   drill: Deck;
+  /** Lesson progress by lesson id. Missing in saves from before the lessons existed. */
+  lessons: Record<string, LessonProgress>;
 }
 
 export const newProfile = (): Profile => ({
@@ -239,6 +242,7 @@ export const newProfile = (): Profile => ({
   lastReview: null,
   blunders: [],
   drill: {},
+  lessons: {},
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */

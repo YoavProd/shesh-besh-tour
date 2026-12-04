@@ -26,6 +26,7 @@ import { sfx } from '../sound';
 import { getConsent, setConsent, track } from '../analytics';
 import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { fmt } from './GameScreen';
+import { LessonList } from './Lessons';
 import pkg from '../../package.json';
 import {
   Glyph,
@@ -59,7 +60,7 @@ function TileIcon({ icon }: { icon: IconComponent }) {
 
 const REPO = 'https://github.com/YoavProd/shesh-besh-tour';
 
-export type Tab = 'play' | 'tour' | 'shop' | 'me';
+export type Tab = 'play' | 'learn' | 'tour' | 'shop' | 'me';
 
 interface LobbyProps {
   profile: Profile;
@@ -72,6 +73,7 @@ interface LobbyProps {
   reviewLast: () => void;
   openLog: () => void;
   openDrill: () => void;
+  openLesson: (id: string) => void;
   resume: () => void;
   startChampMatch: () => void;
 }
@@ -80,6 +82,7 @@ export function Lobby(props: LobbyProps) {
   const { profile, tab, setTab } = props;
   const tabs: [Tab, IconComponent, string][] = [
     ['play', IconDice, 'Play'],
+    ['learn', IconBook, 'Learn'],
     ['tour', IconTrophy, 'Tour'],
     ['shop', IconBag, 'Shop'],
     ['me', IconChart, 'Me'],
@@ -97,6 +100,7 @@ export function Lobby(props: LobbyProps) {
       </header>
       <main class="tab-body">
         {tab === 'play' && <PlayTab {...props} />}
+        {tab === 'learn' && <LessonList profile={profile} openLesson={props.openLesson} />}
         {tab === 'tour' && <TourTab {...props} />}
         {tab === 'shop' && <ShopTab {...props} />}
         {tab === 'me' && <MeTab {...props} />}

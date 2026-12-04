@@ -9,15 +9,17 @@ import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
 import { Drill } from './Drill';
 import { BlunderLog } from './BlunderLog';
+import { Lesson } from './Lesson';
 
 const BUSY = 'Finish your current game first.';
 
 export function App() {
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill'>(ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson'>(ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
+  const [lessonId, setLessonId] = useState('');
   const [consent, setConsentState] = useState(getConsent());
   setSoundEnabled(profile.sound);
 
@@ -94,7 +96,19 @@ export function App() {
 
   return (
     <div class={theme}>
-      {screen === 'drill' ? (
+      {screen === 'lesson' ? (
+        <Lesson
+          key={lessonId}
+          id={lessonId}
+          profile={profile}
+          update={update}
+          onExit={() => {
+            setTab('learn');
+            setScreen('lobby');
+          }}
+          onOpen={setLessonId}
+        />
+      ) : screen === 'drill' ? (
         <Drill profile={profile} update={update} onExit={() => setScreen('lobby')} />
       ) : screen === 'blunders' ? (
         <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
@@ -131,6 +145,10 @@ export function App() {
           reviewLast={openReview}
           openLog={() => setScreen('blunders')}
           openDrill={() => setScreen('drill')}
+          openLesson={(id) => {
+            setLessonId(id);
+            setScreen('lesson');
+          }}
           resume={play}
           startChampMatch={startChampMatch}
         />
