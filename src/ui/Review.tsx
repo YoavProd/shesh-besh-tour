@@ -77,11 +77,14 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
   );
 }
 
+import { DiceCard } from './DiceCard';
+
 export function Review({ profile, onExit }: { profile: Profile; onExit: () => void }) {
   const lr = profile.lastReview!;
   const bot = botById(lr.botId);
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
+  const [showDice, setShowDice] = useState(false);
   const stripRef = useRef<HTMLDivElement>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
@@ -117,7 +120,24 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
         <div class="ctx">
           Game review · vs {bot.name}
         </div>
+        {lr.rollLog && (
+          <button type="button" class="seed-copy" onClick={() => setShowDice(true)}>
+            Dice
+          </button>
+        )}
       </header>
+      {showDice && (
+        <div class="overlay" onClick={() => setShowDice(false)}>
+          <div class="card" onClick={(ev) => ev.stopPropagation()}>
+            <DiceCard lr={lr} bot={bot.name} />
+            <div class="row">
+              <button class="secondary" onClick={() => setShowDice(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div class="rv-sum">
         <ReviewSummary entries={lr.entries} compact />

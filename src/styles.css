@@ -2267,3 +2267,21 @@ textarea {
 .set-seg button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); color: var(--on-gold); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 .tab-body a { color: var(--gold-hi); text-decoration-color: var(--hairline-gold); text-underline-offset: 3px; }
+
+/* Verifiable dice: seed line + Dice card */
+.seed-line { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 2px; font-size: 13px; color: var(--muted); }
+.seed-line code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: var(--text, inherit); letter-spacing: .04em; user-select: all; }
+.seed-copy { padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.dice-card { text-align: left; }
+.dice-card h3 { margin: 0 0 6px; font-size: 14px; }
+.dc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dc-side strong { font-size: 13px; }
+.dc-side dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 4px 0 6px; font-size: 12px; }
+.dc-side dt { color: var(--muted); }
+.dc-side dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.dc-side dd small { color: var(--muted); font-size: 11px; }
+.dc-hist { display: grid; grid-template-columns: repeat(21, 1fr); gap: 1px; height: 44px; align-items: end; }
+.dc-bar { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; align-items: center; }
+.dc-bar i { display: block; width: 100%; min-height: 1px; background: currentColor; opacity: .55; border-radius: 1px 1px 0 0; }
+.dc-bar i.dbl { opacity: 1; }
+.dc-bar span { font-size: 6px; line-height: 8px; color: var(--muted); }
