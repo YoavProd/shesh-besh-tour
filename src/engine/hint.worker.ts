@@ -2,12 +2,16 @@
 // Runs GNU Backgammon's 2-ply search off the main thread so the board never freezes.
 import { cubeDecision, evaluate, loadNets, playEquity, playRanked, rankPlays, toGBoard } from './gnubg';
 import { assembleAlts } from '../review';
+import { engineBestAfter } from './luckEngine';
+import { logLuck } from '../luck';
 
 self.onmessage = (e: MessageEvent) => {
   const m = e.data;
   if (m.nets) return loadNets(m.nets);
   try {
-    const result = m.probs
+    const result = m.luck
+      ? logLuck(m.luck, engineBestAfter)
+      : m.probs
       ? Array.from(evaluate(toGBoard(m.pos, m.player)))
       : m.win
       ? evaluate(toGBoard(m.pos, m.player))[0]

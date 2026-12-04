@@ -2,6 +2,7 @@ import type { Player, Position } from '../engine/board';
 import type { CubeDecision, RankedPlay } from '../engine/gnubg';
 import type { Alt } from '../review';
 import type { Probs } from '../resign';
+import type { RollEntry } from '../dice-stats';
 // Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
 import netsUrl from '../engine/gnubg-nets.bin?url';
 
@@ -65,3 +66,6 @@ export const positionProbs = (pos: Position, player: Player) => ask<Probs>({ pro
 /** Top ranked plays (2-ply) for the position with the dice already rolled, for comparing the best play with the runner-up. */
 export const topAlts = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null) =>
   ask<Alt[]>({ pos, player, dice, cubeOwner, top: true });
+
+/** Luck of every roll in a game's log (gnubg 0-ply, cube = 1). null if the engine isn't available or a roll can't be read. */
+export const rollLuck = (log: RollEntry[]) => ask<number[]>({ luck: log });

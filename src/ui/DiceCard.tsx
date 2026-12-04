@@ -1,6 +1,35 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { diceStats, EXPECTED_PIPS, Matrix, SideStats, SumBar } from '../dice-stats';
 import type { LastReview } from '../review';
+import { canMeasure, LuckSummary, luckWord, summarizeLuck } from '../luck';
+import { rollLuck } from './hint';
+
+const signed = (n: number) => {
+  const t = Math.abs(n).toFixed(2);
+  return t === '0.00' ? t : `${n > 0 ? '+' : '−'}${t}`;
+};
+/** Per-game cache: the engine pass takes a fraction of a second, no need to redo it each time the card opens. */
+const luckCache = new Map<number, number[] | null>();
+
+/** Luck for the game's rolls: undefined while working, null when it can't be measured. */
+function useLuck(lr: LastReview): LuckSummary | null | undefined {
+  const log = lr.rollLog ?? [];
+  const measurable = canMeasure(log);
+  const [luck, setLuck] = useState(() => (measurable ? luckCache.get(lr.at) : null));
+  useEffect(() => {
+    if (!measurable || luckCache.has(lr.at)) return;
+    let live = true;
+    rollLuck(log).then((r) => {
+      luckCache.set(lr.at, r);
+      if (live) setLuck(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, [lr.at]);
+  if (luck === undefined) return undefined;
+  return summarizeLuck(log, luck ?? undefined);
+}
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 
@@ -61,6 +90,7 @@ function Grid({ m, name }: { m: Matrix; name: string }) {
 /** Dice fairness card for a finished game: actual against expected, per side. */
 export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
   const [mode, setMode] = useState<'sums' | 'grid'>('sums');
+  const luck = useLuck(lr);
   if (!lr.rollLog) return null;
   const st = diceStats(lr.rollLog);
   const sides: [string, SideStats][] = [['You', st[0]], [bot, st[1]]];
@@ -94,6 +124,22 @@ export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
           {row('Rolls', (s) => [String(s.rolls), null])}
           {row('Doubles', (s) => [String(s.doubles), f1(s.expectedDoubles)])}
           {row('Pips / roll', (s) => [s.rolls ? s.avgPips.toFixed(2) : '–', EXPECTED_PIPS.toFixed(2)])}
+          {luck !== null && (
+            <tr class="dc-luck">
+              <th scope="row">Luck</th>
+              {[0, 1].map((k) => (
+                <td>
+                  {luck ? (
+                    <>
+                      <b>{signed(luck.sides[k].total)}</b> <small>{luckWord(luck.sides[k].total)}</small>
+                    </>
+                  ) : (
+                    <small>working…</small>
+                  )}
+                </td>
+              ))}
+            </tr>
+          )}
         </tbody>
       </table>
 
@@ -139,7 +185,26 @@ export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
           Expected per cell: {sides.map(([n, s]) => `${n} ${f1(s.matrix.expected)}`).join(', ')} (rolls ÷ 36). Outlined diagonal = doubles.
         </p>
       )}
+      {luck ? <LuckLine luck={luck} points={lr.points} bot={bot} /> : luck === null && <p class="dc-luckline"><small>Luck can't be measured for this game (played before luck was recorded, or the engine isn't loaded).</small></p>}
       </div>
     </section>
+  );
+}
+
+/** The headline: who the dice favoured, and the result with luck taken out (gnubg's "luck adjusted result"). */
+function LuckLine({ luck, points, bot }: { luck: LuckSummary; points?: number; bot: string }) {
+  const n = luck.net;
+  const who = Math.abs(n) < 0.05 ? 'The dice were even.' : `The dice favoured ${n > 0 ? 'you' : bot} by ${Math.abs(n).toFixed(2)} points.`;
+  return (
+    <p class="dc-luckline">
+      {who}
+      {points !== undefined && (
+        <>
+          {' '}
+          {points > 0 ? 'You won' : 'You lost'} {Math.abs(points)}; with luck taken out, <b>{signed(points - n)}</b>.
+        </>
+      )}
+      <small>Luck = what each roll was worth against an average roll, by GNU Backgammon. Points of equity, cube included.</small>
+    </p>
   );
 }
