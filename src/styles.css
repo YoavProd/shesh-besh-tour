@@ -2274,7 +2274,11 @@ textarea {
 .seed-copy { padding: 4px 10px; min-height: 32px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .dice-card { text-align: left; }
 .dice-card h3 { margin: 0 0 6px; font-size: 14px; }
-.dc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card .row:has(> :nth-child(3)) { flex-wrap: wrap; }
+.card .row:has(> :nth-child(3)) > button { flex: 1 1 calc(50% - 5px); }
+.dc-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.dc-side { min-width: 0; }
+.dc-note { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
 .dc-side strong { font-size: 13px; }
 .dc-side dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 4px 0 6px; font-size: 12px; }
 .dc-side dt { color: var(--muted); }

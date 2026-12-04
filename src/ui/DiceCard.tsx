@@ -32,14 +32,15 @@ export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
               <dt>Rolls</dt>
               <dd>{s.rolls}</dd>
               <dt>Doubles</dt>
-              <dd>{s.doubles} <small>/ {s.expectedDoubles.toFixed(1)} expected</small></dd>
+              <dd>{s.doubles} <small>/ {s.expectedDoubles.toFixed(1)}</small></dd>
               <dt>Avg pips</dt>
-              <dd>{s.rolls ? s.avgPips.toFixed(2) : '–'} <small>/ {EXPECTED_PIPS.toFixed(2)}</small></dd>
+              <dd>{s.rolls ? s.avgPips.toFixed(2) : '–'} <small>/ 8.17</small></dd>
             </dl>
             <Hist s={s} />
           </div>
         ))}
       </div>
+      <p class="dc-note">Right-hand figures are expected: doubles = rolls ÷ 6, average {EXPECTED_PIPS.toFixed(2)} pips.</p>
       {lr.seed && <SeedLine seed={lr.seed} />}
     </section>
   );
