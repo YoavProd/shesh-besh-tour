@@ -13,6 +13,17 @@ self.onmessage = (e: MessageEvent) => {
       ? evaluate(toGBoard(m.pos, m.player))[0]
       : m.cube
       ? cubeDecision(m.pos, m.player, m.cubeOwner)
+      : m.top
+      ? (() => {
+          // Top plays without a played one: use the 0-ply leader as the "played" play, the 2-ply list puts the real best first.
+          const top0 = rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 0);
+          return assembleAlts(
+            rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 2).slice(0, 5),
+            top0,
+            playRanked(m.pos, m.player, m.dice, m.cubeOwner, top0[0].play.result),
+            (r) => playRanked(m.pos, m.player, m.dice, m.cubeOwner, r.play.result),
+          );
+        })()
       : m.alts
       ? assembleAlts(
           rankPlays(m.pos, m.player, m.dice, m.cubeOwner, 2).slice(0, 5),

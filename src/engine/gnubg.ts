@@ -827,6 +827,8 @@ export interface CubeDecision {
   win: number;
   takeLimit: number;
   plies: 0 | 2;
+  /** Cubeless [win, win gammon, win backgammon, lose gammon, lose backgammon] for `player`; old saves lack it. */
+  probs?: [number, number, number, number, number];
 }
 
 /**
@@ -842,7 +844,7 @@ export function cubeDecision(pos: Position, player: Player, cubeOwner: Player | 
   const o = evaluate(toGBoard(pos, player));
   const w = 1 + (o[3] + o[4]) / (1 - o[0] || 1); // the taker's average win, per game won
   const l = 1 + (o[1] + o[2]) / (o[0] || 1);
-  return { nd, dt, dp: 1, proper, win: o[0], takeLimit: 1 - (l - 0.5) / (w + l + 0.5), plies };
+  return { nd, dt, dp: 1, proper, win: o[0], takeLimit: 1 - (l - 0.5) / (w + l + 0.5), plies, probs: [o[0], o[1], o[2], o[3], o[4]] };
 }
 
 export const playEquity = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null, result: Position, plies: 0 | 2 = 2) =>

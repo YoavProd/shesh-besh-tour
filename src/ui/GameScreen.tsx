@@ -2,13 +2,13 @@ import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
-import { bestPlay, cubeAnalysis, playedEquity, positionProbs, rankedAlts, winChance } from './hint';
+import { bestPlay, cubeAnalysis, playedEquity, positionProbs, rankedAlts, topAlts, winChance } from './hint';
 import { botAcceptsResign, botValueOfPlayingOn, Probs, ResignCtx, resignOffers } from '../resign';
 import { WinBar } from './WinBar';
 import { CubeAdvice, doublerAdvice, takerAdvice } from '../cubeHint';
@@ -26,7 +26,9 @@ import {
   tierById,
   withLoggedReview,
 } from '../economy';
-import { accuracy, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf, why } from '../review';
+import { accuracy, Alt, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
+import { explain, Explanation, playResult, Side } from '../explain';
+import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
@@ -91,10 +93,12 @@ interface Coach {
   lines: [string, string][];
   /** Set when your play was not the best one: the position before it and the better play, for "Show me". */
   replay?: { start: Position; best: Move[] };
+  /** The comparison behind the reason, shown by "Why?". */
+  explain?: Explanation;
 }
 
 const GRADE_TITLE: Record<Tone, string> = { best: 'Best move', good: 'Good move', doubtful: 'Not ideal', error: 'Mistake', blunder: 'Big mistake' };
-const short = (w: string) => { const r = w.replace(/^Why: /, '').split('; ')[0].replace(/\.$/, ''); return r.charAt(0).toUpperCase() + r.slice(1) + '.'; };
+const short = (w: string) => w;
 
 function grade(loss: number, played: Move[], best: Move[], reason: string): Coach {
   const tone = toneOf(loss);
@@ -109,6 +113,21 @@ function diceView(owner: Player, d: [number, number], remaining: number[]): Dice
   for (const r of remaining) usedLeft[r]--;
   const used = values.map((v) => (usedLeft[v] > 0 ? (usedLeft[v]--, true) : false));
   return { owner, values, used };
+}
+
+const sideOf = (a: Alt): Side => ({ moves: a.moves, equity: a.equity, probs: a.probs });
+
+/**
+ * Why `best` beats the play that ended in `played` (or, when you played the best, the runner-up).
+ * Uses the ranked alternatives when they are there, else compares with your play without the engine's numbers.
+ */
+function explainPlay(start: Position, best: RankedPlay, alts: Alt[] | undefined, played: Position | null, madeMoves: Move[], opp: string, playedEquity?: number): Explanation {
+  const top: Side = alts?.[0]
+    ? sideOf(alts[0])
+    : { moves: best.play.moves, result: best.play.result, equity: best.equity, probs: [best.win, best.winGammon, best.winBackgammon, best.loseGammon, best.loseBackgammon] };
+  if (!played) return explain(start, top, alts?.[1] ? sideOf(alts[1]) : null, opp, 'the runner-up');
+  const mine = alts?.find((a) => positionKey(playResult(start, a.moves)) === positionKey(played));
+  return explain(start, top, mine ? sideOf(mine) : { moves: madeMoves, result: played, equity: playedEquity }, opp, 'your move');
 }
 
 export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameProps) {
@@ -137,9 +156,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
+  /** Why the hint is the best play, once the runner-up has been searched; and the open "numbers" card. */
+  const [hintWhy, setHintWhy] = useState<Explanation | null>(null);
+  const [whyCard, setWhyCard] = useState<{ ex: Explanation; title: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   /** Tutor: the play just made loses `loss`; `best` is what the engine prefers. */
-  const [tutorWarn, setTutorWarn] = useState<{ loss: number; best: RankedPlay } | null>(null);
+  const [tutorWarn, setTutorWarn] = useState<{ loss: number; best: RankedPlay; ex: Explanation } | null>(null);
   // Training: the live cube hint (shown before you roll, or when the bot doubles you), and the bot's cube analysis for its offer.
   const [cubeAdvice, setCubeAdvice] = useState<CubeAdvice | null>(null);
   const offerJob = useRef<Promise<CubeDecision | null> | null>(null);
@@ -222,6 +244,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setTurn(t);
     setSelected(null);
     setHint(null);
+    setHintWhy(null);
+    setWhyCard(null);
     setCoach(null);
     setCoachMarks([]);
     rateSeq.current++;
@@ -238,7 +262,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       await wait(1600);
       return botTurn(p);
     }
-    const race = profile.autoFinish && made.length === 0 && autoFinishable(p, cubeOff(g.current.cube, g.current.match));
+    const race = profile.autoFinish && made.length === 0 && autoFinishable(p);
     if ((t.targets.size === 1 && made.length === 0) || race) {
       setPhase('busy');
       setNote(race ? 'Race is decided. Bearing off for you.' : 'Only one way to play. Moving for you.');
@@ -270,6 +294,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     // A play the 0-ply filter skipped can score at or above the hint's pick at 2-ply: that's a best move too.
     const loss = Math.max(0, best.equity - eq);
     const playedBest = same || loss === 0;
+    // shortcut: re-searches the position once more, merge with bestPlay/playedEquity if rating gets slow
+    const alts = (await rankedAlts(t.start, 0, t.dice, cubeOwner, t.pos)) ?? undefined;
+    const ex = explainPlay(t.start, best, alts, playedBest ? null : t.pos, t.made, bot.name);
     const entry: MoveEntry = {
       start: t.start,
       dice: t.dice,
@@ -278,15 +305,17 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       loss,
       playedText: describe(t.made),
       bestText: describe(playedBest ? t.made : best.play.moves),
-      why: why(t.start, best.play.moves, best.play.result, playedBest ? null : t.pos, bot.name),
+      why: ex.headline,
+      more: ex.details,
+      theme: ex.theme,
       bestWin: best.win,
-      alts: (await rankedAlts(t.start, 0, t.dice, cubeOwner, t.pos)) ?? undefined, // shortcut: re-searches the position once more, merge with bestPlay/playedEquity if rating gets slow
+      alts,
     };
     persist({ review: [...(g.current.review ?? []), entry] });
     if (stale()) return;
     if (!aids) return;
     setCoachMarks(playedBest ? [] : pointsOf(best.play.moves));
-    const coachNow = grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why);
+    const coachNow = { ...grade(playedBest ? 0 : loss, t.made, best.play.moves, entry.why), explain: ex };
     setCoach(playedBest ? coachNow : { ...coachNow, replay: { start: t.start, best: best.play.moves } });
   };
 
@@ -351,7 +380,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setThinking(false);
     if (!alive.current) return;
     if (!d) return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
-    setCubeAdvice(offer ? takerAdvice(d) : doublerAdvice(d, bot.name));
+    setCubeAdvice(offer ? takerAdvice(d, pos, bot.name) : doublerAdvice(d, bot.name, pos));
   };
 
   /** Your turn is complete: with the tutor on in training, check the play first and warn if it's a mistake. */
@@ -370,7 +399,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const loss = best && eq != null ? Math.max(0, best.equity - eq) : 0;
     if (!best || loss < limit) return finishHuman(t);
     sfx('lose');
-    setTutorWarn({ loss, best });
+    setTutorWarn({ loss, best, ex: explainPlay(t.start, best, undefined, t.pos, t.made, bot.name, eq ?? undefined) });
     setPhase('tutor');
   };
 
@@ -383,6 +412,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setSelected(null);
     setDice(null);
     setHint(null);
+    setHintWhy(null);
     setNote('');
     const r = gameResult(t.pos);
     if (r) return endGame(r.winner, r.multiplier * g.current.cube.value, r.kind);
@@ -672,6 +702,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     }
     track('hint_used', { mode: ctx.type });
     setHint(best);
+    setHintWhy(null);
+    // The comparison with the runner-up takes a second search: the suggestion shows first, the reason follows.
+    topAlts(start, 0, turn.dice, g.current.cube.owner).then((alts) => {
+      if (!alive.current || g.current.pos !== start) return;
+      setHintWhy(explainPlay(start, best, alts ?? undefined, null, [], bot.name));
+    });
   };
 
   /** Tutor's "Play better": rewind to the start of the turn and play the engine's choice. */
@@ -683,7 +719,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   };
 
   /** The race is decided: offer to play it out (and keep doing so) instead of the Settings toggle. */
-  const raceNow = phase === 'move' && !profile.autoFinish && !!turn && turn.made.length === 0 && autoFinishable(turn.start, cubeOff(cube, match));
+  const raceNow = phase === 'move' && !profile.autoFinish && !!turn && turn.made.length === 0 && autoFinishable(turn.start);
   const autoFinishNow = () => {
     if (!turn) return;
     update((p) => ({ ...p, autoFinish: true }));
@@ -701,6 +737,16 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   // The hint's play, drawn as arrows while the board is still at the start of the turn (Board resolves the coordinates).
   const plays = hint && turn && turn.made.length === 0 ? [{ start: turn.start, moves: hint.play.moves }] : [];
+
+  // Closed out from the bar: no roll can move, so skip the throw (and the wait) and pass the turn.
+  useEffect(() => {
+    if (phase !== 'roll' || !closedOut(pos, 0)) return;
+    setPhase('busy');
+    setNote("Closed out: no way to enter. Your turn passes.");
+    wait(1200).then(() => {
+      if (alive.current) botTurn(pos);
+    });
+  }, [phase, pos]);
 
   const roll = () => {
     if (phase !== 'roll') return;
@@ -855,11 +901,26 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       <div class="slot">
         {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
-        {status && !hint && !coach && !cubeAdvice && <p class="side-status">{status}</p>}
+        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status">{status}</p>}
+        {phase === 'tutor' && tutorWarn && !note && (
+          <div class="advice tutor">
+            <b>Tutor:</b> this play loses {tutorWarn.loss.toFixed(2)}. Better: <span class="mv">{brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}</span>.{' '}
+            <span class="why-line">{tutorWarn.ex.headline}</span>
+            <button class="why-btn" type="button" onClick={() => setWhyCard({ ex: tutorWarn.ex, title: 'Why your play loses' })}>
+              Show the numbers
+            </button>
+          </div>
+        )}
         {hint && phase === 'move' && turn && (
-          <p class="advice">
-            <b>Suggested:</b> {describe(hint.play.moves)} {why(turn.start, hint.play.moves, hint.play.result, null, bot.name)}
-          </p>
+          <div class="advice">
+            <b>Suggested:</b> <span class="mv">{brief(hint.play.moves)}</span>{' '}
+            <span class="why-line">{hintWhy ? hintWhy.headline : 'Working out why…'}</span>
+            {hintWhy && (
+              <button class="why-btn" type="button" onClick={() => setWhyCard({ ex: hintWhy, title: 'Why this play?' })}>
+                Show the numbers
+              </button>
+            )}
+          </div>
         )}
         {coach && phase !== 'move' && phase !== 'card' && (
           <div class={`coach ${coach.tone}`}>
@@ -870,6 +931,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 {coach.lines.map(([k, v]) => (
                   <span>{k && <b>{k} </b>}{k ? <span class="mv">{v}</span> : v}{' '}</span>
                 ))}
+                {coach.explain && (
+                  <button class="why-btn" type="button" onClick={() => setWhyCard({ ex: coach.explain!, title: coach.tone === 'best' ? 'Why this was best' : 'Why the best play is better' })}>
+                    Why?
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1020,6 +1086,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           </div>
         </div>
       )}
+
+      {whyCard && <WhyCard ex={whyCard.ex} title={whyCard.title} onClose={() => setWhyCard(null)} />}
 
       {askResign && phase === 'roll' && (
         <div class="overlay">

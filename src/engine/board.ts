@@ -98,6 +98,9 @@ export function canStep(s: Position, p: Player, from: number, d: number): boolea
   return true;
 }
 
+/** On the bar with every entry point held: no roll can move, so the turn can be skipped without throwing the dice. */
+export const closedOut = (s: Position, p: Player): boolean => s.bar[p] > 0 && [1, 2, 3, 4, 5, 6].every((d) => !canStep(s, p, BAR, d));
+
 /** Apply a legal single step; returns a new position and the move record. */
 export function applyStep(s: Position, p: Player, from: number, d: number): { pos: Position; move: Move } {
   const n = clonePosition(s);
