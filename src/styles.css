@@ -1800,7 +1800,10 @@ textarea {
   .game .topbar .coins { display: none; }
   .game .topbar .ctx { font-size: 12px; }
   .game .topbar .ctx .icon { display: none; }
-  .game .ctx-score { display: inline; color: var(--gold); }
+  /* The score never splits across lines: it drops under the title as one piece, without its dot. */
+  .game .topbar .ctx { flex-wrap: wrap; row-gap: 0; }
+  .game .ctx-score { display: inline; flex: none; white-space: nowrap; color: var(--gold); }
+  .game .ctx-dot { display: none; }
   .boardwrap { grid-area: board; padding: 0; }
   .game .player:not(.you) { grid-area: opp; }
   .game .player.you { grid-area: you; height: auto; }
@@ -1860,6 +1863,7 @@ textarea {
 .side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 /* Landscape-only bits stay hidden in portrait. */
 .coins-line, .ctx-score { display: none; }
+.ctx-dot { white-space: pre; }
 /* Match score and pips: quiet numbers, the board is the star. */
 .player .stats { display: contents; }
 .game .pip { border: 0; background: none; padding: 0; box-shadow: none; }
@@ -2195,3 +2199,71 @@ textarea {
 .dr-grade { margin-top: 8px; }
 .dr-grade button { flex-direction: column; gap: 0; line-height: 1.15; }
 .dr-grade small { font-size: 11px; opacity: 0.75; font-weight: 500; }
+
+/* ---------- settings: grouped cards, switches ---------- */
+.set-group {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 14px;
+  min-height: 52px;
+  cursor: pointer;
+}
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row.sub { padding-left: 30px; background: var(--surface-2); }
+.set-row.sub .set-text strong { font-weight: 500; color: var(--muted); }
+.set-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.set-text strong { font-size: 15px; font-weight: 500; color: var(--text); }
+.set-text small { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.2s, background 0.2s;
+}
+.switch:checked { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); border-color: var(--gold); }
+.switch:checked::after { transform: translateX(18px); background: var(--on-gold); }
+.switch:focus-visible, .set-select:focus-visible, .set-seg button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.set-select {
+  flex: none;
+  max-width: 46%;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--surface-3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23b3a58c' stroke-width='1.6'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  padding: 8px 32px 8px 14px;
+  font: inherit;
+  font-size: 14px;
+}
+.set-seg { display: flex; flex: none; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 2px; }
+.set-seg button { background: none; border: 0; color: var(--muted); padding: 6px 14px; border-radius: var(--radius-pill); font-size: 14px; }
+.set-seg button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); color: var(--on-gold); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+.tab-body a { color: var(--gold-hi); text-decoration-color: var(--hairline-gold); text-underline-offset: 3px; }

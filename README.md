@@ -22,4 +22,16 @@ GPL-3.0-or-later, because the analysis engine is a port of GNU Backgammon (see `
 Source: https://github.com/YoavProd/shesh-besh-tour
 
 **Before any App Store wrapper:** get legal review first. The gnubg maintainer considers Apple's
-App Store terms incompatible with the GPL.
+App Store terms incompatible with the GPL. iOS distribution is limited to TestFlight internal
+testers pending that legal review.
+
+## iOS (TestFlight)
+
+Capacitor 8 wraps the same build in a WKWebView (Swift Package Manager, no CocoaPods; needs Xcode).
+The native build has no service worker; everything is bundled, so the app works offline.
+
+```bash
+npm run ios:sync   # tsc + vite build --mode native, then cap sync ios
+npm run ios:open   # open ios/App in Xcode; pick a team, then Run or Archive
+```
+

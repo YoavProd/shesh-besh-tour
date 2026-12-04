@@ -173,6 +173,14 @@ export interface Profile {
   sound: boolean;
   /** How your turn ends: 'auto' plays on once the last die is used; 'confirm' waits for a Confirm tap (Undo until then). */
   commit: 'auto' | 'confirm';
+  /** Competition mode: hides every in-game aid (hints, live ratings, tutor, win chance); the review still shows everything after the game. */
+  competition: boolean;
+  /** With competition mode on, also hide the pip counts (default). */
+  hidePips: boolean;
+  /** Opt-in handicap: best-move hints cost coins at tables and in championships. Off by default, so hints are free. */
+  hintTax: boolean;
+  /** Training match length: 0 = a money game, otherwise first to this many points (1-25). */
+  trainLength: number;
   /** Training tutor: warn before a play that loses at least this much equity (0 = off); on from doubtful plays by default. */
   tutor: number;
   /** Which side the bear-off tray is on. */
@@ -202,6 +210,10 @@ export const newProfile = (): Profile => ({
   lastLoan: 0,
   sound: true,
   commit: 'auto',
+  competition: false,
+  hidePips: true,
+  hintTax: false,
+  trainLength: 0,
   tutor: 0.04,
   bearOff: 'right',
   autoFinish: false,
@@ -263,9 +275,9 @@ export function enterChamp(p: Profile, tier: Tier, rng = Math.random): Profile {
 
 export const tierById = (id: string) => TIERS.find((t) => t.id === id)!;
 
-/** Price of one best-move hint: 2× the table stake, or 5% of the championship entry fee. */
-export function hintPrice(ctx: GameCtx, champTier: string | undefined): number {
-  if (ctx.type === 'train') return 0;
+/** Price of one best-move hint. Free unless the player opted into the hint tax: then 2× the table stake, or 5% of the championship entry fee. Training is always free. */
+export function hintPrice(ctx: GameCtx, champTier: string | undefined, tax = false): number {
+  if (ctx.type === 'train' || !tax) return 0;
   if (ctx.type === 'table') return TABLES.find((t) => t.id === ctx.id)!.stake * 2;
   return champTier ? tierById(champTier).fee * 0.05 : 0;
 }
