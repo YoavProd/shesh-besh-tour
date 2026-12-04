@@ -1,0 +1,347 @@
+import type { JSX } from 'preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { applyStep, Move, Position } from '../engine/board';
+import { diceToUse } from '../engine/moves';
+import { parseIds } from '../engine/ids';
+import type { Profile } from '../economy';
+import { LESSONS } from '../lessons';
+import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
+import { Graded, parseItem } from '../lessons/grade';
+import { parseStep } from '../lessons/notation';
+import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, setProgress, startExample, startQuiz } from '../lessons/progress';
+import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
+import { Board } from './Board';
+import { IconChevronLeft, IconChevronRight } from './icons';
+
+const noop = () => {};
+type Stage = 'concept' | 'example' | 'quiz' | 'summary';
+const STAGES: { id: 'concept' | 'example' | 'quiz'; label: string }[] = [
+  { id: 'concept', label: 'Concept' },
+  { id: 'example', label: 'Example' },
+  { id: 'quiz', label: 'Quiz' },
+];
+
+/** Pips (1–24) a play touches, to outline them on the board. */
+const touched = (moves: Move[]) => [...new Set(moves.flatMap((m) => [m.from, m.to]).filter((p) => p >= 1 && p <= 24))];
+
+/** The lesson's position, read-only: the board as a picture, never a control. */
+function LessonBoard({ profile, pos, dice, used, cube, marks, best }: { profile: Profile; pos: Position; dice?: [number, number] | null; used?: boolean[]; cube?: { value: number; owner: null }; marks?: number[]; best?: Move[] }) {
+  const values = dice ? diceToUse(dice) : [];
+  return (
+    <div class="boardwrap bl-board">
+      <Board
+        mirror={profile.bearOff === 'left'}
+        pos={pos}
+        movable={[]}
+        selected={null}
+        dests={[]}
+        dice={dice ? { owner: 0, values, used: values.map((_, i) => !!used?.[i]), still: true } : null}
+        cube={cube ?? { value: 1, owner: null }}
+        flight={null}
+        plays={best ? [{ start: pos, moves: best, kind: 'best' as const }] : []}
+        marks={marks ?? []}
+        onTap={noop}
+        onDragStart={noop}
+        onDrop={noop}
+      />
+    </div>
+  );
+}
+
+type Update = (f: (p: Profile) => Profile) => Profile | void;
+
+/** One lesson: concept card, worked example, quiz. Progress is saved after every step, so it resumes where you left off. */
+export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; profile: Profile; update: Update; onExit: () => void; onOpen: (id: string) => void }) {
+  const lesson = LESSONS.find((l) => l.id === id)!;
+  const saved = progressOf(profile, id);
+  const total = lesson.quiz.length;
+  // Replaying a finished lesson keeps the saved result: the replay's answers live here only.
+  const [replay, setReplay] = useState<LessonProgress | null>(null);
+  const lp = replay ?? saved;
+  const [stage, setStage] = useState<Stage>(saved.step === 'done' ? 'summary' : saved.step);
+  const [ex, setEx] = useState(saved.exampleAt ?? 0);
+  const [qi, setQi] = useState(() => Math.min(nextQuestion(saved, total), total - 1));
+
+  const change = (f: (lp: LessonProgress) => LessonProgress) => {
+    if (replay) setReplay(f(replay));
+    else update((p) => setProgress(p, id, f(progressOf(p, id))));
+  };
+
+  const header = (
+    <header class="topbar">
+      <button class="icon" aria-label="Back to lessons" onClick={onExit}>
+        <IconChevronLeft size={22} />
+      </button>
+      <div class="ctx ls-title">{lesson.title}</div>
+    </header>
+  );
+  const steps = (
+    <nav class="ls-steps" aria-label="Lesson stages">
+      {STAGES.map((s, i) => (
+        <button class={stage === s.id ? 'on' : ''} aria-current={stage === s.id ? 'step' : undefined} disabled={!canOpen(lp, s.id)}
+          onClick={() => {
+            if (s.id === 'quiz') setQi(Math.min(nextQuestion(lp, total), total - 1)); // resume at the first unanswered question
+            setStage(s.id);
+          }}
+        >
+          {i + 1}. {s.label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  if (stage === 'summary') {
+    const next = LESSONS[LESSONS.findIndex((l) => l.id === id) + 1];
+    return (
+      <div class="blog ls">
+        {header}
+        <section class="bl-empty ls-done" aria-label="Lesson complete">
+          <h2>Lesson complete</h2>
+          <p class="ls-score">
+            {score(lp)} of {total} right
+          </p>
+          <ul class="ls-dots" aria-label="Your answers">
+            {lesson.quiz.map((_, i) => (
+              <li class={lp.answers[i] ?? ''}>{lp.answers[i] === 'right' ? 'Right' : 'Missed'}</li>
+            ))}
+          </ul>
+          <button
+            class="primary"
+            onClick={() => {
+              setReplay({ ...saved, step: 'quiz', answers: {} });
+              setQi(0);
+              setEx(0);
+              setStage('concept');
+            }}
+          >
+            Replay this lesson
+          </button>
+          {next && (
+            <button class="secondary" onClick={() => onOpen(next.id)}>
+              Next lesson: {next.title}
+            </button>
+          )}
+          <button class="secondary" onClick={onExit}>
+            Back to lessons
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  if (stage === 'concept') {
+    const s = parseIds(lesson.concept.xgid)!;
+    return (
+      <div class="blog ls">
+        {header}
+        {steps}
+        <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={s.doubled ? { value: 2, owner: null } : undefined} />
+        <section class="bl-panel ls-text" aria-label="Concept">
+          <p class="ls-body">{lesson.concept.text}</p>
+        </section>
+        <nav class="actions bl-nav" aria-label="Lesson navigation">
+          <button
+            class="primary"
+            onClick={() => {
+              if (!replay) change(startExample);
+              setStage('example');
+            }}
+          >
+            Next: worked example
+            <IconChevronRight size={16} />
+          </button>
+        </nav>
+      </div>
+    );
+  }
+
+  if (stage === 'example')
+    return <Example lesson={lesson} profile={profile} header={header} steps={steps} at={ex} setAt={setEx} replay={!!replay} change={change} goConcept={() => setStage('concept')} goQuiz={() => setStage('quiz')} />;
+
+  return (
+    <Quiz
+      key={qi}
+      lesson={lesson}
+      profile={profile}
+      header={header}
+      steps={steps}
+      index={qi}
+      onAnswer={(r) => change((cur) => recordAnswer(cur, qi, r, total))}
+      onNext={() => (qi >= total - 1 ? setStage('summary') : setQi(qi + 1))}
+    />
+  );
+}
+
+interface ExampleProps {
+  lesson: LessonData;
+  profile: Profile;
+  header: JSX.Element;
+  steps: JSX.Element;
+  at: number;
+  setAt: (n: number) => void;
+  replay: boolean;
+  change: (f: (lp: LessonProgress) => LessonProgress) => void;
+  goConcept: () => void;
+  goQuiz: () => void;
+}
+
+function Example({ lesson, profile, header, steps, at, setAt, replay, change, goConcept, goQuiz }: ExampleProps) {
+  const n = lesson.example.steps.length;
+  const state = useMemo(() => parseIds(lesson.example.xgid)!, [lesson]);
+  // Play the example's moves up to the current step.
+  const { pos, used } = useMemo(() => {
+    let p = state.pos;
+    const u: boolean[] = [];
+    const dice = state.dice ? diceToUse(state.dice) : [];
+    for (const st of lesson.example.steps.slice(0, at + 1)) {
+      const m = st.move && parseStep(st.move);
+      if (!m) continue;
+      const die = m.from - m.to;
+      p = applyStep(p, state.onRoll, m.from, die).pos;
+      const k = dice.findIndex((d, i) => d === die && !u[i]);
+      if (k >= 0) u[k] = true;
+    }
+    return { pos: p, used: u };
+  }, [lesson, state, at]);
+  const step = lesson.example.steps[at];
+  const last = at === n - 1;
+  const to = (i: number) => {
+    setAt(i);
+    if (!replay) change((cur) => seeExample(cur, i, n));
+  };
+  return (
+    <div class="blog ls">
+      {header}
+      {steps}
+      <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={state.doubled ? { value: 2, owner: null } : undefined} />
+      <section class="bl-panel ls-text" aria-label="Worked example">
+        <p class="ls-count">
+          Step {at + 1} of {n}
+        </p>
+        <p class="ls-body">{step.caption}</p>
+      </section>
+      <nav class="actions bl-nav" aria-label="Lesson navigation">
+        <button class="secondary" onClick={() => (at === 0 ? goConcept() : to(at - 1))}>
+          <IconChevronLeft size={16} />
+          Back
+        </button>
+        <button
+          class="primary"
+          onClick={() => {
+            if (!last) return to(at + 1);
+            if (!replay) change((cur) => startQuiz(cur, n));
+            goQuiz();
+          }}
+        >
+          {last ? 'Start the quiz' : 'Next'}
+          <IconChevronRight size={16} />
+        </button>
+      </nav>
+    </div>
+  );
+}
+
+const ANSWER_TEXT: Record<string, string> = { double: 'Double', 'no double': 'No double', take: 'Take', pass: 'Pass' };
+const label = (a: string) => ANSWER_TEXT[a] ?? a;
+
+interface QuizProps {
+  lesson: LessonData;
+  profile: Profile;
+  header: JSX.Element;
+  steps: JSX.Element;
+  index: number;
+  onAnswer: (r: 'right' | 'wrong') => void;
+  onNext: () => void;
+}
+
+function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizProps) {
+  const item: QuizItem = lesson.quiz[index];
+  const s = useMemo(() => parseItem(item), [item]);
+  const [q, setQ] = useState<Question | null | undefined>(undefined); // undefined = asking the engine
+  const [pick, setPick] = useState<string | null>(null);
+  const [graded, setGraded] = useState<Graded | null | undefined>(undefined);
+  const [tries, setTries] = useState(0);
+  const last = index === lesson.quiz.length - 1;
+
+  useEffect(() => {
+    let live = true;
+    setQ(undefined);
+    askQuestion(item).then((r) => live && setQ(r));
+    return () => {
+      live = false;
+    };
+  }, [item, tries]);
+
+  const answer = async (a: string) => {
+    setPick(a);
+    setGraded(undefined);
+    const g = await gradeQuizLive(item, a);
+    setGraded(g);
+    if (g) onAnswer(g.right ? 'right' : 'wrong');
+    else setPick(null);
+  };
+
+  const question =
+    item.kind === 'cube' ? (s.doubled ? 'Your opponent doubles. Take or pass?' : 'You are on roll with the cube in the middle. Double or not?') : `You rolled ${Math.max(...s.dice!)}-${Math.min(...s.dice!)}. What is your play?`;
+  const done = graded !== undefined && graded !== null;
+  const bestMoves = done && item.kind === 'checker' ? q?.bestMoves : undefined;
+
+  return (
+    <div class="blog ls">
+      {header}
+      {steps}
+      <LessonBoard profile={profile} pos={s.pos} dice={item.kind === 'checker' ? s.dice : null} cube={s.doubled ? { value: 2, owner: null } : undefined} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} />
+      <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
+        <p class="ls-count">
+          Question {index + 1} of {lesson.quiz.length}
+        </p>
+        <p class="dr-q">{question}</p>
+        {!done && (
+          <>
+            {q === undefined && <p class="ls-wait">Setting up the question…</p>}
+            {q === null && (
+              <div class="ls-wait">
+                <p>GNU Backgammon could not start, so this question cannot be checked yet.</p>
+                <button class="secondary" onClick={() => setTries(tries + 1)}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {q && (
+              <div class="dr-opts ls-opts" role="group" aria-label="Answers">
+                {q.options.map((a) => (
+                  <button class="secondary" disabled={pick !== null} aria-pressed={pick === a} onClick={() => answer(a)}>
+                    {label(a)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {pick !== null && graded === undefined && <p class="ls-wait">Checking with GNU Backgammon…</p>}
+            {graded === null && <p class="ls-wait">The engine did not answer. Pick again.</p>}
+          </>
+        )}
+        {done && (
+          <>
+            <p class={`verdict ${graded!.right ? 'best' : 'blunder'}`}>
+              <b>{graded!.right ? 'Right' : 'Not this time'}</b>
+              You chose <span class="mv">{label(pick!)}</span>.
+              <small>
+                The engine's best is <b class="mv">{label(graded!.best)}</b>
+                {graded!.loss > 0.0005 ? `; your choice gives up ${graded!.loss.toFixed(2)} in equity.` : '.'}
+              </small>
+            </p>
+            <p class="ls-why">
+              <b>Why:</b> {item.why}
+            </p>
+          </>
+        )}
+      </section>
+      <nav class="actions bl-nav" aria-label="Lesson navigation">
+        <button class="primary" disabled={!done} onClick={onNext}>
+          {last ? 'Finish lesson' : 'Next question'}
+          <IconChevronRight size={16} />
+        </button>
+      </nav>
+    </div>
+  );
+}
