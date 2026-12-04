@@ -1800,7 +1800,10 @@ textarea {
   .game .topbar .coins { display: none; }
   .game .topbar .ctx { font-size: 12px; }
   .game .topbar .ctx .icon { display: none; }
-  .game .ctx-score { display: inline; color: var(--gold); }
+  /* The score never splits across lines: it drops under the title as one piece, without its dot. */
+  .game .topbar .ctx { flex-wrap: wrap; row-gap: 0; }
+  .game .ctx-score { display: inline; flex: none; white-space: nowrap; color: var(--gold); }
+  .game .ctx-dot { display: none; }
   .boardwrap { grid-area: board; padding: 0; }
   .game .player:not(.you) { grid-area: opp; }
   .game .player.you { grid-area: you; height: auto; }
@@ -1860,6 +1863,7 @@ textarea {
 .side-status { display: none; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
 /* Landscape-only bits stay hidden in portrait. */
 .coins-line, .ctx-score { display: none; }
+.ctx-dot { white-space: pre; }
 /* Match score and pips: quiet numbers, the board is the star. */
 .player .stats { display: contents; }
 .game .pip { border: 0; background: none; padding: 0; box-shadow: none; }
@@ -2201,7 +2205,6 @@ textarea {
   background: var(--surface-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
-  overflow: hidden;
 }
 .set-row {
   display: flex;

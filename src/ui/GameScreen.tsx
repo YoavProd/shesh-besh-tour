@@ -771,8 +771,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           {tag && <span class="rule-tag">{tag}</span>}
           {match.length > 0 && (
             <span class="ctx-score">
-              {' '}
-              · {match.score[0]}–{match.score[1]}
+              <span class="ctx-dot"> · </span>
+              {match.score[0]}–{match.score[1]}
             </span>
           )}
         </div>
