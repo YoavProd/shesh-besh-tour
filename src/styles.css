@@ -1442,7 +1442,7 @@ textarea {
 
 /* Fixed-height slots: banners and status text must never push the board or buttons around. */
 .slot {
-  height: 56px;
+  height: calc(56px * var(--fs, 1));
   flex: none;
   display: flex;
   align-items: stretch;
@@ -1467,7 +1467,7 @@ textarea {
 }
 
 .slot {
-  height: 78px;
+  height: calc(78px * var(--fs, 1));
   align-items: flex-start;
 }
 .advice {
@@ -1764,7 +1764,7 @@ textarea {
   height: 100%;
 }
 .game .slot {
-  height: 62px;
+  height: calc(62px * var(--fs, 1));
   overflow: hidden;
 }
 .game .advice {
@@ -2174,7 +2174,7 @@ textarea {
 
 /* ---------- live cube hint (training) ---------- */
 .cube-advice { font-size: calc(12px * var(--fs, 1)); line-height: 1.3; text-align: left; }
-.game .slot:has(.cube-advice) { height: auto; min-height: 62px; }
+.game .slot:has(.cube-advice) { height: auto; min-height: calc(62px * var(--fs, 1)); }
 .cube-advice p { margin: 0; }
 .cube-advice .eqs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cube-advice .eqs .best { color: var(--good); font-weight: 600; }
@@ -2224,7 +2224,8 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 13px 14px;
   min-height: 52px;
   cursor: pointer;
@@ -2232,7 +2233,7 @@ textarea {
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-row.sub { padding-left: 30px; background: var(--surface-2); }
 .set-row.sub .set-text strong { font-weight: 500; color: var(--muted); }
-.set-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.set-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 9em; }
 .set-text strong { font-size: calc(15px * var(--fs, 1)); font-weight: 500; color: var(--text); }
 .set-text small { font-size: calc(12.5px * var(--fs, 1)); line-height: 1.35; color: var(--muted); }
 .switch {
@@ -2276,7 +2277,7 @@ textarea {
   font: inherit;
   font-size: calc(14px * var(--fs, 1));
 }
-.set-seg { display: flex; flex: none; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 2px; }
+.set-seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 2px; }
 .set-seg button { background: none; border: 0; color: var(--muted); padding: 6px 14px; border-radius: var(--radius-pill); font-size: calc(14px * var(--fs, 1)); }
 .set-seg button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); color: var(--on-gold); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
@@ -2304,14 +2305,14 @@ textarea {
 .why-more { margin: 4px 0 0; font-size: calc(12.5px * var(--fs, 1)); }
 .why-more summary { cursor: pointer; color: var(--gold); }
 /* The hint's reason can run to three lines: let the slot grow a little for it instead of clipping. */
-.game .slot:has(.advice) { height: auto; min-height: 62px; max-height: 104px; overflow-y: auto; }
+.game .slot:has(.advice) { height: auto; min-height: calc(62px * var(--fs, 1)); max-height: calc(104px * var(--fs, 1)); overflow-y: auto; }
 /* ---------- lessons: concept card, worked example, quiz (reuse the blunder-log screen: board, panel, nav) ---------- */
 .ls .topbar .ctx.ls-title { white-space: normal; line-height: 1.2; font-size: calc(15px * var(--fs, 1)); overflow: hidden; }
 .ls-steps { display: flex; gap: 6px; flex: none; }
 .ls-steps button { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 6px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: inherit; font-size: calc(13px * var(--fs, 1)); white-space: nowrap; }
 .ls-steps button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .ls-steps button:disabled { opacity: 0.45; }
-.ls-text { overflow-y: auto; overscroll-behavior: contain; max-height: 46dvh; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.ls-text { overflow-y: auto; overscroll-behavior: contain; max-height: calc(46dvh * var(--fs, 1)); padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
 .ls-body { margin: 0; font-size: calc(17px * var(--fs, 1)); line-height: 1.45; }
 .ls-count { margin: 0 0 4px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ls-text .dr-q { margin: 2px 0 8px; }
@@ -2411,3 +2412,6 @@ textarea {
 /* Cards with 3+ buttons (training end-of-game) wrap to two per row instead of running off a 375px screen. */
 .card .row:has(> :nth-child(3)) { flex-wrap: wrap; }
 .card .row:has(> :nth-child(3)) > button { flex: 1 1 calc(50% - 5px); }
+
+/* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
+.game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
