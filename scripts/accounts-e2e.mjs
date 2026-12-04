@@ -25,6 +25,7 @@ async function ctxWith({ profile, cloud }) {
     log.push(`${r.method()} ${u.pathname}${body?.p_base_rev !== undefined ? ' base=' + body.p_base_rev : ''}`);
     if (u.pathname === '/auth/v1/otp') return json(200, {});
     if (u.pathname === '/auth/v1/verify') return body.token === '123456' ? json(200, sessionBody()) : json(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
+    if (u.pathname === '/auth/v1/token' && u.searchParams.get('grant_type') === 'pkce') return body.auth_code === 'google-code' ? json(200, sessionBody()) : json(400, { error_code: 'bad_code', msg: 'invalid' });
     if (u.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
     if (u.pathname === '/auth/v1/user') return json(200, user);
     if (u.pathname === '/rest/v1/bg_saves') {
@@ -114,6 +115,17 @@ const ovf = (page) => page.evaluate(() => document.documentElement.scrollWidth +
   await page.locator('.sync-copy', { hasText: 'This device' }).click();
   await page.waitForTimeout(600);
   log.push('3 kept device: cloud coins=' + state.row.data.coins + ' puts=' + state.puts.join(',') + ' dialog=' + (await page.locator('.sync-choice').count()));
+  await browser.close();
+}
+// 4. Back from Google: ?code= in the URL is exchanged for a session (PKCE) and removed from the address bar.
+{
+  const { browser, page, state } = await ctxWith({});
+  await page.addInitScript(() => localStorage.setItem('sbt.auth-code-verifier', JSON.stringify('verifier-123')));
+  await page.goto(BASE + '?accounts=1&code=google-code', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  log.push('4 google return: signin shown=' + (await page.locator('.signin').count()) + ' url=' + new URL(page.url()).search);
+  await meTab(page);
+  log.push('4 me: ' + (await page.locator('.acct').innerText()).replace(/\s+/g, ' ') + ' puts=' + state.puts.join(','));
   await browser.close();
 }
 console.log(log.filter((l) => !/^(GET|POST|HEAD)/.test(l) || /rpc|otp|verify/.test(l)).join('\n'));

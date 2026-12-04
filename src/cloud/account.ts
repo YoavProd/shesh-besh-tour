@@ -46,12 +46,7 @@ export async function watchAccount(cb: (a: Account | null) => void): Promise<voi
     session = s;
     if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') cb(toAccount(s));
   });
-  // Back from Google: the code in the URL has been exchanged; tidy the address bar.
-  const url = new URL(location.href);
-  if (url.searchParams.has('code')) {
-    url.searchParams.delete('code');
-    history.replaceState(null, '', url.toString());
-  }
+  // Back from Google: supabase-js exchanges ?code= for a session and removes it from the address bar itself.
 }
 
 /** Email the player a 6-digit sign-in code (creates the account on first use). */

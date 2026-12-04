@@ -104,6 +104,12 @@ begin
 end;
 $$;
 
+-- Table rights (row-level security above still limits every row to its owner). Explicit, because
+-- whether new tables get API grants automatically depends on the project's settings.
+revoke all on public.bg_saves, public.bg_players from anon;
+grant select, insert, update on public.bg_saves to authenticated;
+grant select on public.bg_players to authenticated;
+
 revoke all on function public.bg_put_save(jsonb, bigint, text) from public, anon;
 revoke all on function public.bg_touch_player(text, text) from public, anon;
 revoke all on function public.bg_delete_account() from public, anon;
@@ -121,5 +127,8 @@ create policy "bg_events insert only" on public.bg_events
 drop policy if exists "bg_events insert signed in" on public.bg_events;
 create policy "bg_events insert signed in" on public.bg_events
   for insert to authenticated with check (user_id is null or user_id = (select auth.uid()));
+
+-- Today only anon may insert events; signed-in players send with their own token, so they need it too.
+grant insert on public.bg_events to authenticated;
 
 create index if not exists bg_events_user_id on public.bg_events (user_id) where user_id is not null;

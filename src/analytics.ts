@@ -96,7 +96,8 @@ export function createAnalytics(d: Deps) {
         keepalive: true,
       });
       // Sent, or rejected for good (4xx other than rate limiting): drop these so one bad row can't block the rest.
-      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
+      // A 401 with a player token means it expired mid-batch: keep the events, the next flush has a fresh one.
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429 && !(who && res.status === 401))) {
         const sent = new Set(batch.map((e) => e.client_ts + e.name));
         write(QUEUE, JSON.stringify(loadQueue().filter((e) => !sent.has(e.client_ts + e.name))));
       }

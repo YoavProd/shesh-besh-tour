@@ -162,7 +162,7 @@ The order matters; each step names who does it.
    - Site URL: the GitHub Pages URL.
    - Redirect URLs: the Pages URL plus `http://localhost:5173/**` for local testing.
 4. **(You) Email sending.** Supabase's built-in email only reaches the project team's own addresses and is heavily rate-limited, so real players need custom SMTP. For example, Resend: verify a sending domain, then paste the SMTP host, user and password under Authentication › SMTP.
-5. **(You or me) Email template.** Under Authentication › Email templates › Magic Link, the body must show the code `{{ .Token }}`, e.g. "Your Shesh Besh sign-in code is {{ .Token }}". Set OTP length to 6 and expiry to 10 minutes.
+5. **(You or me) Email templates.** Under Authentication › Email templates, put the code `{{ .Token }}` in both **Magic Link** and **Confirm signup**, e.g. "Your Shesh Besh sign-in code is {{ .Token }}". A brand-new address may get the signup one, and putting it in both is harmless. Set OTP length to 6 and expiry to 10 minutes.
 6. **(You) Google:**
    - In Google Cloud console, under APIs & Services › Credentials, create an OAuth client of type Web application.
    - Authorised JavaScript origin: the Pages origin.
@@ -170,7 +170,17 @@ The order matters; each step names who does it.
    - Set the consent screen app name to "Shesh Besh Tour".
    - Paste the client ID and secret into Supabase › Authentication › Providers › Google.
    - The secret goes only in the Supabase dashboard, never in the repo.
-7. **(Me)** Run the checks with `?accounts=1` on the live site:
+7. **(Me) Checks.**
+   - First on localhost against the real project.
+   - Then on the live site with `?accounts=1`. GitHub Pages deploys from main, so this PR must be merged first; with the flag off it changes nothing for players.
+   - The checks:
+     - Email code sign-in (you read me the code, or use your own inbox).
+     - Google sign-in.
+     - Two browsers: play in one, see it in the other.
+     - Both changed: the "Which progress?" choice appears.
+     - Sign out.
+     - Delete account.
+   - `scripts/accounts-e2e.mjs` covers the same flows against a mocked server.
    - Email code sign-in (you read me the code, or use your own inbox).
    - Google sign-in.
    - Two browsers: play in one, see it in the other.
@@ -185,4 +195,5 @@ The order matters; each step names who does it.
 - Native Google sign-in in the iOS app.
 - Sign in with Apple. The App Store requires it if the iOS app offers Google sign-in, so ship the iOS build with email only until it's done.
 - A one-time nudge for existing guests to sign in. Today they only find it in Me.
+- `fromSave` in `economy.ts` is also added by PR #22 (DI-4) with the same body. Whichever merges second needs a trivial rebase.
 - Server-side backups of `bg_saves`: Supabase's daily backups need the Pro plan.
