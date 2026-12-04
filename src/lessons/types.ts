@@ -8,10 +8,14 @@ export interface QuizItem {
   why: string;
 }
 
+export type LessonTrack = 'basic' | 'advanced';
+
 export interface Lesson {
   /** Stable, never reused: progress is saved under it. */
   id: string;
   title: string;
+  /** Which list it shows in on the Learn tab; basic when unset. */
+  track?: LessonTrack;
   /** For a later "Learn this" link from the review, e.g. ['cube', 'take-point']. */
   themes: string[];
   concept: { text: string; xgid: string; highlight?: number[] };

@@ -1,6 +1,7 @@
-import { LESSONS } from '../lessons';
+import { useState } from 'preact/hooks';
+import { lessonsIn, trackOf } from '../lessons';
 import { progressOf, score } from '../lessons/progress';
-import type { Lesson } from '../lessons/types';
+import type { Lesson, LessonTrack } from '../lessons/types';
 import type { Profile } from '../economy';
 import { IconBook, IconCheck } from './icons';
 
@@ -19,15 +20,35 @@ function status(l: Lesson, profile: Profile): string {
   }
 }
 
-/** The Learn tab: free lessons that teach first and quiz after. Every lesson is open from the start. */
+// Remembered while the app is open, so coming back from a lesson lands on the same list.
+let lastTrack: LessonTrack | null = null;
+
+const INTRO: Record<LessonTrack, string> = {
+  basic: 'Each lesson is a short card, a worked example you step through, then a few questions checked by GNU Backgammon. All free, all open.',
+  advanced: 'Four checker-play principles from Bill Robertie\'s book Modern Backgammon: efficiency, connectivity, non-commitment and robustness. The explanations and positions are our own, checked by GNU Backgammon.',
+};
+
+/** The Learn tab: free lessons that teach first and quiz after, in a Basics and an Advanced list. Every lesson is open from the start. */
 export function LessonList({ profile, openLesson }: { profile: Profile; openLesson: (id: string) => void }) {
+  const [track, setTrack] = useState<LessonTrack>(lastTrack ?? 'basic');
+  const pick = (t: LessonTrack) => setTrack((lastTrack = t));
   return (
     <>
-      <p class="fine">Each lesson is a short card, a worked example you step through, then a few questions checked by GNU Backgammon. All free, all open.</p>
-      {LESSONS.map((l) => {
+      <div class="segmented" role="tablist" aria-label="Lesson level">
+        {(['basic', 'advanced'] as const).map((t) => (
+          <button role="tab" aria-selected={track === t} class={track === t ? 'on' : ''} onClick={() => pick(t)}>
+            {t === 'basic' ? 'Basics' : 'Advanced'}
+          </button>
+        ))}
+      </div>
+      <p class="fine">{INTRO[track]}</p>
+      {lessonsIn(track).map((l) => {
         const done = progressOf(profile, l.id).step === 'done';
         return (
-          <button class="tile" onClick={() => openLesson(l.id)}>
+          <button class="tile" onClick={() => {
+            lastTrack = trackOf(l);
+            openLesson(l.id);
+          }}>
             <span class="tile-icon">{done ? <IconCheck size={24} /> : <IconBook size={24} />}</span>
             <span class="tile-main">
               <strong>{l.title}</strong>
