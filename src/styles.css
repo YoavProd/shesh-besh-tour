@@ -2072,6 +2072,19 @@ textarea {
   .segmented { margin-bottom: 10px; }
 }
 
+/* Landscape phones: the left panel gives its room to the text (tutor, hint, coach): compact player rows and buttons. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .game .topbar { padding-top: 6px; padding-bottom: 4px; }
+  .game .player { padding-top: 6px; padding-bottom: 6px; gap: 8px; }
+  .game .avatar { width: 28px; height: 28px; font-size: 14px; }
+  .game .pip { font-size: 16px; line-height: 18px; }
+  .game .slot { padding-top: 6px; padding-bottom: 6px; }
+  .game .actions { padding-top: 6px; padding-bottom: 8px; gap: 6px; }
+  .game .actions button { padding-top: 9px; padding-bottom: 9px; letter-spacing: 0.1em; }
+  .game .actions button.big { flex: 1 1 100%; padding-top: 10px; padding-bottom: 10px; }
+  .game .advice, .game .coach-sub { font-size: 13px; line-height: 1.4; }
+}
+
 /* Very short landscape screens (older small phones): tighter panel so the coach text is not cut off. */
 @media (orientation: landscape) and (max-height: 360px) {
   .game .topbar { padding-top: 6px; padding-bottom: 4px; }
