@@ -1,3 +1,4 @@
+import type { RollEntry } from './dice-stats';
 import { BAR, Move, own, Player, Position, positionKey } from './engine/board';
 import type { CubeDecision, RankedPlay } from './engine/gnubg';
 
@@ -56,6 +57,9 @@ export interface LastReview {
   won: boolean;
   entries: ReviewEntry[];
   at: number;
+  /** The finished game's dice (older saves lack them). */
+  seed?: string;
+  rollLog?: RollEntry[];
 }
 
 /** 0–100 score: each move is worth 100·e^(−4·loss), averaged. */

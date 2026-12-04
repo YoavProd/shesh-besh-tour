@@ -3,7 +3,8 @@ import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
-import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, openingRoll, rollDice, ruleTag, WinKind } from '../engine/game';
+import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
+import { DiceSource } from '../engine/dice';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
@@ -66,7 +67,8 @@ export interface GameProps {
   profile: Profile;
   update: (fn: (p: Profile) => Profile) => Profile;
   onExit: (tab?: 'play' | 'tour') => void;
-  onAgain: (id: string | Level) => void;
+  /** `seed` (training only): start again with the same dice. */
+  onAgain: (id: string | Level, seed?: string) => void;
   onReview: () => void;
 }
 
@@ -167,6 +169,18 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     update((p) => ({ ...p, game: g.current }));
   };
 
+  // Every die of the game, both sides and the opening roll, comes from this one seeded source (the bots' own play noise is a separate stream).
+  const src = useRef<DiceSource>(null as unknown as DiceSource);
+  if (!src.current) src.current = new DiceSource(g.current.seed, g.current.used);
+  /** Log a roll and save how far the generator has advanced, together, so a resume continues the same sequence. */
+  const logRoll = (by: Player, d: [number, number], extra: Partial<GameSave> = {}) =>
+    persist({ ...extra, used: src.current.used, rollLog: [...g.current.rollLog, { by, d }] });
+  const rollFor = (by: Player): [number, number] => {
+    const d = src.current.roll();
+    logRoll(by, d);
+    return d;
+  };
+
   const animateStep = async (before: Position, owner: Player, m: Move, ms: number): Promise<Position> => {
     const after = applyStep(before, owner, m.from, m.die).pos;
     if (ms > 0) {
@@ -190,7 +204,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCube(c);
     persist({ pos: p0, cube: c, toAct: 0, dice: null, fresh: false });
     setPhase('busy');
-    const { first, dice: d } = openingRoll();
+    const { first, dice: d } = src.current.opening();
+    // Saved with the dice, so quitting during the pause resumes this very opening roll.
+    logRoll(first, d, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] });
     sfx('roll');
     setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
     await wait(1600);
@@ -394,7 +410,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       persist({ cube: c });
       setPhase('bot');
     }
-    const d = opening ?? rollDice();
+    const d = opening ?? rollFor(1);
     persist({ pos: p, toAct: 1, dice: d }); // a resumed bot turn keeps these dice
     const remaining = diceToUse(d);
     sfx('roll');
@@ -469,7 +485,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       rating.current.then(() => {
         const entries = g.current.review ?? [];
         const acc = accuracy(entries);
-        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now() } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
+        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
         setCard({
           icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
@@ -480,7 +496,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           body: <ReviewSummary entries={entries} />,
           actions: [
             ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
-            { label: 'Train again', primary: !entries.length, run: () => onAgain(training.level) },
+            { label: 'Replay with same dice', run: () => onAgain(training.level, g.current.seed) },
+            { label: 'New sequence', primary: !entries.length, run: () => onAgain(training.level) },
             { label: 'Lobby', run: () => onExit('play') },
           ],
         });
@@ -536,6 +553,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Start or resume.
   useEffect(() => {
     const s = g.current;
+    console.info(`[dice] seed ${s.seed} v${s.diceVersion} used ${s.used}`); // the seed is for logs only, never shown in the UI
     if (s.fresh) startGame();
     else if (s.toAct === 1) botTurn(s.pos, s.dice ?? undefined);
     else if (s.dice) beginHuman(s.pos, s.dice, s.made);
@@ -688,7 +706,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (phase !== 'roll') return;
     rateCube(cubeJob.current, 0, 'no double');
     sfx('roll');
-    beginHuman(pos, rollDice());
+    beginHuman(pos, rollFor(0));
   };
 
   // ---- resign ----------------------------------------------------------

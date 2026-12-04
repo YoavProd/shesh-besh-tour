@@ -57,11 +57,11 @@ export function App() {
     return null;
   };
 
-  const startTraining = (level: Level) => {
+  const startTraining = (level: Level, seed?: string) => {
     if (ref.current.game) return;
     const pool = BOTS.filter((b) => b.level === level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
-    update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, ref.current.trainLength) }));
+    update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, ref.current.trainLength, seed) }));
     track('game_start', { mode: 'train', level });
     play();
   };
@@ -110,8 +110,8 @@ export function App() {
             setScreen('lobby');
           }}
           onReview={openReview}
-          onAgain={(id) => {
-            if (typeof id === 'number') return startTraining(id);
+          onAgain={(id, seed) => {
+            if (typeof id === 'number') return startTraining(id, seed);
             const err = startTable(id);
             if (err) {
               setTab('play');
