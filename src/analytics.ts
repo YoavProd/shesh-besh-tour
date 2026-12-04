@@ -38,6 +38,7 @@ const MAX_AGE_MS = 25 * 24 * 3600 * 1000; // the table rejects events older than
 
 export function createAnalytics(d: Deps) {
   let sending = false;
+  let identity: () => { userId: string; token: string } | null = () => null;
 
   const read = (k: string): string | null => {
     try {
@@ -84,10 +85,14 @@ export function createAnalytics(d: Deps) {
     sending = true;
     try {
       const id = deviceId();
+      // Signed in: the events carry the account id, sent with the player's own token so the table can check it's theirs.
+      const who = identity();
       const res = await d.fetch(ENDPOINT, {
         method: 'POST',
-        headers: { apikey: API_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify(batch.map((e) => ({ device_id: id, name: e.name, props: e.props, app_version: d.version, client_ts: e.client_ts }))),
+        headers: { apikey: API_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal', ...(who ? { Authorization: `Bearer ${who.token}` } : {}) },
+        body: JSON.stringify(
+          batch.map((e) => ({ device_id: id, name: e.name, props: e.props, app_version: d.version, client_ts: e.client_ts, ...(who ? { user_id: who.userId } : {}) })),
+        ),
         keepalive: true,
       });
       // Sent, or rejected for good (4xx other than rate limiting): drop these so one bad row can't block the rest.
@@ -121,7 +126,12 @@ export function createAnalytics(d: Deps) {
     }
   }
 
-  return { getConsent, setConsent, track, flush };
+  /** Accounts: who to link events to (only used while the player has agreed to share usage). */
+  const setIdentity = (fn: typeof identity) => {
+    identity = fn;
+  };
+
+  return { getConsent, setConsent, track, flush, setIdentity };
 }
 
 export const analytics = createAnalytics({
@@ -136,7 +146,7 @@ export const analytics = createAnalytics({
   version: pkg.version,
 });
 
-export const { track, getConsent, setConsent, flush } = analytics;
+export const { track, getConsent, setConsent, flush, setIdentity } = analytics;
 
 /** Call once at launch: records the open and retries anything queued while offline. */
 export function startAnalytics() {
