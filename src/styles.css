@@ -2415,3 +2415,6 @@ textarea {
 
 /* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
 .game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Backup (DI-4): the old code path folds away under the file buttons */
+.backup-code { margin: 6px 0 10px; }
+.backup-code summary { cursor: pointer; font-size: calc(13px * var(--fs, 1)); color: var(--muted); padding: 6px 0; }
