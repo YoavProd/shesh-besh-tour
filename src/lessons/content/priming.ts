@@ -40,9 +40,9 @@ export const priming: Lesson = {
     },
     {
       kind: 'checker',
-      xgid: 'XGID=---b--ECC---dC---babb--Ab-:0:0:1:31:0:0:0:0:10',
-      best: '8/5 6/5',
-      why: 'Adding your 5 point to the 8, 7 and 6 gives four points in a row. It scores +0.34, against −0.04 for 6/2, which wastes a checker deep in your board.',
+      xgid: 'XGID=---b--ECC---dC---babb--Ab-:0:0:1:65:0:0:0:0:10',
+      best: '13/7 23/18*',
+      why: 'Their checker on your 18 point must pass your 6, 7 and 8 points, so hit it from your 23 point. The 6 adds a spare to your 7 point: 13/7 23/18* scores +0.40 at 2-ply, while 7/1 23/18*, which sends a wall checker home to your 1 point, is +0.17 at 0-ply.',
     },
   ],
 };

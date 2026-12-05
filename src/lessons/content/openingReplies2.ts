@@ -39,10 +39,10 @@ export const openingReplies2: Lesson = {
     },
     {
       kind: 'checker',
-      // They opened 4-1 (24/23 13/9); you roll 4-2.
-      xgid: 'XGID=-aa---E-C---dE--ac-e----B-:0:0:1:42:0:0:0:0:10',
-      best: '8/4 6/4',
-      why: 'No hit is worth making, so build: 8/4 6/4 makes your 4 point. It scores 0.00, while splitting your back checkers with 24/20 13/11 scores −0.16.',
+      // They opened 4-1 (24/23 13/9); you roll 5-3.
+      xgid: 'XGID=-aa---E-C---dE--ac-e----B-:0:0:1:53:0:0:0:0:10',
+      best: '24/21/16*',
+      why: 'Your back checker runs 8 pips, 3 then 5, to hit their blot on your 16 point. At 2-ply it scores +0.19, while the best play that stays back, 8/3 6/3, is −0.07 at 0-ply.',
     },
     {
       kind: 'checker',

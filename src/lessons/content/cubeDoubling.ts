@@ -35,10 +35,10 @@ export const cubeDoubling: Lesson = {
     },
     {
       kind: 'cube',
-      // A quiet holding position.
-      xgid: 'XGID=-a--ABBBB---eDa--c-e----B-:0:0:1:00:0:0:0:0:10',
-      best: 'no double',
-      why: 'A quiet 61% lead is not enough: not much can change next turn, so keep the cube. Waiting is worth +0.48, doubling only +0.39.',
+      // A position full of contact, about 68% to win.
+      xgid: 'XGID=ab--ABC-C---eD---c-d----B-:0:0:1:00:0:0:0:0:10',
+      best: 'double',
+      why: 'You win 67.5%, and with this much contact a good roll next turn could make them pass, so the market is at risk: double. Doubling is worth +1.00 if they pass and +1.04 if they take, against +0.90 for waiting.',
     },
     {
       kind: 'cube',

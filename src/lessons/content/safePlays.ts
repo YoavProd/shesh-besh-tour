@@ -28,21 +28,15 @@ export const safePlays: Lesson = {
     },
     {
       kind: 'checker',
-      xgid: 'XGID=-a---CD-CaA-eB---bBbbb----:0:0:1:26:0:0:0:0:10',
-      best: '6/4 10/4',
-      why: 'Your lone checker on 10 plus a spare from the 6 make your 4 point, with no blots left. It scores +0.70, against +0.28 for 10/2, which leaves a blot on your 2 point.',
+      xgid: 'XGID=-b--A-E-CA--eE---c-e------:0:0:1:63:0:0:0:0:10',
+      best: '13/7/4',
+      why: 'Their back checkers on your ace point hit a blot on your 9 point on only 4 of 36 rolls (2-2, 4-4, 6-2, 2-6), while a blot left on your 4 point would take 13. 13/7/4 scores +0.88 at 2-ply, and 9/3 6/3 scores +0.71 at 0-ply.',
     },
     {
       kind: 'checker',
-      xgid: 'XGID=-a--a-E-C---dFAa---db--b--:0:0:1:45:0:0:0:0:10',
-      best: '13/9 14/9',
-      why: 'Bring the lone checker on 14 down and cover it from the 13 point: 13/9 14/9 makes your 9 point and leaves no blot. It scores +0.23, against −0.20 for 14/10 13/8, which leaves a blot on 10.',
-    },
-    {
-      kind: 'checker',
-      xgid: 'XGID=-aaa--E-C--AbD---d-bbBb---:0:0:1:63:0:0:0:0:10',
-      best: '11/5 8/5',
-      why: 'Use the lone checker on 11 and a spare from 8 to make your 5 point: nothing is left to hit, and it scores +0.17. Running 11/2* hits loose and scores −0.27.',
+      xgid: 'XGID=-b--A-E-C-A-eE---c-e------:0:0:1:54:0:0:0:0:10',
+      best: '13/8/4',
+      why: '13/8/4 covers your 4 point and leaves only a 10 point blot, which their ace-point checkers hit on 4 of 36 rolls (6-3, 3-6, 5-4, 4-5). It scores +0.95 at 2-ply, against +0.74 for 10/5 8/4, which leaves a blot on 5 hit by 14 of 36 rolls.',
     },
   ],
 };
