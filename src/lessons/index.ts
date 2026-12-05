@@ -13,4 +13,3 @@ import type { Lesson } from './types';
 /** Every lesson, in teaching order. Content is authored once and bundled: nothing to download, nothing locked. */
 export const LESSONS: Lesson[] = [cubeTakePoint, openingReplies, openingReplies2, safePlays, priming, blitz, racePipCount, bearOff, cubeDoubling, cubeRedouble];
 
-export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);

@@ -126,6 +126,5 @@ export function applyFilters(log: LogEntry[], f: Filters): LogEntry[] {
     .sort(byWorst);
 }
 
-export const isDefaultFilters = (f: Filters) => f.sizes.join() === DEFAULT_FILTERS.sizes.join() && !f.types.length && !f.phases.length && !f.levels.length;
 /** How many filter groups differ from "show everything the log shows by default". */
 export const activeFilters = (f: Filters) => (f.sizes.join() === DEFAULT_FILTERS.sizes.join() ? 0 : 1) + (f.types.length ? 1 : 0) + (f.phases.length ? 1 : 0) + (f.levels.length ? 1 : 0);

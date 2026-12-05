@@ -11,6 +11,10 @@ import { Drill } from './Drill';
 import { BlunderLog } from './BlunderLog';
 import { Lesson } from './Lesson';
 
+const randomBot = (level: Level) => {
+  const pool = BOTS.filter((b) => b.level === level);
+  return pool[Math.floor(Math.random() * pool.length)];
+};
 const BUSY = 'Finish your current game first.';
 
 export function App() {
@@ -51,8 +55,7 @@ export function App() {
     const t = TABLES.find((x) => x.id === tableId)!;
     if (ref.current.game) return BUSY;
     if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
-    const pool = BOTS.filter((b) => b.level === t.level);
-    const opp = pool[Math.floor(Math.random() * pool.length)];
+    const opp = randomBot(t.level);
     update((p) => ({ ...p, game: newGame({ type: 'table', id: t.id }, opp.id, 0) }));
     track('game_start', { mode: 'table', level: t.level });
     play();
@@ -61,8 +64,7 @@ export function App() {
 
   const startTraining = (level: Level, seed?: string) => {
     if (ref.current.game) return;
-    const pool = BOTS.filter((b) => b.level === level);
-    const opp = pool[Math.floor(Math.random() * pool.length)];
+    const opp = randomBot(level);
     update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, ref.current.trainLength, seed) }));
     track('game_start', { mode: 'train', level });
     play();
