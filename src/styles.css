@@ -2335,6 +2335,10 @@ button.ls-speak { float: right; width: 32px; height: 32px; margin: 0 0 4px 8px; 
 button.ls-speak.on { background: var(--gold); color: var(--bg, #000); }
 .ls-text { overflow-y: auto; overscroll-behavior: contain; max-height: calc(46dvh * var(--fs, 1)); padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
 .ls-body { margin: 0; font-size: calc(17px * var(--fs, 1)); line-height: 1.45; }
+.ls-text .ls-body + .ls-body, .ls-text .ls-list + .ls-body, .ls-text .ls-body + .ls-list { margin-top: 8px; }
+.ls-list { margin: 0; padding-left: 1.2em; font-size: calc(17px * var(--fs, 1)); line-height: 1.45; }
+.ls-list li + li { margin-top: 4px; }
+.ls-text strong, .ls-why strong { font-weight: 700; color: var(--accent); }
 .ls-count { margin: 0 0 4px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ls-text .dr-q { margin: 2px 0 8px; }
 .ls-opts button { min-height: 48px; }
@@ -2366,6 +2370,7 @@ button.ls-speak.on { background: var(--gold); color: var(--bg, #000); }
   .ls-text { max-height: none; padding: 6px 10px; }
   .ls-count { margin: 0 0 2px; font-size: calc(11px * var(--fs, 1)); }
   .ls-body { font-size: calc(15px * var(--fs, 1)); line-height: 1.4; }
+  .ls-list { font-size: calc(15px * var(--fs, 1)); line-height: 1.35; }
   .ls-steps button { min-height: 28px; font-size: calc(12px * var(--fs, 1)); }
   .ls-text .dr-q { margin: 0 0 6px; font-size: calc(15px * var(--fs, 1)); }
   .ls-result { padding: 4px 10px; }
