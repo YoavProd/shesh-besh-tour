@@ -62,7 +62,10 @@ export function App() {
     if (welcome) cloud.openSignIn(); // starts listening for the sign-in
   }, []);
   useEffect(() => {
-    if (cloud.account && welcome) dismissWelcome();
+    if (!cloud.account) return;
+    if (welcome) dismissWelcome();
+    // Signing in turns usage sharing on unless they already chose (the sign-in screen says so; Me › Privacy turns it off).
+    if (getConsent() === null) answerConsent(true);
   }, [cloud.account]);
 
   /** Synchronous update: returns the new profile and saves it. */

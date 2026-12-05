@@ -32,7 +32,9 @@ export function accountsEnabled(): boolean {
 }
 
 /** Google refuses sign-in inside an app's embedded web view, so the iOS app offers the email code only (native Google sign-in is a follow-up). */
-export const googleAvailable = () => !Capacitor.isNativePlatform();
+export const googleAvailable = () => GOOGLE_ENABLED && !Capacitor.isNativePlatform();
+/** Google sign-in is parked until a Google OAuth client is set up in Supabase (the code path is ready). */
+export const GOOGLE_ENABLED = false;
 
 export const platform = (): 'web' | 'ios' | 'android' => {
   const p = Capacitor.getPlatform();

@@ -15,7 +15,7 @@ Anti-goals: the game must never wait on the network to play; a guest must never 
 
 ## What the player sees
 
-**First launch (new installs only):** a sign-in screen. "Continue with Google" (web only), or an email that gets a 6-digit code, or "Continue as guest". Existing players don't get this screen; they find it under Me › Account.
+**First launch (new installs only):** a sign-in screen: an email that gets a 6-digit code, or "Continue as guest". (Google sign-in is built but parked behind `GOOGLE_ENABLED` in `config.ts` until a Google OAuth client is set up.) Existing players don't get this screen; they find it under Me › Account.
 
 ```
 Shesh Besh Tour
@@ -124,9 +124,11 @@ Code: `src/cloud/sync.ts` (pure, unit-tested with a fake cloud), `src/cloud/acco
   - Google uses the PKCE redirect flow and comes back to the same page.
   - Google is hidden in the iOS app: Google refuses sign-in inside embedded web views. Native Google sign-in (via a Capacitor plugin) is a follow-up.
 
-## Analytics identity (needs your OK)
+## Analytics identity (decided: keep it)
 
 When a player is signed in and has agreed to share usage, their events carry `user_id`, sent with their own token so the database checks it's really them. When they're signed out, or have said no, nothing changes: still anonymous, or still nothing.
+
+**On by default for accounts (decided):** signing in turns usage sharing on if the player never answered the question. The sign-in screen says so, and Me › Privacy turns it off. Guests are unaffected: they still get the one-time "Help improve the game?" question after their first game.
 
 This changes the privacy promise, so with accounts on, the wording changes:
 - **Consent dialog:** "…If you're signed in, it's linked to your account."
@@ -138,44 +140,29 @@ The old wording stays while accounts are off.
 
 `ACCOUNTS_ENABLED = false` in `src/cloud/config.ts`. Merging changes nothing for players. Open the app with `?accounts=1` to switch it on for one browser (`?accounts=0` turns it off again), test on the live site, then flip the constant.
 
-## Decisions for setup day
+## Decisions (made)
 
-1. **Which Supabase project.** The current project (`qvueniefauytsblxtdwv`) also holds another app's tables (`people`, `reviews`) that use Supabase sign-in.
-
-   | | Shared (current) project | New project just for Shesh Besh |
-   |---|---|---|
-   | Sign-in emails, Google consent screen | Shared with the other app (one template, one app name) | Its own name and branding |
-   | Accounts | One person = one account across both apps; deleting in one deletes in both | Separate |
-   | Analytics link | Verified (`user_id` checked against the token) | Analytics stays in the old project, so events can only carry an unverified id, or analytics moves too |
-   | Cost | None | The free plan allows 2 projects; this account has 1 |
-
-   Recommendation: a **new project** for accounts, with analytics moved alongside later. Switching is the two constants in `src/cloud/config.ts`. Note that `LINK_ANALYTICS` turns itself off when the two URLs differ.
-2. **Analytics link:** keep it (above) or drop it.
+1. **Same Supabase project** (`qvueniefauytsblxtdwv`), not a new one. Consequences: the other app (`people`, `reviews`) shares sign-in, so the email template must keep working for it too (see checklist step 4), and deleting an account here deletes it there. Analytics links are verified (`user_id` is checked against the token).
+2. **Analytics link: keep it**, on by default for signed-in players.
+3. **Google: later.** The code is ready; flip `GOOGLE_ENABLED` once an OAuth client is configured.
 
 ## Setup-day checklist
 
 The order matters; each step names who does it.
 
-1. **(You)** Decide on the project (above). If new: create it, then give me its URL and publishable key. Both are public values and go in `config.ts`.
+1. **(Done)** Project: the existing one. `config.ts` already points at it.
 2. **(Me, with your OK)** Apply `supabase/migrations/20261205090000_bg_accounts.sql`.
 3. **(You or me) Authentication › URL configuration:**
    - Site URL: the GitHub Pages URL.
    - Redirect URLs: the Pages URL plus `http://localhost:5173/**` for local testing.
-4. **(You) Email sending.** Supabase's built-in email only reaches the project team's own addresses and is heavily rate-limited, so real players need custom SMTP. For example, Resend: verify a sending domain, then paste the SMTP host, user and password under Authentication › SMTP.
-5. **(You or me) Email templates.** Under Authentication › Email templates, put the code `{{ .Token }}` in both **Magic Link** and **Confirm signup**, e.g. "Your Shesh Besh sign-in code is {{ .Token }}". A brand-new address may get the signup one, and putting it in both is harmless. Set OTP length to 6 and expiry to 10 minutes.
-6. **(You) Google:**
-   - In Google Cloud console, under APIs & Services › Credentials, create an OAuth client of type Web application.
-   - Authorised JavaScript origin: the Pages origin.
-   - Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
-   - Set the consent screen app name to "Shesh Besh Tour".
-   - Paste the client ID and secret into Supabase › Authentication › Providers › Google.
-   - The secret goes only in the Supabase dashboard, never in the repo.
+4. **(You) Email sending.** (Do this before real players, not before your own testing.) Supabase's built-in email only reaches the project team's own addresses and is heavily rate-limited, so real players need custom SMTP. For example, Resend: verify a sending domain, then paste the SMTP host, user and password under Authentication › SMTP.
+5. **(You or me) Email templates.** Under Authentication › Email templates, put the code `{{ .Token }}` in both **Magic Link** and **Confirm signup**, e.g. "Your Shesh Besh sign-in code is {{ .Token }}". The project is shared with another app: keep `{{ .ConfirmationURL }}` in the same template too, so that app's links still work. A brand-new address may get the signup one, and putting it in both is harmless. Set OTP length to 6 and expiry to 10 minutes.
+6. **(Later) Google:** create a Google OAuth client, paste its ID and secret into Supabase › Providers › Google (never into the repo), then set `GOOGLE_ENABLED = true`. Redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`.
 7. **(Me) Checks.**
    - First on localhost against the real project.
    - Then on the live site with `?accounts=1`. GitHub Pages deploys from main, so this PR must be merged first; with the flag off it changes nothing for players.
    - The checks:
      - Email code sign-in (you read me the code, or use your own inbox).
-     - Google sign-in.
      - Two browsers: play in one, see it in the other.
      - Both changed: the "Which progress?" choice appears.
      - Sign out.

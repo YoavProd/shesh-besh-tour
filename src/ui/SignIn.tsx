@@ -140,6 +140,8 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
           </form>
         )}
 
+        <p class="signin-fine">Signing in also shares which modes you play and whether you win, linked to your account. Turn it off any time in Me › Privacy.</p>
+
         <p class="signin-err" role="alert">
           {err}
         </p>
