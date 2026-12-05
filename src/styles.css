@@ -1966,6 +1966,22 @@ textarea {
 .tag.you { color: var(--on-gold); background: var(--gold); border-color: var(--gold); }
 .alt-detail { padding: 2px 8px 8px 33px; font-size: calc(12px * var(--fs, 1)); line-height: 1.4; color: var(--muted); }
 
+/* Portrait: back button and dice stats sit on the summary row (not a row of their own), so the board gets the height. */
+.review { position: relative; }
+.review .topbar { position: absolute; top: calc(env(safe-area-inset-top) + 4px); left: calc(env(safe-area-inset-left) + 8px); right: calc(env(safe-area-inset-right) + 8px); min-height: 0; height: 48px; justify-content: space-between; align-items: center; pointer-events: none; z-index: 6; }
+.review .topbar .ctx { display: none; }
+.review .topbar button.icon { width: 40px; height: 40px; pointer-events: auto; }
+.review .rv-sum { margin-top: 0; margin-left: 46px; }
+.review:has(.rv-dice-btn) .rv-sum { margin-right: 46px; }
+.review .summary.compact { min-height: 48px; box-sizing: border-box; }
+.review .summary.compact .chips { display: none; }
+.review .sum-line { white-space: nowrap; }
+.review .sum-line .sum-sub { overflow: hidden; text-overflow: ellipsis; }
+.review .strip { padding: 2px 2px; }
+.review > .review-text { padding: 8px 10px; }
+.alts { max-height: 24dvh; }
+.alts li > button { min-height: 34px; }
+
 /* Landscape phones: board on the left at full height; move header, verdict, alternatives and navigation on the right. */
 @media (orientation: landscape) and (max-height: 600px) {
   /* Back button and summary share the first row; the explanation takes what it needs but always leaves the alternatives at least ~2 rows. */
@@ -1979,7 +1995,10 @@ textarea {
     row-gap: 6px;
   }
   .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; } /* cube decisions: no alternatives list */
-  .review .topbar { grid-area: top; min-height: 0; align-self: center; }
+  .review .topbar { position: static; height: auto; pointer-events: auto; grid-area: top; min-height: 0; align-self: center; }
+  .review .rv-sum, .review:has(.rv-dice-btn) .rv-sum { margin-left: 0; margin-right: 0; }
+  .review .summary.compact .chips { display: none; }
+  .alts { max-height: none; }
   .review .topbar button.icon { width: 40px; height: 40px; }
   .review .topbar { flex-direction: column; gap: 6px; }
   .review .topbar .ctx { display: none; }
