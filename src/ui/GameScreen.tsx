@@ -26,7 +26,7 @@ import {
   tierById,
   withLoggedReview,
 } from '../economy';
-import { accuracy, Alt, CubeEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
+import { accuracy, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
 import { explain, Explanation, playResult, Side } from '../explain';
 import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
@@ -347,7 +347,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   /** Training: rate a cube decision (analysis started earlier as `job`) once the earlier ratings are done. */
   const rateCube = (job: Promise<CubeDecision | null> | null, doubler: Player, action: CubeEntry['action']) => {
-    if (!training || !job) return;
+    if (!job) return;
     const { pos: start, cube } = g.current;
     rating.current = rating.current
       .then(async () => {
@@ -361,7 +361,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Training: analyse the cube while the human decides whether to double or just roll.
   const cubeJob = useRef<Promise<CubeDecision | null> | null>(null);
   useEffect(() => {
-    cubeJob.current = training && phase === 'roll' && canDouble(cube, 0, match) ? cubeAnalysis(pos, 0, cube.owner) : null;
+    cubeJob.current = phase === 'roll' && canDouble(cube, 0, match) ? cubeAnalysis(pos, 0, cube.owner) : null;
   }, [phase]);
 
   useEffect(() => setCubeAdvice(null), [phase]);
@@ -408,7 +408,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   };
 
   const finishHuman = (t: Turn, rate = true) => {
-    if (training && rate && t.made.length > 0) {
+    if (rate && t.made.length > 0) {
       const job = hintJob.current;
       rating.current = rating.current.then(() => rateMove(t, job)).catch(() => {});
     }
@@ -434,7 +434,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1, { match: cur.match, cube: cur.cube, met: profile.met })) {
       sfx('coin');
       setPhase('offer');
-      const job = training ? cubeAnalysis(p, 1, cur.cube.owner) : null;
+      const job = cubeAnalysis(p, 1, cur.cube.owner);
       offerJob.current = job;
       const take = await new Promise<boolean>((res) => (offerAnswer.current = res));
       rateCube(job, 1, take ? 'take' : 'pass');
@@ -514,12 +514,30 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           : '';
     const cubeLine = g.current.cube.value > 1 && !dropped && !resigned ? `Cube was at ${g.current.cube.value}×.` : '';
 
+    // Every mode rates your moves: wait for the last rating, then keep the game for review and the blunder log.
+    const saveReview = (clearGame: boolean) => {
+      const entries = g.current.review ?? [];
+      update((p) =>
+        withLoggedReview(
+          {
+            ...p,
+            game: clearGame ? null : p.game && { ...p.game, review: [] },
+            tutorialDone: true,
+            lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : p.lastReview,
+          },
+          entries.length ? undefined : null,
+        ),
+      );
+      return entries;
+    };
+    const scoring = () => setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
+    const reviewAction = (entries: ReviewEntry[]) => (entries.length ? [{ label: 'Review game', run: onReview }] : []);
+
     if (training) {
-      setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
+      scoring();
       rating.current.then(() => {
-        const entries = g.current.review ?? [];
+        const entries = saveReview(true); // practice: no coins, no stats; mistakes go to the blunder log
         const acc = accuracy(entries);
-        update((p) => withLoggedReview({ ...p, game: null, tutorialDone: true, lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : p.lastReview }, entries.length ? undefined : null)); // practice: no coins, no stats; mistakes go to the blunder log
         setCard({
           icon: won ? IconStar : IconBook,
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
@@ -541,46 +559,60 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
     if (table) {
       const delta = table.stake * points * (won ? 1 : -1);
-      update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
-      setCard({
-        icon: won ? IconStar : IconAlert,
-        title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
-        lines: [how, cubeLine].filter(Boolean),
-        actions: [
-          { label: 'Lobby', run: () => onExit('play') },
-          { label: 'Play again', primary: true, run: () => onAgain(table.id) },
-        ],
+      scoring();
+      rating.current.then(() => {
+        const entries = saveReview(true);
+        update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
+        setCard({
+          icon: won ? IconStar : IconAlert,
+          title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
+          lines: [how, cubeLine].filter(Boolean),
+          body: entries.length ? <ReviewSummary entries={entries} /> : undefined,
+          actions: [
+            ...reviewAction(entries),
+            { label: 'Lobby', run: () => onExit('play') },
+            { label: 'Play again', primary: true, run: () => onAgain(table.id) },
+          ],
+        });
       });
       return;
     }
 
     // Championship match.
     if (matchWinner(m) === null) {
-      const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true };
-      g.current = next;
-      update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
-      setCard({
-        icon: won ? IconCheck : IconMinus,
-        title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
-        lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
-        actions: [{ label: 'Next game', primary: true, run: startGame }],
+      scoring();
+      rating.current.then(() => {
+        const entries = saveReview(false); // the next game of the match starts with a fresh list
+        const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true, review: [] };
+        g.current = next;
+        update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
+        setCard({
+          icon: won ? IconCheck : IconMinus,
+          title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
+          lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
+          actions: [...reviewAction(entries), { label: 'Next game', primary: true, run: startGame }],
+        });
       });
       return;
     }
-    let prize = 0;
-    const after = update((p) => {
-      const r = finishChampMatch(recordGame({ ...p, game: null, tutorialDone: true }, bot.id, won, kind, 0), won);
-      prize = r.prize;
-      return r.profile;
-    });
-    const result = after.champ?.result;
-    if (prize > 0) setTimeout(() => sfx('coin'), 600);
-    setCard({
-      icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
-      title:
-        result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
-      lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
-      actions: [{ label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
+    scoring();
+    rating.current.then(() => {
+      const entries = saveReview(true);
+      let prize = 0;
+      const after = update((p) => {
+        const r = finishChampMatch(recordGame({ ...p, game: null, tutorialDone: true }, bot.id, won, kind, 0), won);
+        prize = r.prize;
+        return r.profile;
+      });
+      const result = after.champ?.result;
+      if (prize > 0) setTimeout(() => sfx('coin'), 600);
+      setCard({
+        icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
+        title:
+          result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
+        lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
+        actions: [...reviewAction(entries), { label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
+      });
     });
   };
 
