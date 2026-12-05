@@ -72,16 +72,3 @@ export function gradeQuiz(item: QuizItem, answer: string): Graded {
   const eq = ranked.find((r) => positionKey(r.play.result) === key)?.equity ?? playRanked(s.pos, s.onRoll, dice, s.cube.owner, play.result, QUIZ_PLIES).equity;
   return verdict(ranked[0].equity, eq, notate(ranked[0].play.moves));
 }
-
-/** Put the right answer somewhere other than always first: a fixed shuffle per item, so a question looks the same every time. */
-export function arrangeOptions(options: string[], seed: string): string[] {
-  let h = 0;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const out = [...options];
-  for (let i = out.length - 1; i > 0; i--) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    const j = h % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
