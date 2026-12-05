@@ -21,10 +21,10 @@ export const cubeRedouble: Lesson = {
   quiz: [
     {
       kind: 'cube',
-      // You own the cube on 2 and lead 90 to 100.
-      xgid: 'XGID=-ABAABABAABAaa-baabaaabaa-:1:1:1:00:0:0:0:0:10',
+      // You own the cube on 2 and lead 98 to 111.
+      xgid: 'XGID=-A-BCAAB-AAABbc-b-aac-ba--:1:1:1:00:0:0:0:0:10',
       best: 'double',
-      why: 'A 10-pip lead in a 90-pip race is about 78% for you, and they can still take, so redouble: +0.95 as a take, against +0.86 for waiting.',
+      why: 'You own the cube on 2 and lead 98 to 111, about 80% to win, so redouble: +1.05 as a take, against +0.91 for waiting.',
     },
     {
       kind: 'cube',
@@ -42,10 +42,10 @@ export const cubeRedouble: Lesson = {
     },
     {
       kind: 'cube',
-      // They own the cube on 2, redouble to 4; you trail 92 to 80.
-      xgid: 'XGID=-ABABABBCA---aaaaababaaba-:1:-1:-1:D:0:0:0:0:10',
-      best: 'pass',
-      why: 'You trail 92 to 80, a 15% deficit, and win only about 19%. Taking costs 1.13 points on average; passing costs 1.00.',
+      // They own the cube on 2, redouble to 4; you trail 94 to 83.
+      xgid: 'XGID=-CBAA-AACA-AA-ca--d-abbb--:1:-1:-1:D:0:0:0:0:10',
+      best: 'take',
+      why: 'They own the cube on 2 and redouble to 4, while you trail 94 to 83 and win about 23%. Taking hands you the cube, which lowers the take point below 25%: taking costs 0.92, passing costs 1.00.',
     },
   ],
 };

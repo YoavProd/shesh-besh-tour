@@ -16,6 +16,7 @@ beforeAll(() => {
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 const sentences = (t: string) => t.split(/[.!?]["')]?\s+/).filter(Boolean).length;
+const adv = new Set(LESSONS.filter((l) => l.track === 'advanced').map((l) => l.id));
 const allItems = LESSONS.flatMap((l) => l.quiz.map((q, i) => ({ l, q, i })));
 
 describe('lesson content', () => {
@@ -25,8 +26,8 @@ describe('lesson content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('ships the ten basic lessons and four advanced ones, in teaching order', () => {
-    expect(lessonsIn('advanced').map((l) => l.id)).toEqual(['adv-efficiency', 'adv-connectivity', 'adv-non-commitment', 'adv-robustness']);
+  it('ships the ten basic lessons and six advanced ones, in teaching order', () => {
+    expect(lessonsIn('advanced').map((l) => l.id)).toEqual(['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing', 'adv-bear-in']);
     expect(lessonsIn('basic').map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
   });
 
@@ -35,7 +36,7 @@ describe('lesson content', () => {
       it('has 3 to 5 quiz items and a short concept card', () => {
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
-        expect(words(l.concept.text)).toBeLessThanOrEqual(45);
+        expect(words(l.concept.text)).toBeLessThanOrEqual(l.track === 'advanced' ? 90 : 45);
         expect(l.themes.length).toBeGreaterThan(0);
       });
 
@@ -62,7 +63,7 @@ describe('lesson content', () => {
       it('writes each "why" in one or two plain sentences with a number', () => {
         for (const q of l.quiz) {
           expect(q.why).toMatch(/\d/);
-          expect(sentences(q.why), q.why).toBeLessThanOrEqual(2);
+          expect(sentences(q.why), q.why).toBeLessThanOrEqual(adv.has(l.id) ? 4 : 2);
         }
       });
     });

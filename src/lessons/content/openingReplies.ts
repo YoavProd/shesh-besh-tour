@@ -31,10 +31,10 @@ export const openingReplies: Lesson = {
     },
     {
       kind: 'checker',
-      // They opened 6-2 (24/18 13/11); you roll 6-1.
-      xgid: 'XGID=-a----EaC---dEa--c-e----B-:0:0:1:16:0:0:0:0:10',
-      best: '8/7* 13/7',
-      why: 'Hitting and making your bar point in one play leaves nothing for them to hit back. It scores +0.11, against −0.05 for the best play that does not make the point.',
+      // They opened 6-2 (24/18 13/11); you roll 6-3.
+      xgid: 'XGID=-a----EaC---dEa--c-e----B-:0:0:1:63:0:0:0:0:10',
+      best: '13/7* 24/21',
+      why: 'Nothing makes a point with the 3, so hit loose on your bar point and split your back checkers. At 2-ply, 13/7* 24/21 scores 0.00, against −0.05 for 13/7* 13/10.',
     },
     {
       kind: 'checker',

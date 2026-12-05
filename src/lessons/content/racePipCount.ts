@@ -35,17 +35,17 @@ export const racePipCount: Lesson = {
     },
     {
       kind: 'cube',
-      // You trail 98 to 90 and are doubled.
-      xgid: 'XGID=-ABAABABAABA-aabaabaaabaa-:0:0:-1:D:0:0:0:0:10',
+      // You trail 95 to 89 and are doubled.
+      xgid: 'XGID=-AC-CAAAA-ABAab-abaaac-c--:0:0:-1:D:0:0:0:0:10',
       best: 'take',
-      why: 'You trail 98 to 90, 9% behind, and still win about 26%. Taking costs 0.78 on average; passing costs a sure 1.00.',
+      why: 'You trail 95 to 89, a 6% deficit, and still win about 30%, so the rule of thumb says take. Taking costs 0.61 on average; passing costs a sure 1.00.',
     },
     {
       kind: 'cube',
-      // You trail 80 to 70 and are doubled.
-      xgid: 'XGID=-ABBBBBCA-------acbbababa-:0:0:-1:D:0:0:0:0:10',
+      // You trail 100 to 88 and are doubled.
+      xgid: 'XGID=-BABABAB-A-ABaac-aba-cab--:0:0:-1:D:0:0:0:0:10',
       best: 'pass',
-      why: 'You trail 80 to 70, a 14% deficit, and win only about 18%. Taking loses 1.17 points on average; passing loses 1.',
+      why: 'You trail 100 to 88, a 12% deficit, and win only about 21%. Taking loses 1.04 points on average; passing loses 1.',
     },
   ],
 };

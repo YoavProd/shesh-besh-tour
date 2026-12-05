@@ -25,7 +25,7 @@ let lastTrack: LessonTrack | null = null;
 
 const INTRO: Record<LessonTrack, string> = {
   basic: 'Each lesson is a short card, a worked example you step through, then a few questions checked by GNU Backgammon. All free, all open.',
-  advanced: 'Four checker-play principles from Bill Robertie\'s book Modern Backgammon: efficiency, connectivity, non-commitment and robustness. The explanations and positions are our own, checked by GNU Backgammon.',
+  advanced: 'Checker-play principles from Bill Robertie\'s Modern Backgammon (efficiency, connectivity, non-commitment, robustness), then ideas from Robin Clay\'s Backgammon Winning Strategies. The explanations and positions are our own, checked by GNU Backgammon.',
 };
 
 /** The Learn tab: free lessons that teach first and quiz after, in a Basics and an Advanced list. Every lesson is open from the start. */
