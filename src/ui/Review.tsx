@@ -32,7 +32,8 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
             </b>
           )}
           <span class="sum-sub">
-            Checker plays {f(checker)} · Cube decisions {f(cube)}
+            Checker plays {f(checker)}
+            {cube !== null && <> · Cube decisions {f(cube)}</>}
           </span>
         </div>
         <div class="chips">
