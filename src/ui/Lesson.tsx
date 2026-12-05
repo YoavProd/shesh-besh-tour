@@ -22,6 +22,29 @@ const STAGES: { id: 'concept' | 'example' | 'quiz'; label: string }[] = [
   { id: 'quiz', label: 'Quiz' },
 ];
 
+/** **bold** markers in lesson copy become <strong>. */
+const bold = (text: string) => text.split(/\*\*(.+?)\*\*/).map((t, i) => (i % 2 ? <strong>{t}</strong> : t));
+
+/** Lesson copy as plain sentences for reading aloud: no bold markers, bullets or line breaks. */
+const plain = (text: string) => readableText(text.replace(/\*\*/g, '').replace(/^- /gm, '').replace(/\s*\n+\s*/g, ' '));
+
+/** Lesson prose: a blank line starts a new paragraph, lines starting "- " make a bullet list, **bold** marks a key term. */
+const Prose = ({ text }: { text: string }) => (
+  <>
+    {text.split('\n\n').map((block) =>
+      block.startsWith('- ') ? (
+        <ul class="ls-list">
+          {block.split('\n').map((l) => (
+            <li>{bold(readableText(l.slice(2)))}</li>
+          ))}
+        </ul>
+      ) : (
+        <p class="ls-body">{bold(readableText(block))}</p>
+      ),
+    )}
+  </>
+);
+
 /** Pips (1–24) a play touches, to outline them on the board. */
 const touched = (moves: Move[]) => [...new Set(moves.flatMap((m) => [m.from, m.to]).filter((p) => p >= 1 && p <= 24))];
 
@@ -151,8 +174,8 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
         {steps}
         <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={cubeOf(s)} />
         <section class="bl-panel ls-text" aria-label="Concept">
-          <Speak text={readableText(lesson.concept.text)} />
-          <p class="ls-body">{readableText(lesson.concept.text)}</p>
+          <Speak text={plain(lesson.concept.text)} />
+          <Prose text={lesson.concept.text} />
         </section>
         <nav class="actions bl-nav" aria-label="Lesson navigation">
           <button
@@ -230,11 +253,11 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
       {steps}
       <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={cubeOf(state)} />
       <section class="bl-panel ls-text" aria-label="Worked example">
-        <Speak text={readableText(step.caption)} />
+        <Speak text={plain(step.caption)} />
         <p class="ls-count">
           Step {at + 1} of {n}
         </p>
-        <p class="ls-body">{readableText(step.caption)}</p>
+        <Prose text={step.caption} />
       </section>
       <nav class="actions bl-nav" aria-label="Lesson navigation">
         <button class="secondary" onClick={() => (at === 0 ? goConcept() : to(at - 1))}>
@@ -363,7 +386,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
       {steps}
       <LessonBoard profile={profile} pos={shown} dice={checker ? s.dice : null} used={used} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} input={input} />
       <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
-        <Speak text={done ? `${question} ${graded!.right ? 'Correct.' : 'Not this time.'} ${readableText(item.why)}` : question} />
+        <Speak text={done ? `${question} ${graded!.right ? 'Correct.' : 'Not this time.'} ${plain(item.why)}` : question} />
         <p class="ls-count">
           Question {index + 1} of {lesson.quiz.length}
         </p>
@@ -414,7 +437,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
             <div class="ls-why">
               <h3>Why</h3>
               {readableText(item.why).split(/(?<=[.!?])\s+/).map((t) => (
-                <p>{t}</p>
+                <p>{bold(t)}</p>
               ))}
             </div>
           </>
