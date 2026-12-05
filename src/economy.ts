@@ -206,12 +206,14 @@ export interface Profile {
   textSize: 100 | 118 | 136;
   /** Play a finished race (no contact, cube dead) for you, taking the most checkers off each turn. */
   autoFinish: boolean;
+  /** Set once auto-finish has been switched on by default for a save that predates it being the default. */
+  autoFinishDefaulted?: boolean;
   /** Match equity table the bots use for cube decisions in championship matches. */
   met: MetId;
   tutorialDone: boolean;
   game: GameSave | null;
   champ: Champ | null;
-  /** The most recent finished training game, kept for review. */
+  /** The most recent finished game with rated moves (any mode), kept for review. */
   lastReview: LastReview | null;
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
@@ -237,7 +239,8 @@ export const newProfile = (): Profile => ({
   tutor: 0.04,
   bearOff: 'right',
   textSize: 100,
-  autoFinish: false,
+  autoFinish: true,
+  autoFinishDefaulted: true,
   met: DEFAULT_MET,
   tutorialDone: false,
   game: null,
@@ -361,7 +364,11 @@ const withSeedIn = (p: Profile): Profile => ({ ...p, game: withSeed(p.game) });
 export function loadProfile(): Profile {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return withLoggedReview(withSeedIn({ ...newProfile(), ...JSON.parse(raw) })); // saves from before the log: pick up the last review
+    if (raw) {
+      const saved = JSON.parse(raw);
+      const migrated = saved.autoFinishDefaulted ? saved : { ...saved, autoFinish: true, autoFinishDefaulted: true }; // auto-finish is now on by default: switch it on once, it can still be turned off
+      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated })); // saves from before the log: pick up the last review
+    }
   } catch {
     /* corrupted or unavailable storage: start fresh */
   }

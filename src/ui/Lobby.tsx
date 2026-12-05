@@ -156,26 +156,26 @@ function PlayTab(props: LobbyProps) {
           <IconBook size={16} /> Training
         </button>
       </div>
-      {training ? (
-        <>
-          {profile.lastReview && (
-            <button class="tile" onClick={reviewLast}>
-              <TileIcon icon={IconChart} />
-              <span class="tile-main">
-                <strong>Review last game</strong>
-                <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
-              </span>
-              <span class="tile-side">Open ›</span>
-            </button>
-          )}
-          <button class="tile" onClick={openLog}>
-            <TileIcon icon={IconBook} />
+        {profile.lastReview && (
+          <button class="tile" onClick={reviewLast}>
+            <TileIcon icon={IconChart} />
             <span class="tile-main">
-              <strong>Blunder log</strong>
-              <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
+              <strong>Review last game</strong>
+              <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
             </span>
             <span class="tile-side">Open ›</span>
           </button>
+        )}
+        <button class="tile" onClick={openLog}>
+          <TileIcon icon={IconBook} />
+          <span class="tile-main">
+            <strong>Blunder log</strong>
+            <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
+          </span>
+          <span class="tile-side">Open ›</span>
+        </button>
+      {training ? (
+        <>
           <button class="tile" disabled={drillable < DRILL_MIN} onClick={openDrill}>
             <TileIcon icon={IconTarget} />
             <span class="tile-main">
