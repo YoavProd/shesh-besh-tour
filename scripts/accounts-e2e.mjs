@@ -65,10 +65,12 @@ const ovf = (page) => page.evaluate(() => document.documentElement.scrollWidth +
   await page.getByRole('button', { name: /email me a code/i }).click();
   await page.waitForSelector('#signin-code');
   await page.fill('#signin-code', '000000');
+  await page.locator('.signin button.signin-go').click();
   await page.waitForTimeout(600);
   log.push('1 bad code: ' + (await page.locator('.signin-err').innerText()));
   await page.screenshot({ path: out + '-2-code.png' });
   await page.fill('#signin-code', '123456');
+  await page.locator('.signin button.signin-go').click();
   await page.waitForSelector('.signin', { state: 'detached' });
   await page.waitForTimeout(800);
   await meTab(page);
@@ -109,6 +111,7 @@ const ovf = (page) => page.evaluate(() => document.documentElement.scrollWidth +
   await page.fill('#signin-email', 'player@example.com');
   await page.getByRole('button', { name: /email me a code/i }).click();
   await page.fill('#signin-code', '123456');
+  await page.locator('.signin button.signin-go').click();
   await page.waitForSelector('.sync-choice');
   log.push('3 choice: ' + (await page.locator('.sync-choice').innerText()).replace(/\s+/g, ' '));
   await page.waitForTimeout(500); await page.screenshot({ path: out + '-4-choice.png' });

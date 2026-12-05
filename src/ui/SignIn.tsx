@@ -50,7 +50,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
 
   const verify = async (value = code, ev?: Event) => {
     ev?.preventDefault();
-    if (!/^\d{6}$/.test(value)) return setErr('Enter the 6 digits from the email.');
+    if (!/^\d{6,10}$/.test(value)) return setErr('Enter the code from the email (digits only).');
     await run(() => lib().then((m) => m.verifyCode(email.trim(), value)));
   };
 
@@ -100,7 +100,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
         ) : (
           <form onSubmit={(e) => verify(code, e)}>
             <label class="signin-label" for="signin-code">
-              Enter the 6-digit code we sent to <b>{email.trim()}</b>
+              Enter the code we sent to <b>{email.trim()}</b>
             </label>
             <input
               id="signin-code"
@@ -109,16 +109,14 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]*"
-              maxLength={6}
-              placeholder="••••••"
+              maxLength={10}
+              placeholder="••••••••"
               value={code}
               onInput={(e) => {
-                const v = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
-                setCode(v);
-                if (v.length === 6) void verify(v);
+                setCode((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 10));
               }}
             />
-            <button class="primary signin-go" type="submit" disabled={busy || code.length !== 6}>
+            <button class="primary signin-go" type="submit" disabled={busy || code.length < 6}>
               {busy ? 'Checking…' : 'Sign in'}
             </button>
             <p class="signin-links">
