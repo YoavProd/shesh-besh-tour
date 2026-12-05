@@ -173,6 +173,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [askDouble, setAskDouble] = useState(false);
   // Resign dialog: the level picked, what the bot said to levels it refused (per position), and in training the bot's own estimate.
   const [askResign, setAskResign] = useState(false);
+  // Auto-finish paused for this game: the dice and the bear-off are yours until you resume.
+  const [autoPaused, setAutoPaused] = useState(false);
+  const pausedRef = useRef(false);
+  pausedRef.current = autoPaused;
   const [resignPick, setResignPick] = useState<WinKind>('single');
   const [resignRefused, setResignRefused] = useState<{ key: string; kinds: WinKind[]; said: string } | null>(null);
   const [resignProbs, setResignProbs] = useState<Probs | null>(null);
@@ -262,7 +266,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       await wait(1600);
       return botTurn(p);
     }
-    const race = profile.autoFinish && made.length === 0 && autoFinishable(p);
+    const race = profile.autoFinish && !pausedRef.current && made.length === 0 && autoFinishable(p);
     if ((t.targets.size === 1 && made.length === 0) || race) {
       setPhase('busy');
       setNote(race ? 'Race is decided. Bearing off for you.' : 'Only one way to play. Moving for you.');
@@ -757,10 +761,13 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
   // Auto-finish: once the race is decided, the dice roll themselves; only the bear-off is left to watch.
   useEffect(() => {
-    if (phase !== 'roll' || !profile.autoFinish || !autoFinishable(pos) || askDouble || askResign) return;
+    if (phase !== 'roll' || !profile.autoFinish || autoPaused || !autoFinishable(pos) || askDouble || askResign) return;
     const t = window.setTimeout(roll, 700);
     return () => window.clearTimeout(t);
-  }, [phase, pos, profile.autoFinish, askDouble, askResign]);
+  }, [phase, pos, profile.autoFinish, autoPaused, askDouble, askResign]);
+
+  // Pause takes you off auto: you roll, double and move yourself. Resume hands the race back.
+  const autoLive = profile.autoFinish && autoFinishable(pos);
 
   // ---- resign ----------------------------------------------------------
 
@@ -988,6 +995,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Show me
               </button>
             )}
+            {autoLive && (
+              <button class="secondary" onClick={() => setAutoPaused((v) => !v)} aria-pressed={autoPaused}>
+                {autoPaused ? 'Resume auto' : 'Pause auto'}
+              </button>
+            )}
             {training && aids && canOffer && (
               <button class="secondary hint" onClick={() => toggleCubeHint(false)} disabled={thinking} aria-pressed={!!cubeAdvice} aria-label="Cube hint">
                 <IconBulb size={18} />
@@ -1015,6 +1027,11 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             {raceNow && (
               <button class="secondary" onClick={autoFinishNow}>
                 Auto-finish
+              </button>
+            )}
+            {autoLive && (
+              <button class="secondary" onClick={() => setAutoPaused((v) => !v)} aria-pressed={autoPaused}>
+                {autoPaused ? 'Resume auto' : 'Pause auto'}
               </button>
             )}
             {aids && <button class="secondary hint" onClick={askHint} disabled={!!hint || thinking || profile.coins < price} aria-label={`Best move hint, ${price} coins`}>
