@@ -12,6 +12,7 @@ import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, set
 import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
 import { Board } from './Board';
 import { IconChevronLeft, IconChevronRight } from './icons';
+import { Speak } from './Speak';
 
 const noop = () => {};
 type Stage = 'concept' | 'example' | 'quiz' | 'summary';
@@ -150,6 +151,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
         {steps}
         <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={cubeOf(s)} />
         <section class="bl-panel ls-text" aria-label="Concept">
+          <Speak text={readableText(lesson.concept.text)} />
           <p class="ls-body">{readableText(lesson.concept.text)}</p>
         </section>
         <nav class="actions bl-nav" aria-label="Lesson navigation">
@@ -228,6 +230,7 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
       {steps}
       <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={cubeOf(state)} />
       <section class="bl-panel ls-text" aria-label="Worked example">
+        <Speak text={readableText(step.caption)} />
         <p class="ls-count">
           Step {at + 1} of {n}
         </p>
@@ -360,6 +363,7 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
       {steps}
       <LessonBoard profile={profile} pos={shown} dice={checker ? s.dice : null} used={used} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} input={input} />
       <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
+        <Speak text={done ? `${question} ${graded!.right ? 'Correct.' : 'Not this time.'} ${readableText(item.why)}` : question} />
         <p class="ls-count">
           Question {index + 1} of {lesson.quiz.length}
         </p>

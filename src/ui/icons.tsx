@@ -218,3 +218,10 @@ export function Glyph({ icon: I, size }: { icon: IconComponent; size?: number })
 export const venueIcon = (id: string): IconComponent => VENUE_ICON[id] ?? IconDice;
 export const tierIcon = (id: string): IconComponent => TIER_ICON[id] ?? IconTrophy;
 export const levelIcon = (lv: number): IconComponent => LEVEL_ICON[lv] ?? IconDice;
+export const IconSpeaker = line(
+  <>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6" />
+    <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </>,
+);
