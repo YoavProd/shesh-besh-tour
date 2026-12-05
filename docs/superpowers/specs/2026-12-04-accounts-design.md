@@ -138,7 +138,7 @@ The old wording stays while accounts are off.
 
 ## Ships switched off
 
-`ACCOUNTS_ENABLED = false` in `src/cloud/config.ts`. Merging changes nothing for players. Open the app with `?accounts=1` to switch it on for one browser (`?accounts=0` turns it off again), test on the live site, then flip the constant.
+`ACCOUNTS_ENABLED = true` in `src/cloud/config.ts` (flipped on 2026-12-05). To switch accounts off again, set it to `false` and redeploy: guests are unaffected, signed-in players keep their progress on the device and stop syncing. While it is `false`, `?accounts=1` turns them on for one browser.
 
 ## Decisions (made)
 

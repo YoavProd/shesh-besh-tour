@@ -13,10 +13,11 @@ export const SUPABASE_KEY = 'sb_publishable_EDO5Q5teV_Wa_l0Empje2w__5p2rutL';
 export const ANALYTICS_URL = 'https://qvueniefauytsblxtdwv.supabase.co';
 
 /**
- * Accounts ship switched off until the project is set up (Google client, email template, migration).
- * Testers turn them on for one browser with ?accounts=1 (and off again with ?accounts=0).
+ * Accounts are ON for everyone. To switch them off again, set this to false and redeploy: guests are
+ * unaffected, signed-in players just stop syncing and keep their progress on the device. While false,
+ * ?accounts=1 / ?accounts=0 turns them on or off for one browser.
  */
-export const ACCOUNTS_ENABLED = false;
+export const ACCOUNTS_ENABLED = true;
 const FLAG = 'sbt.accounts';
 
 export function accountsEnabled(): boolean {
