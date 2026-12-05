@@ -755,6 +755,13 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     beginHuman(pos, rollFor(0));
   };
 
+  // Auto-finish: once the race is decided, the dice roll themselves; only the bear-off is left to watch.
+  useEffect(() => {
+    if (phase !== 'roll' || !profile.autoFinish || !autoFinishable(pos) || askDouble || askResign) return;
+    const t = window.setTimeout(roll, 700);
+    return () => window.clearTimeout(t);
+  }, [phase, pos, profile.autoFinish, askDouble, askResign]);
+
   // ---- resign ----------------------------------------------------------
 
   const resignCtx: ResignCtx = { cube, match, met: profile.met };
