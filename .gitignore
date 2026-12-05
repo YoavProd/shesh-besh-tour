@@ -13,3 +13,6 @@ DerivedData
 xcuserdata
 *.xcuserstate
 build/
+
+# Feature videos are for review, not the repo
+docs/feature-videos/

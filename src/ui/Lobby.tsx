@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { AccountGroup } from './Account';
+import type { Cloud } from './useCloud';
 import { useState } from 'preact/hooks';
 import {
   botById,
@@ -76,6 +78,7 @@ interface LobbyProps {
   openLesson: (id: string) => void;
   resume: () => void;
   startChampMatch: () => void;
+  cloud: Cloud;
 }
 
 export function Lobby(props: LobbyProps) {
@@ -552,7 +555,7 @@ function ShopTab({ profile, update }: LobbyProps) {
   );
 }
 
-function MeTab({ profile, update }: LobbyProps) {
+function MeTab({ profile, update, cloud }: LobbyProps) {
   const s = profile.stats;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -582,6 +585,7 @@ function MeTab({ profile, update }: LobbyProps) {
 
   return (
     <>
+      <AccountGroup cloud={cloud} />
       <h3>Your record</h3>
       <div class="stats">
         <div>
@@ -687,7 +691,10 @@ function MeTab({ profile, update }: LobbyProps) {
       </Group>
 
       <Group title="Privacy">
-        <Row title="Share anonymous usage" hint="Which modes you play and whether you win. No name, no email.">
+        <Row
+          title={cloud.enabled ? 'Share usage' : 'Share anonymous usage'}
+          hint={cloud.enabled ? 'Which modes you play and whether you win. Linked to your account while you are signed in.' : 'Which modes you play and whether you win. No name, no email.'}
+        >
           <Switch
             on={share}
             set={(on) => {

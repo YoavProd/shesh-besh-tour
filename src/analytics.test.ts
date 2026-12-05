@@ -3,14 +3,14 @@ import { createAnalytics } from './analytics';
 
 function setup(status = 201) {
   const store = new Map<string, string>();
-  const calls: { body: any[] }[] = [];
+  const calls: { body: any[]; headers?: Record<string, string> }[] = [];
   let t = Date.UTC(2026, 10, 28, 12);
   let fail = false;
   const a = createAnalytics({
     storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) },
     fetch: (async (_u: string, init: RequestInit) => {
       if (fail) throw new Error('offline');
-      calls.push({ body: JSON.parse(init.body as string) });
+      calls.push({ body: JSON.parse(init.body as string), headers: init.headers as Record<string, string> });
       return { ok: status < 300, status } as Response;
     }) as any,
     now: () => t,
@@ -73,5 +73,17 @@ describe('analytics', () => {
     a.track('app_open');
     await tick();
     expect(store.get('sbt.queue')).toBe('[]');
+  });
+
+  it('links events to the account only while signed in, with the player token', async () => {
+    const { a, calls } = setup();
+    a.setConsent(true);
+    await a.flush();
+    expect(calls.at(-1)!.body[0].user_id).toBeUndefined();
+    a.setIdentity(() => ({ userId: 'user-1', token: 'tok' }));
+    a.track('game_start', { mode: 'train' });
+    await a.flush();
+    expect(calls.at(-1)!.body[0].user_id).toBe('user-1');
+    expect(calls.at(-1)!.headers!.Authorization).toBe('Bearer tok');
   });
 });

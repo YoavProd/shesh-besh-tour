@@ -2415,3 +2415,112 @@ textarea {
 
 /* Hints can run long, and longer still at big text sizes: the slot scrolls, so never clamp the text itself. */
 .game .slot:has(.advice) .advice { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* ---------- accounts: sign-in screen, Me › Account, "which progress?" ---------- */
+.signin {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background: var(--surface-0);
+  display: flex;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  animation: fade 0.2s ease;
+}
+.signin-body { width: min(380px, 100%); margin: auto 0; display: flex; flex-direction: column; }
+.signin-brand { margin: 0 0 18px; font-family: var(--font-display); font-size: calc(24px * var(--fs, 1)); color: var(--muted); }
+.signin-brand span { color: var(--gold); font-style: italic; }
+.signin h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 500; font-size: calc(36px * var(--fs, 1)); line-height: 1.05; }
+.signin-lead { margin: 0 0 24px; color: var(--muted); font-size: calc(15px * var(--fs, 1)); line-height: 1.45; }
+.signin form { display: flex; flex-direction: column; }
+button.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: var(--radius-pill);
+  font: 500 calc(15px * var(--fs, 1)) / 1 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.signin-or { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
+.signin-or::before, .signin-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.signin-label { margin-bottom: 8px; font-size: calc(14px * var(--fs, 1)); color: var(--muted); line-height: 1.4; }
+.signin-label b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.signin-input {
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  font: calc(16px * var(--fs, 1)) var(--font-sans); /* 16px+: iOS doesn't zoom the page on focus */
+  -webkit-user-select: text;
+  user-select: text;
+}
+.signin-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.signin-code { text-align: center; font-size: calc(26px * var(--fs, 1)); letter-spacing: 0.4em; font-variant-numeric: tabular-nums; padding-left: 0.4em; }
+.signin-go { margin-top: 12px; min-height: 48px; }
+.signin-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin: 14px 0 0; color: var(--muted); }
+button.linkish {
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  min-height: 0;
+  color: var(--gold);
+  font: 500 calc(14px * var(--fs, 1)) var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+.signin-err { min-height: 1.4em; margin: 12px 0 0; color: var(--danger); font-size: calc(14px * var(--fs, 1)); text-align: center; }
+.signin-guest { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.signin-guest small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .signin { padding-top: calc(env(safe-area-inset-top) + 14px); }
+  .signin-body { width: min(640px, 100%); display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+  .signin-body > .signin-brand, .signin-body > h2, .signin-body > .signin-lead { grid-column: 1; }
+  .signin-body > :not(.signin-brand):not(h2):not(.signin-lead) { grid-column: 2; }
+  .signin-body > .signin-brand { grid-row: 1; }
+  .signin-body > h2 { grid-row: 2; }
+  .signin-body > .signin-lead { grid-row: 3 / span 4; }
+  .signin-brand { margin-bottom: 8px; }
+  .signin-or { margin: 12px 0 10px; }
+  .signin-guest { margin-top: 10px; padding-top: 10px; }
+}
+
+.acct .acct-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+.acct .acct-row .set-text strong { overflow-wrap: anywhere; }
+.acct-actions { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px 12px; border-top: 1px solid var(--line); }
+button.danger-text { color: var(--danger); }
+
+.sync-choice { text-align: left; }
+.sync-choice h2, .sync-choice > p { text-align: center; }
+.sync-choice > p { margin-bottom: 14px; }
+button.sync-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  text-align: left;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+button.sync-copy.on { border-color: var(--gold); }
+.sync-copy strong { font-size: calc(15px * var(--fs, 1)); font-weight: 600; }
+.sync-copy span { font-size: calc(13.5px * var(--fs, 1)); }
+.sync-copy small { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
+.signin-fine { margin: 14px 0 0; color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; text-align: center; }

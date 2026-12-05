@@ -10,10 +10,24 @@ import { Review } from './Review';
 import { Drill } from './Drill';
 import { BlunderLog } from './BlunderLog';
 import { Lesson } from './Lesson';
+import { useCloud } from './useCloud';
+import { SignIn } from './SignIn';
+import { SyncChoice } from './Account';
 
 const BUSY = 'Finish your current game first.';
 
+const WELCOMED = 'sbt.welcome';
+/** A brand-new install: nothing saved yet (checked before the first save). */
+const isFirstLaunch = () => {
+  try {
+    return localStorage.getItem('sbt.profile.v1') === null && localStorage.getItem(WELCOMED) === null;
+  } catch {
+    return false;
+  }
+};
+
 export function App() {
+  const [firstLaunch] = useState(isFirstLaunch);
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
   const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson'>(ref.current.game ? 'game' : 'lobby');
@@ -22,12 +36,45 @@ export function App() {
   const [lessonId, setLessonId] = useState('');
   const [consent, setConsentState] = useState(getConsent());
   setSoundEnabled(profile.sound);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+
+  /** The cloud copy replaces this device's profile (never mid-game: it waits for the next pull). */
+  const applyCloud = (p: Profile): boolean => {
+    if (screenRef.current === 'game') return false;
+    ref.current = p;
+    saveProfile(p);
+    setProfile(p);
+    return true;
+  };
+  const cloud = useCloud(() => ref.current, applyCloud);
+  const [welcome, setWelcome] = useState(firstLaunch && cloud.enabled);
+  const dismissWelcome = () => {
+    try {
+      localStorage.setItem(WELCOMED, '1');
+    } catch {
+      /* fine: worst case it shows once more */
+    }
+    setWelcome(false);
+    cloud.closeSignIn();
+  };
+  useEffect(() => {
+    if (welcome) cloud.openSignIn(); // starts listening for the sign-in
+  }, []);
+  useEffect(() => {
+    if (!cloud.account) return;
+    if (welcome) dismissWelcome();
+    // Signing in turns usage sharing on unless they already chose (the sign-in screen says so; Me › Privacy turns it off).
+    if (getConsent() === null) answerConsent(true);
+  }, [cloud.account]);
 
   /** Synchronous update: returns the new profile and saves it. */
   const update = (fn: (p: Profile) => Profile): Profile => {
+    const before = ref.current;
     ref.current = fn(ref.current);
     saveProfile(ref.current);
     setProfile(ref.current);
+    cloud.noteChange(!!before.game && !ref.current.game); // a finished game goes to the account right away
     return ref.current;
   };
 
@@ -155,15 +202,20 @@ export function App() {
           }}
           resume={play}
           startChampMatch={startChampMatch}
+          cloud={cloud}
         />
       )}
+      {cloud.enabled && !cloud.account && (welcome || cloud.signInOpen) && <SignIn first={welcome} onGuest={dismissWelcome} />}
+      {cloud.enabled && screen !== 'game' && <SyncChoice cloud={cloud} />}
       {/* Asked once, back in the lobby after the first finished game (tutorialDone flips on any game end). */}
       {consent === null && screen === 'lobby' && profile.tutorialDone && (
         <div class="overlay">
           <div class="card">
             <h2>Help improve the game?</h2>
             <p>
-              Share anonymous usage: which modes you play and whether you win. No name, no email, nothing from your save beyond a few totals.
+              {cloud.enabled
+                ? "Share usage: which modes you play and whether you win, and nothing from your save beyond a few totals. If you're signed in, it's linked to your account."
+                : 'Share anonymous usage: which modes you play and whether you win. No name, no email, nothing from your save beyond a few totals.'}{' '}
               Change it any time in Me → Settings.
             </p>
             <div class="row">
