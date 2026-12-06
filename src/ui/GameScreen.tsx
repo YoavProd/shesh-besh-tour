@@ -152,6 +152,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const undoHeld = useRef<{ timer: number; fired: boolean }>({ timer: 0, fired: false });
   const [selected, setSelected] = useState<number | null>(null);
   const [dice, setDice] = useState<DiceView | null>(null);
+  // The last two dice thrown by either side: they rest on the board until you roll again.
+  const [lastRoll, setLastRoll] = useState<[number, number] | undefined>();
   const [flight, setFlight] = useState<Flight | null>(null);
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
@@ -253,6 +255,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCoach(null);
     setCoachMarks([]);
     rateSeq.current++;
+    setLastRoll(d);
     setDice(diceView(0, d, t.remaining));
     if (made.length > 0 && turnComplete(t)) {
       if (profile.commit !== 'confirm') return finishHuman(t, false);
@@ -449,6 +452,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const remaining = diceToUse(d);
     sfx('roll');
     setNote('');
+    setLastRoll(d);
     setDice(diceView(1, d, remaining));
     await wait(700);
     const play = choosePlay(bot.level, p, 1, d);
@@ -933,6 +937,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         cube={cube}
         flight={flight}
         rollable={phase === 'roll'}
+        idleDice={lastRoll}
         onDiceTap={roll}
         canDouble={canOffer}
         cubeOff={off}

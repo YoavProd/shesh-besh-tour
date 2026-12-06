@@ -137,6 +137,8 @@ export interface BoardProps {
   hint?: string;
   /** Dice rest on your side before you roll; tap them to roll (or double first). */
   rollable?: boolean;
+  /** The last roll, left resting where your dice go until you roll again (5-2 before any roll). */
+  idleDice?: [number, number];
   onDiceTap?: () => void;
   /** Nobody can double any more (Crawford game, dead cube, or the cube is at 64): drawn dimmed. */
   cubeOff?: boolean;
@@ -203,7 +205,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, idleDice = [5, 2], onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   flipH = !!mirror; // module-wide like the rest of the geometry, set before anything is placed
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
@@ -337,7 +339,7 @@ export function Board(props: BoardProps) {
     dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
   } else if (rollable) {
     const cx = X(M + 9 * CW + BW);
-    diceEls.push(<Die key="i0" x={cx - 20} y={MID} value={5} used={false} size={32} idle />, <Die key="i1" x={cx + 20} y={MID} value={2} used={false} size={32} idle />);
+    diceEls.push(<Die key={`i0-${idleDice[0]}`} x={cx - 20} y={MID} value={idleDice[0]} used={false} size={32} idle />, <Die key={`i1-${idleDice[1]}`} x={cx + 20} y={MID} value={idleDice[1]} used={false} size={32} idle />);
     diceEls.push(
       <text key="it" x={cx} y={MID + 32} class="board-hint" text-anchor="middle">
         TAP TO ROLL
