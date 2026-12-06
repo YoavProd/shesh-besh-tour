@@ -511,6 +511,7 @@ function ShopTab({ profile, update }: LobbyProps) {
     ['checkers', 'Checkers'],
     ['dice', 'Dice'],
   ];
+  const [confirming, setConfirming] = useState<string | null>(null); // the item waiting for "Confirm"
   return (
     <>
       {groups.map(([kind, title]) => (
@@ -532,16 +533,24 @@ function ShopTab({ profile, update }: LobbyProps) {
                     <button class="secondary small" onClick={() => update((p) => ({ ...p, equip: { ...p.equip, [kind]: item.id } }))}>
                       Use
                     </button>
+                  ) : confirming === item.id ? (
+                    <div class="shop-confirm" role="group" aria-label={`Confirm buying ${item.name}`}>
+                      <button
+                        class="price small"
+                        onClick={() => {
+                          sfx('coin');
+                          setConfirming(null);
+                          update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
+                        }}
+                      >
+                        Confirm · {fmt(item.price)}
+                      </button>
+                      <button class="secondary small" onClick={() => setConfirming(null)}>
+                        Cancel
+                      </button>
+                    </div>
                   ) : (
-                    <button
-                      class="price small"
-                      disabled={profile.coins < item.price}
-                      aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`}
-                      onClick={() => {
-                        sfx('coin');
-                        update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
-                      }}
-                    >
+                    <button class="price small" disabled={profile.coins < item.price} aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`} onClick={() => setConfirming(item.id)}>
                       {profile.coins < item.price ? <IconLock size={14} /> : <IconCoin size={14} />} {fmt(item.price)}
                     </button>
                   )}
