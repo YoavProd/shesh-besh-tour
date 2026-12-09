@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
@@ -33,6 +33,7 @@ import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
 import { Board, DiceView, Flight, topSpot } from './Board';
+import { lift, wait } from './playOut';
 import {
   Glyph,
   IconAlert,
@@ -74,17 +75,7 @@ export interface GameProps {
   onReview: () => void;
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-
-/** The position with one checker picked up from `pip` (it is in the air while animating). */
-function lift(s: Position, owner: Player, pip: number): Position {
-  const n = clonePosition(s);
-  if (pip === BAR) n.bar[owner]--;
-  else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
-  return n;
-}
-
 
 interface Coach {
   tone: Tone;

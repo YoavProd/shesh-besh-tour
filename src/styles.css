@@ -1947,12 +1947,16 @@ textarea {
 
 .alts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 6px 4px; font-size: calc(13px * var(--fs, 1)); max-height: 26dvh; overflow-y: auto; overscroll-behavior: contain; }
 .alts-head { color: var(--muted); font-size: calc(11.5px * var(--fs, 1)); padding: 0 8px 4px; }
-.alts-cols, .alts li > button { display: grid; grid-template-columns: 22px minmax(0, 1fr) 40px 52px; align-items: center; column-gap: 6px; }
-.alts-cols { padding: 0 8px; font-size: calc(10.5px * var(--fs, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.alts-cols, .alts li .alt-main { display: grid; grid-template-columns: 22px minmax(0, 1fr) 40px 52px; align-items: center; column-gap: 6px; }
+.alts-cols { padding: 0 44px 0 8px; font-size: calc(10.5px * var(--fs, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .alts-cols .wn, .alts-cols .ls, .alts .wn, .alts .ls { text-align: right; }
+.alt-row { display: flex; align-items: center; }
+.alts .alt-play { flex: none; width: 34px; height: 30px; margin-right: 6px; padding: 0; display: grid; place-items: center; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--gold); box-shadow: none; }
+.alts .alt-play.on { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.alts .alt-play .icon { width: 14px; height: 14px; }
 .alts ol { list-style: none; margin: 0; padding: 0; }
 .alts li { border-top: 1px solid var(--line); border-left: 3px solid transparent; }
-.alts li > button { width: 100%; min-height: 38px; padding: 4px 8px 4px 5px; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; letter-spacing: 0; text-transform: none; text-align: left; font-variant-numeric: tabular-nums; box-shadow: none; }
+.alts li .alt-main { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 38px; padding: 4px 8px 4px 5px; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; letter-spacing: 0; text-transform: none; text-align: left; font-variant-numeric: tabular-nums; box-shadow: none; }
 .alts .rk { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
 .alts .pl { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; line-height: 1.25; }
 .alts .wn { color: var(--muted); }
@@ -1984,7 +1988,7 @@ textarea {
 .review .strip { padding: 2px 2px; }
 .review > .review-text { padding: 8px 10px; }
 .alts { max-height: 24dvh; }
-.alts li > button { min-height: 34px; }
+.alts li .alt-main { min-height: 34px; }
 
 /* Landscape phones: board on the left at full height; move header, verdict, alternatives and navigation on the right. */
 @media (orientation: landscape) and (max-height: 600px) {
