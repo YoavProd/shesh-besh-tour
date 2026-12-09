@@ -174,17 +174,12 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
         />
       </div>
 
-      <section class="bl-panel" aria-label="Question">
+      <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
         {!revealed ? (
           <>
             <p class="dr-q">{question}</p>
             {m ? (
-              <>
-                <p class="ls-wait">{selected !== null ? 'Tap a glowing spot to move there.' : 'Tap a checker, then where it goes.'}</p>
-                <button class="secondary" disabled={!turn || turn.made.length === 0} onClick={() => turn && (setTurn(undoLast(turn)), setSelected(null))}>
-                  Undo
-                </button>
-              </>
+              <p class="ls-wait">{selected !== null ? 'Tap a glowing spot to move there.' : 'Tap a checker, then where it goes.'}</p>
             ) : (
               <div class="dr-opts">
                 {shown.map((t, k) => (
@@ -198,7 +193,10 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
         ) : (
           <>
             <p class={`verdict ${right ? 'best' : 'blunder'}`}>
-              <b>{right ? 'Right' : 'Not this time'}</b> The better play is <span class="mv">{m ? show(m.best) : best}</span>
+              <b>{right ? 'Right' : 'Not this time'}</b>
+              <span class="dr-better">
+                The better play is <span class="mv">{m ? show(m.best) : best}</span>
+              </span>
               {!right && (
                 <small>
                   In the game you played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why}
@@ -212,24 +210,35 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
                 <WhyDetails more={(m ?? e).more!} />
               </details>
             )}
-            <nav class="actions dr-grade" aria-label="How did it feel">
-              {right ? (
-                GRADES.map(({ g, label }) => (
-                  <button class={g === 'good' ? 'primary' : 'secondary'} onClick={() => finish(g)}>
-                    {label}
-                    <small>{intervalText(nextInterval(card, g))}</small>
-                  </button>
-                ))
-              ) : (
-                <button class="primary" onClick={() => finish('again')}>
-                  Again
-                  <small>{intervalText(0)}</small>
-                </button>
-              )}
-            </nav>
           </>
         )}
       </section>
+
+      {revealed ? (
+        <nav class="actions bl-nav dr-grade" aria-label="How did it feel">
+          {right ? (
+            GRADES.map(({ g, label }) => (
+              <button class={g === 'good' ? 'primary' : 'secondary'} onClick={() => finish(g)}>
+                <span>{label}</span>
+                <small>{intervalText(nextInterval(card, g))}</small>
+              </button>
+            ))
+          ) : (
+            <button class="primary" onClick={() => finish('again')}>
+              <span>Again</span>
+              <small>{intervalText(0)}</small>
+            </button>
+          )}
+        </nav>
+      ) : (
+        m && (
+          <nav class="actions bl-nav" aria-label="Move controls">
+            <button class="secondary" disabled={!turn || turn.made.length === 0} onClick={() => turn && (setTurn(undoLast(turn)), setSelected(null))}>
+              Undo
+            </button>
+          </nav>
+        )
+      )}
     </div>
   );
 }
