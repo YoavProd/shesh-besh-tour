@@ -13,6 +13,8 @@ import { Lesson } from './Lesson';
 import { useCloud } from './useCloud';
 import { SignIn } from './SignIn';
 import { SyncChoice } from './Account';
+import { clearSharedFromUrl, loadShared, sharedIdFromUrl } from '../cloud/share';
+import type { LastReview } from '../review';
 
 const BUSY = 'Finish your current game first.';
 
@@ -30,7 +32,10 @@ export function App() {
   const [firstLaunch] = useState(isFirstLaunch);
   const ref = useRef<Profile>(loadProfile());
   const [profile, setProfile] = useState(ref.current);
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson'>(ref.current.game ? 'game' : 'lobby');
+  // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
+  const [sharedId] = useState(sharedIdFromUrl);
+  const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
@@ -48,7 +53,7 @@ export function App() {
     return true;
   };
   const cloud = useCloud(() => ref.current, applyCloud);
-  const [welcome, setWelcome] = useState(firstLaunch && cloud.enabled);
+  const [welcome, setWelcome] = useState(firstLaunch && cloud.enabled && !sharedId); // a friend's link opens straight to the game
   const dismissWelcome = () => {
     try {
       localStorage.setItem(WELCOMED, '1');
@@ -61,6 +66,20 @@ export function App() {
   useEffect(() => {
     if (welcome) cloud.openSignIn(); // starts listening for the sign-in
   }, []);
+  const fetchShared = () => {
+    if (!sharedId) return;
+    setShared(undefined);
+    loadShared(sharedId).then(setShared, () => setShared('offline'));
+  };
+  useEffect(() => {
+    if (!sharedId) return;
+    fetchShared();
+    track('review_opened', { source: 'link' });
+  }, []);
+  const closeShared = () => {
+    clearSharedFromUrl();
+    setScreen(ref.current.game ? 'game' : 'lobby');
+  };
   useEffect(() => {
     if (!cloud.account) return;
     if (welcome) dismissWelcome();
@@ -164,7 +183,30 @@ export function App() {
       ) : screen === 'blunders' ? (
         <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
       ) : screen === 'review' && profile.lastReview ? (
-        <Review profile={profile} onExit={() => setScreen('lobby')} />
+        <Review lr={profile.lastReview} mirror={profile.bearOff === 'left'} onExit={() => setScreen('lobby')} />
+      ) : screen === 'shared' ? (
+        shared && shared !== 'offline' ? (
+          <Review lr={shared} mirror={profile.bearOff === 'left'} onExit={closeShared} shared />
+        ) : (
+          <div class="blog">
+            <div class="bl-empty">
+              <h2>{shared === undefined ? 'Opening the game…' : shared === 'offline' ? "Can't load this game" : 'Game not found'}</h2>
+              {shared !== undefined && (
+                <p>{shared === 'offline' ? 'Check your connection and try again.' : 'This link does not lead to a shared game. Ask for a new link.'}</p>
+              )}
+              {shared === 'offline' && (
+                <button class="secondary" onClick={fetchShared}>
+                  Try again
+                </button>
+              )}
+              {shared !== undefined && (
+                <button class="primary" onClick={closeShared}>
+                  Go to the game
+                </button>
+              )}
+            </div>
+          </div>
+        )
       ) : screen === 'game' ? (
         <GameScreen
           key={gameKey}

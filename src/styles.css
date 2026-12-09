@@ -1972,7 +1972,11 @@ textarea {
 .review .topbar .ctx { display: none; }
 .review .topbar button.icon { width: 40px; height: 40px; pointer-events: auto; }
 .review .rv-sum { margin-top: 0; margin-left: 46px; }
-.review:has(.rv-dice-btn) .rv-sum { margin-right: 46px; }
+.review:has(.rv-tools > button) .rv-sum { margin-right: 46px; }
+.review:has(.rv-tools > button + button) .rv-sum { margin-right: 92px; }
+.rv-tools { display: flex; gap: 6px; pointer-events: none; }
+.rv-shared { margin: 4px 2px 0; font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
+.rv-note { position: absolute; z-index: 7; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 58px); margin: 0; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-m); box-shadow: var(--elevation-1); font-size: calc(13px * var(--fs, 1)); overflow-wrap: anywhere; }
 .review .summary.compact { min-height: 48px; box-sizing: border-box; }
 .review .summary.compact .chips { display: none; }
 .review .sum-line { white-space: nowrap; }
@@ -1996,7 +2000,8 @@ textarea {
   }
   .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; } /* cube decisions: no alternatives list */
   .review .topbar { position: static; height: auto; pointer-events: auto; grid-area: top; min-height: 0; align-self: center; }
-  .review .rv-sum, .review:has(.rv-dice-btn) .rv-sum { margin-left: 0; margin-right: 0; }
+  .review .rv-sum, .review:has(.rv-tools > button) .rv-sum, .review:has(.rv-tools > button + button) .rv-sum { margin-left: 0; margin-right: 0; }
+  .rv-tools { flex-direction: column; }
   .review .summary.compact .chips { display: none; }
   .alts { max-height: none; }
   .review .topbar button.icon { width: 40px; height: 40px; }
