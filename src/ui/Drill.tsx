@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { Move } from '../engine/board';
-import { diceToUse } from '../engine/moves';
+import { applyStep, Move, positionKey } from '../engine/board';
+import { destinations, diceToUse, forcedRest, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { LogEntry } from '../blunderLog';
 import { DAY, Deck, DRILL_MIN, drillCount, unlockText, dueNow, grade, Grade, intervalText, nextDue, nextInterval, newCard } from '../drill';
 import { Profile } from '../economy';
@@ -9,7 +9,6 @@ import { Board } from './Board';
 import { IconChevronLeft } from './icons';
 import { WhyDetails } from './WhyCard';
 
-const noop = () => {};
 const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
 const CUBE_TEXT = { double: 'Double', 'no double': 'No double', take: 'Take', pass: 'Pass' } as const;
 const OPPOSITE = { double: 'no double', 'no double': 'double', take: 'pass', pass: 'take' } as const;
@@ -29,7 +28,10 @@ const GRADES: { g: Grade; label: string }[] = [
   { g: 'easy', label: 'Easy' },
 ];
 
-/** Drill your own mistakes: see the position, pick the better play, then grade how it felt. */
+/** A checker card starts a fresh turn on the board; cube cards have none (you pick an answer instead). */
+const freshTurn = (l?: LogEntry): Turn | null => (l && l.entry.kind !== 'cube' ? startTurn(l.entry.start, 0, l.entry.dice) : null);
+
+/** Drill your own mistakes: see the position, play the better move on the board (or pick a cube answer), then grade how it felt. */
 export function Drill({ profile, update, onExit }: { profile: Profile; update: (f: (p: Profile) => Profile) => Profile | void; onExit: () => void }) {
   // The queue is fixed when the drill opens: grading a card must not reshuffle what comes next.
   const [now] = useState(() => Date.now());
@@ -38,6 +40,13 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
   const [pick, setPick] = useState<0 | 1 | null>(null); // 0 = first option shown
   const [done, setDone] = useState(0);
   const l = queue[i];
+  // Checker cards are played on the board: the turn in progress, the checker whose destinations are lit, and the verdict.
+  const [turn, setTurn] = useState<Turn | null>(() => freshTurn(queue[0]));
+  const [selected, setSelected] = useState<number | null>(null);
+  const [played, setPlayed] = useState<boolean | null>(null); // did the finished play match the better one?
+  const playing = !!turn && played === null;
+  const movable = useMemo(() => (turn && playing ? [...new Set(nextSteps(turn).map((x) => x.from))] : []), [turn, playing]);
+  const dests = useMemo(() => (turn && playing && selected !== null ? destinations(turn, selected) : new Map<number, Move[]>()), [turn, playing, selected]);
 
   const header = (
     <header class="topbar">
@@ -89,19 +98,60 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
   const swap = flipped(l.id);
   const shown: [string, string] = swap ? [best, mine] : [mine, best];
   const correct = swap ? 0 : 1; // index in `shown` of the better play
-  const revealed = pick !== null;
-  const right = pick === correct;
+  const revealed = m ? played !== null : pick !== null;
+  const right = m ? played === true : pick === correct;
   const card = profile.drill[l.id] ?? newCard(now);
   const values = m ? diceToUse(m.dice) : [];
+  const spare = turn && !revealed ? [...turn.remaining] : [...values];
+  const used = values.map((v) => {
+    const k = spare.indexOf(v);
+    if (k < 0) return true;
+    spare.splice(k, 1);
+    return false;
+  });
 
   const finish = (g: Grade) => {
     update((p) => ({ ...p, drill: { ...p.drill, [l.id]: grade(card, g, Date.now()) } as Deck }));
     setDone(done + 1);
     setPick(null);
+    setPlayed(null);
+    setSelected(null);
+    setTurn(freshTurn(queue[i + 1]));
     setI(i + 1);
   };
 
-  const question = e.kind === 'cube' ? (e.action === 'take' || e.action === 'pass' ? 'Take or pass?' : 'Double or not?') : `Which play is better with ${m!.dice[0]}-${m!.dice[1]}?`;
+  /** Make the steps of one choice (plus any forced remainder); a finished turn is judged at once against the better play. */
+  const play = (path: Move[]) => {
+    if (!turn || !m) return;
+    let u = turn;
+    for (const x of path) u = makeStep(u, x.from, x.die);
+    const rest = turnComplete(u) ? null : forcedRest(u);
+    for (const x of rest ?? []) u = makeStep(u, x.from, x.die);
+    setTurn(u);
+    setSelected(null);
+    if (turnComplete(u)) {
+      const best = m.best.reduce((pos, x) => applyStep(pos, 0, x.from, x.die).pos, e.start);
+      setPlayed(positionKey(u.pos) === positionKey(best));
+    }
+  };
+  const onTap = (pip: number | null) => {
+    if (!turn || !playing) return;
+    if (pip !== null && selected !== null && dests.has(pip)) return play(dests.get(pip)!);
+    if (pip !== null && movable.includes(pip)) {
+      const d = destinations(turn, pip);
+      if (d.size === 1) return play([...d.values()][0]);
+      return setSelected(pip === selected ? null : pip);
+    }
+    setSelected(null);
+  };
+  const onDrop = (from: number, to: number | null) => {
+    if (!turn || !playing) return;
+    const d = destinations(turn, from);
+    if (to !== null && d.has(to)) return play(d.get(to)!);
+    setSelected(from);
+  };
+
+  const question = e.kind === 'cube' ? (e.action === 'take' || e.action === 'pass' ? 'Take or pass?' : 'Double or not?') : `Play the better move with ${m!.dice[0]}-${m!.dice[1]}.`;
 
   return (
     <div class="blog">
@@ -109,18 +159,18 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
       <div class="boardwrap bl-board">
         <Board
           mirror={profile.bearOff === 'left'}
-          pos={e.start}
-          movable={[]}
-          selected={null}
-          dests={[]}
-          dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
+          pos={turn && !revealed ? turn.pos : e.start}
+          movable={movable}
+          selected={selected}
+          dests={[...dests.keys()]}
+          dice={m ? { owner: 0, values, used, still: true } : null}
           cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
           flight={null}
           plays={m && revealed ? [{ start: e.start, moves: m.best, kind: 'best' as const }, { start: e.start, moves: m.played, kind: 'played' as const }] : []}
           marks={m && revealed ? pointsOf(m.best) : []}
-          onTap={noop}
-          onDragStart={noop}
-          onDrop={noop}
+          onTap={onTap}
+          onDragStart={(pip) => setSelected(pip)}
+          onDrop={onDrop}
         />
       </div>
 
@@ -128,13 +178,22 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
         {!revealed ? (
           <>
             <p class="dr-q">{question}</p>
-            <div class="dr-opts">
-              {shown.map((t, k) => (
-                <button class="secondary" onClick={() => setPick(k as 0 | 1)}>
-                  {t}
+            {m ? (
+              <>
+                <p class="ls-wait">{selected !== null ? 'Tap a glowing spot to move there.' : 'Tap a checker, then where it goes.'}</p>
+                <button class="secondary" disabled={!turn || turn.made.length === 0} onClick={() => turn && (setTurn(undoLast(turn)), setSelected(null))}>
+                  Undo
                 </button>
-              ))}
-            </div>
+              </>
+            ) : (
+              <div class="dr-opts">
+                {shown.map((t, k) => (
+                  <button class="secondary" onClick={() => setPick(k as 0 | 1)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -142,7 +201,7 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
               <b>{right ? 'Right' : 'Not this time'}</b> The better play is <span class="mv">{m ? show(m.best) : best}</span>
               {!right && (
                 <small>
-                  You played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why}
+                  In the game you played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why}
                 </small>
               )}
               {right && <small>{m ? m.why.replace(/^Why: /, '') : e.why}</small>}
