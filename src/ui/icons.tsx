@@ -225,3 +225,10 @@ export const IconSpeaker = line(
     <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
   </>,
 );
+export const IconShare = line(
+  <>
+    <path d="M12 15V3.5" />
+    <path d="M7.5 8L12 3.5 16.5 8" />
+    <path d="M8 11H5.5v9.5h13V11H16" />
+  </>,
+);

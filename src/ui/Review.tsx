@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
-import { botById, Profile } from '../economy';
+import { botById } from '../economy';
 import { explain } from '../explain';
-import { accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
+import { LastReview, accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
 import { WhyDetails } from './WhyCard';
-import { IconChart, IconCheck, IconChevronLeft, IconChevronRight } from './icons';
+import { IconChart, IconCheck, IconChevronLeft, IconChevronRight, IconShare } from './icons';
+import { shareReview } from '../cloud/share';
 
 const noop = () => {};
 
@@ -82,12 +83,54 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
 
 import { DiceCard } from './DiceCard';
 
-export function Review({ profile, onExit }: { profile: Profile; onExit: () => void }) {
-  const lr = profile.lastReview!;
+/** Hand a link to the system share sheet, or copy it where there is none. Returns what to tell the player. */
+async function sendLink(url: string): Promise<string> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'My backgammon game', text: 'See how I played this game', url });
+      return '';
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return ''; // they closed the share sheet
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'Link copied. Paste it to share this game.';
+  } catch {
+    return `Copy this link to share the game: ${url}`; // last resort: show it so it can be copied by hand
+  }
+}
+
+/**
+ * The move-by-move review of a game. `shared` is someone else's game opened from a link: read-only, no share button.
+ */
+export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview; mirror: boolean; onExit: () => void; shared?: boolean }) {
   const bot = botById(lr.botId);
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [showDice, setShowDice] = useState(false);
+  const [link, setLink] = useState<string | null>(null); // made once per review, reused when shared again
+  const [sharing, setSharing] = useState(false);
+  const [note, setNote] = useState('');
+  const share = async () => {
+    if (sharing) return;
+    setSharing(true);
+    setNote('');
+    try {
+      const url = link ?? (await shareReview(lr));
+      setLink(url);
+      setNote(await sendLink(url));
+    } catch {
+      setNote("Couldn't make a link. Check your connection and try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(''), 4000);
+    return () => clearTimeout(t);
+  }, [note]);
   const stripRef = useRef<HTMLDivElement>(null);
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
@@ -127,14 +170,26 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
           <IconChevronLeft size={22} />
         </button>
         <div class="ctx">
-          Game review · vs {bot.name}
+          {shared ? 'Shared game' : 'Game review'} · vs {bot.name}
         </div>
-        {lr.rollLog && (
-          <button type="button" class="icon rv-dice-btn" aria-label="Dice statistics" title="Dice statistics" onClick={() => setShowDice(true)}>
-            <IconChart size={20} />
-          </button>
-        )}
+        <div class="rv-tools">
+          {lr.rollLog && (
+            <button type="button" class="icon rv-dice-btn" aria-label="Dice statistics" title="Dice statistics" onClick={() => setShowDice(true)}>
+              <IconChart size={20} />
+            </button>
+          )}
+          {!shared && (
+            <button type="button" class="icon rv-share-btn" aria-label="Share this game" title="Share this game" disabled={sharing} onClick={share}>
+              <IconShare size={20} />
+            </button>
+          )}
+        </div>
       </header>
+      {note && (
+        <p class="rv-note" role="status">
+          {note}
+        </p>
+      )}
       {showDice && (
         <div class="overlay" onClick={() => setShowDice(false)}>
           <div class="card" onClick={(ev) => ev.stopPropagation()}>
@@ -150,6 +205,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="rv-sum">
         <ReviewSummary entries={lr.entries} compact />
+        {shared && <p class="rv-shared">Shared game · {lr.won ? 'won' : 'lost'} against {bot.name}</p>}
       </div>
 
       <div class="strip" role="tablist" aria-label="Your moves" ref={stripRef}>
@@ -207,7 +263,7 @@ export function Review({ profile, onExit }: { profile: Profile; onExit: () => vo
 
       <div class="boardwrap">
         <Board
-          mirror={profile.bearOff === 'left'}
+          mirror={mirror}
           pos={e.start}
           movable={[]}
           selected={null}
