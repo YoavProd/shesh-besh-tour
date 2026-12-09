@@ -7,7 +7,8 @@ create table if not exists public.bg_shared_reviews (
   user_id uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   constraint bg_shared_reviews_size check (octet_length(data::text) < 1000000),
-  constraint bg_shared_reviews_shape check (jsonb_typeof(data -> 'entries') = 'array' and jsonb_typeof(data -> 'botId') = 'string')
+  -- coalesce: a missing field makes the test null, which a check would otherwise let through
+  constraint bg_shared_reviews_shape check (coalesce(jsonb_typeof(data -> 'entries') = 'array' and jsonb_typeof(data -> 'botId') = 'string', false))
 );
 alter table public.bg_shared_reviews enable row level security;
 revoke all on public.bg_shared_reviews from public, anon, authenticated;
