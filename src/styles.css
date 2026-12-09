@@ -2070,6 +2070,14 @@ textarea {
   .card .row { position: sticky; bottom: 0; margin-top: 8px; padding: 8px 0 14px; background: var(--surface-1); }
 }
 
+/* Portrait: the board keeps one size from mistake to mistake (and step to step), and the text below scrolls,
+   so a longer explanation or an opened "numbers" section never shrinks the board and makes the screen jump. */
+@media (orientation: portrait) {
+  .blog > .bl-board { flex: 0 0 auto; height: min(calc((min(100vw, 560px) - 20px) * 468 / 422), 55dvh); }
+  .blog > .bl-board.shrunk { flex: 0 0 38%; height: auto; }
+  .blog > .bl-panel { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+
 /* ---------- blunder log, landscape phones: board on the left, mistake and navigation on the right ---------- */
 @media (orientation: landscape) and (max-height: 600px) {
   .blog:has(> .bl-board) {
