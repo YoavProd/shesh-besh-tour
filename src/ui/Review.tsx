@@ -8,7 +8,8 @@ import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
 import { WhyDetails } from './WhyCard';
-import { IconChart, IconCheck, IconChevronLeft, IconChevronRight, IconShare } from './icons';
+import { IconChart, IconCheck, IconChevronLeft, IconChevronRight, IconPlay, IconShare, IconStop } from './icons';
+import { usePlayOut } from './playOut';
 import { shareReview } from '../cloud/share';
 
 const noop = () => {};
@@ -135,7 +136,8 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
   const counts = countTones(lr.entries);
-  const go = (j: number) => (setI(j), setSel(null));
+  const out = usePlayOut(); // "play it out": a row's play shown on the board, checker by checker
+  const go = (j: number) => (out.stop(), setI(j), setSel(null));
   const nextMistake = () => {
     const n = lr.entries.length;
     for (let k = 1; k <= n; k++) {
@@ -148,7 +150,16 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
   }, [i]);
   const m = e.kind === 'cube' ? null : e; // the checker play, absent for a cube decision
   const values = m ? diceToUse(m.dice) : [];
+
   const alts = m?.alts;
+  // While a play is being played out, the dice go dark as their checkers move.
+  const used = values.map(() => false);
+  if (out.active && m) {
+    for (const x of (alts?.[Number(out.id)]?.moves ?? []).slice(0, out.done)) {
+      const k = values.findIndex((v, q) => v === x.die && !used[q]);
+      if (k >= 0) used[k] = true;
+    }
+  }
   const shown = sel !== null && alts?.[sel];
   // Why a tapped play ranks where it does: only worked out for the one open row (each run searches every roll).
   const altWhy = alts && sel !== null && alts[sel] && alts.length > 1 && e
@@ -264,15 +275,15 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       <div class="boardwrap">
         <Board
           mirror={mirror}
-          pos={e.start}
+          pos={out.pos ?? e.start}
           movable={[]}
           selected={null}
           dests={[]}
-          dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
+          dice={m ? { owner: 0, values, used, still: true } : null}
           cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
-          flight={null}
-          plays={m ? (shown ? [{ start: e.start, moves: shown.moves, kind: 'best' as const }] : [{ start: e.start, moves: m.best, kind: 'best' as const }, ...(tone === 'best' ? [] : [{ start: e.start, moves: m.played, kind: 'played' as const }])]) : []}
-          marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
+          flight={out.flight}
+          plays={m && !out.active ? (shown ? [{ start: e.start, moves: shown.moves, kind: 'best' as const }] : [{ start: e.start, moves: m.best, kind: 'best' as const }, ...(tone === 'best' ? [] : [{ start: e.start, moves: m.played, kind: 'played' as const }])]) : []}
+          marks={m && !out.active ? pointsOf(shown ? shown.moves : m.best) : []}
           onTap={noop}
           onDragStart={noop}
           onDrop={noop}
@@ -296,7 +307,8 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
               const ref = alts[0];
               return (
                 <li class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
-                  <button type="button" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
+                  <div class="alt-row">
+                  <button type="button" class="alt-main" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
                     <span class="rk">{k + 1}</span>
                     <span class="pl">
                       {show(a.moves)}
@@ -310,6 +322,15 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
                     <span class="wn">{pct(a.probs[0])}%</span>
                     <span class="ls">{a === ref ? '–' : (a.equity - ref.equity).toFixed(3).replace('-', '−')}</span>
                   </button>
+                  <button
+                    type="button"
+                    class={`alt-play${out.id === String(k) ? ' on' : ''}`}
+                    aria-label={out.id === String(k) ? `Stop playing play ${k + 1}` : `Play out play ${k + 1}: ${show(a.moves)}`}
+                    onClick={() => out.play(e.start, a.moves, String(k))}
+                  >
+                    {out.id === String(k) ? <IconStop size={14} /> : <IconPlay size={14} />}
+                  </button>
+                  </div>
                   {k === sel && (
                     <div class="alt-detail">
                       <div>

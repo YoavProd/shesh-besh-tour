@@ -232,3 +232,4 @@ export const IconShare = line(
     <path d="M8 11H5.5v9.5h13V11H16" />
   </>,
 );
+export const IconStop = line(<rect x="7" y="7" width="10" height="10" rx="1.5" />);
