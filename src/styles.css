@@ -2565,3 +2565,37 @@ button.sync-copy.on { border-color: var(--gold); }
 .signin-fine { margin: 14px 0 0; color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; text-align: center; }
 
 .shop-confirm { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+
+/* Landscape side panel: wide enough to read a hint, text never below 11px (12px on desktop), buttons 44px tall.
+   The slot scrolls on its own, with a soft shadow at the edges that still have more to read; the action row stays put. */
+@media (orientation: landscape) {
+  .game { grid-template-columns: clamp(212px, 25vw, 320px) minmax(0, 1fr); }
+  .game .slot {
+    background:
+      linear-gradient(var(--panel) 30%, transparent) top / 100% 18px no-repeat local,
+      linear-gradient(transparent, var(--panel) 70%) bottom / 100% 18px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.22), transparent) top / 100% 7px no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.22), transparent) bottom / 100% 7px no-repeat scroll;
+    overscroll-behavior: contain;
+  }
+  .game .actions button, .game .actions .secondary { min-height: 44px; font-size: calc(11px * var(--fs, 1)); letter-spacing: 0.06em; }
+  .game .actions button.hint:not([aria-label="Cube hint"]) { flex: 1 1 0; min-width: 0; }
+  .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b, .pipnum { font-size: calc(11px * var(--fs, 1)); }
+  .game .coach-sub .mv, .game .advice .why-btn, .game .coach-sub .why-btn { font-size: inherit; }
+  .game .why-btn { min-height: 32px; }
+  .game .tag { font-size: calc(11px * var(--fs, 1)); }
+  .game .slot:has(.advice), .game .slot:has(.cube-advice) { max-height: none; }
+}
+/* Desktop-sized landscape: there is room, so the panel text is comfortable. */
+@media (orientation: landscape) and (min-height: 601px) {
+  .game .topbar .ctx, .game .coins-line, .game .side-status, .game .coach-sub, .game .coach-sub .mv { font-size: calc(14px * var(--fs, 1)); }
+  .game .who strong { font-size: calc(17px * var(--fs, 1)); line-height: 22px; }
+  .game .advice { font-size: calc(14px * var(--fs, 1)); line-height: 1.5; }
+  .game .coach-title { font-size: calc(15px * var(--fs, 1)); }
+  .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b { font-size: calc(12px * var(--fs, 1)); }
+  .game .pip.winpct { font-size: calc(15px * var(--fs, 1)); }
+  .game .actions { gap: 10px; }
+  .game .actions button, .game .actions .secondary { min-height: 48px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.1em; }
+  .game .slot { padding-top: 14px; }
+  .game .card button, .game .tag { font-size: calc(12px * var(--fs, 1)); }
+}
