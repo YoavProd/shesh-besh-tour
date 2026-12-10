@@ -1,4 +1,4 @@
-import { scaleMs, toSpeed, type GameSpeed } from '../gameSpeed';
+import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -78,6 +78,8 @@ export interface GameProps {
 /** Speed-aware pause: GameScreen sets this from the profile so every wait follows the Game speed setting. */
 let speed: GameSpeed = 'normal';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, scaleMs(ms, speed)));
+/** A pause while a message is on screen: Relaxed lengthens it, Quick keeps it long enough to read. */
+const waitRead = (ms: number) => new Promise((r) => setTimeout(r, scaleReadMs(ms, speed)));
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
 /** The position with one checker picked up from `pip` (it is in the air while animating). */
@@ -241,7 +243,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     logRoll(first, d, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] });
     sfx('roll');
     setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
-    await wait(1600);
+    await waitRead(1600);
     if (!alive.current) return;
     if (first === 0) beginHuman(p0, d);
     else botTurn(p0, [d[1], d[0]]);
@@ -270,7 +272,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (t.maxLen === 0) {
       setPhase('busy');
       setNote('No legal moves. Your turn passes.');
-      await wait(1600);
+      await waitRead(1600);
       return botTurn(p);
     }
     const race = profile.autoFinish && !pausedRef.current && made.length === 0 && autoFinishable(p);
@@ -462,7 +464,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const play = choosePlay(bot.level, p, 1, d);
     if (play.moves.length === 0) {
       setNote(`${bot.name} can't move.`);
-      await wait(1200);
+      await waitRead(1200);
     }
     let now = p;
     for (const m of play.moves) {
@@ -787,7 +789,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (phase !== 'roll' || !closedOut(pos, 0)) return;
     setPhase('busy');
     setNote("Closed out: no way to enter. Your turn passes.");
-    wait(1200).then(() => {
+    waitRead(1200).then(() => {
       if (alive.current) botTurn(pos);
     });
   }, [phase, pos]);

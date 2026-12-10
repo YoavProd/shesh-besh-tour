@@ -17,3 +17,9 @@ export function scaleMs(ms: number, speed: unknown): number {
   if (!Number.isFinite(ms) || ms <= 0) return 0;
   return Math.max(1, Math.round(ms * speedFactor(speed)));
 }
+
+/** A pause that lets the player read a message on screen: scaled like any other, but Quick never cuts it below one second (or below the original, if that was shorter). */
+export function scaleReadMs(ms: number, speed: unknown): number {
+  const scaled = scaleMs(ms, speed);
+  return scaled >= ms ? scaled : Math.max(scaled, Math.min(Math.round(ms), 1000));
+}

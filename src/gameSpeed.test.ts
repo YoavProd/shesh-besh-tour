@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile, loadProfile } from './economy';
-import { scaleMs, speedFactor, toSpeed } from './gameSpeed';
+import { scaleMs, scaleReadMs, speedFactor, toSpeed } from './gameSpeed';
 
 describe('gameSpeed', () => {
   it('normal keeps the exact timing', () => {
@@ -15,6 +15,14 @@ describe('gameSpeed', () => {
     expect(scaleMs(-5, 'relaxed')).toBe(0);
     expect(scaleMs(NaN, 'normal')).toBe(0);
     expect(scaleMs(1, 'quick')).toBe(1);
+  });
+  it('read pauses: Quick keeps messages up for a second, others as scaled, never longer than the original', () => {
+    expect(scaleReadMs(1600, 'quick')).toBe(1000);
+    expect(scaleReadMs(1200, 'quick')).toBe(1000);
+    expect(scaleReadMs(600, 'quick')).toBe(600);
+    expect(scaleReadMs(1600, 'normal')).toBe(1600);
+    expect(scaleReadMs(1200, 'relaxed')).toBe(1800);
+    expect(scaleReadMs(0, 'quick')).toBe(0);
   });
   it('unknown speed falls back to normal', () => {
     expect(toSpeed(undefined)).toBe('normal');
