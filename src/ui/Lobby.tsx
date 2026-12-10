@@ -30,6 +30,7 @@ import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
 import pkg from '../../package.json';
+import { playNowLevel } from '../playNow';
 import {
   Glyph,
   IconBag,
