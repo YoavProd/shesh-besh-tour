@@ -16,11 +16,19 @@ export function pushHistory(history: LastReview[] | undefined, lr: LastReview, m
   return out.slice(0, keep);
 }
 
-/** Saves from before the history existed: start it from the last review. Anything malformed is dropped. */
+/** Saves from before the history existed (no `history` at all): start it from the last review. An empty list stays empty (the player cleared it). */
 export function migrateHistory(history: unknown, lastReview: LastReview | null | undefined): LastReview[] {
-  const list = Array.isArray(history) ? history.filter((h): h is LastReview => !!h && Array.isArray(h.entries) && typeof h.at === 'number') : null;
-  if (list) return lastReview && !list.length ? [lastReview] : list.slice(0, HISTORY_MAX);
-  return lastReview ? [lastReview] : [];
+  if (!Array.isArray(history)) return lastReview ? [lastReview] : [];
+  return history.filter((h): h is LastReview => !!h && Array.isArray(h.entries) && typeof h.at === 'number').slice(0, HISTORY_MAX);
+}
+
+/**
+ * The past games to keep when a backup or cloud copy replaces this device's profile (neither carries any):
+ * this device's list, plus the incoming last game when it is one this device has not seen.
+ */
+export function carryHistory(local: { history: LastReview[]; lastReview: LastReview | null }, incoming: { lastReview: LastReview | null }): LastReview[] {
+  const lr = incoming.lastReview;
+  return lr && lr.at !== local.lastReview?.at ? pushHistory(local.history, lr) : local.history;
 }
 
 /** The same profile without the device-local history, for the cloud copy and backup codes. */

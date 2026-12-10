@@ -15,7 +15,8 @@ import { SignIn } from './SignIn';
 import { SyncChoice } from './Account';
 import { clearSharedFromUrl, loadShared, sharedIdFromUrl } from '../cloud/share';
 import type { LastReview } from '../review';
-import { pushHistory } from '../history';
+import { carryHistory } from '../history';
+import { isFresh } from '../cloud/sync';
 import { PastGames } from './PastGames';
 
 const BUSY = 'Finish your current game first.';
@@ -49,7 +50,7 @@ export function App() {
   /** The cloud copy replaces this device's profile (never mid-game: it waits for the next pull). */
   const applyCloud = (p: Profile): boolean => {
     if (screenRef.current === 'game') return false;
-    ref.current = { ...p, history: p.lastReview ? pushHistory(ref.current.history, p.lastReview) : ref.current.history }; // the cloud copy has no past games: keep this device's
+    ref.current = { ...p, history: isFresh(p) ? [] : carryHistory(ref.current, p) }; // the cloud copy has no past games: keep this device's (a blank profile, as after signing out, starts clean)
     saveProfile(ref.current);
     setProfile(ref.current);
     return true;

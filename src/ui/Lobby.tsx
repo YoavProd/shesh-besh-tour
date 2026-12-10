@@ -22,6 +22,7 @@ import {
   tierById,
   TIERS,
 } from '../economy';
+import { carryHistory } from '../history';
 import type { Level } from '../bots';
 import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
@@ -597,7 +598,7 @@ function MeTab({ profile, update, cloud }: LobbyProps) {
     const p = importCode(code);
     if (!p) return setMsg("That backup code isn't valid. Make sure you copied all of it.");
     if (confirm(`Replace your progress with this backup (${fmt(p.coins)} coins)?`)) {
-      update(() => p);
+      update((cur) => ({ ...p, history: carryHistory(cur, p) })); // a backup has no past games: keep this device's
       setCode('');
       setMsg('Progress restored.');
     }
