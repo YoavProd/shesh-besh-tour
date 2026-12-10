@@ -1495,7 +1495,7 @@ textarea {
 .die-roll {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tumble 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: tumble calc(0.55s * var(--gspeed, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes tumble {
   0% {
@@ -2310,7 +2310,7 @@ textarea {
   font-size: calc(14px * var(--fs, 1));
 }
 .set-seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 2px; }
-.set-seg button { background: none; border: 0; color: var(--muted); padding: 6px 14px; border-radius: var(--radius-pill); font-size: calc(14px * var(--fs, 1)); }
+.set-seg button { background: none; border: 0; color: var(--muted); min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: var(--radius-pill); font-size: calc(14px * var(--fs, 1)); }
 .set-seg button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); color: var(--on-gold); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 .tab-body a { color: var(--gold-hi); text-decoration-color: var(--hairline-gold); text-underline-offset: 3px; }

@@ -1,3 +1,4 @@
+import type { GameSpeed } from './gameSpeed';
 import type { Deck } from './drill';
 import type { Level } from './bots';
 import { initialPosition, Move, Player, Position } from './engine/board';
@@ -204,6 +205,8 @@ export interface Profile {
   bearOff: 'right' | 'left';
   /** Text size for the whole app, as a percentage of normal. */
   textSize: 100 | 118 | 136;
+  /** Pace of the bot's turn and the dice and checker animations. Missing in older saves (read as normal). */
+  gameSpeed: GameSpeed;
   /** Play a finished race (no contact, cube dead) for you, taking the most checkers off each turn. */
   autoFinish: boolean;
   /** Set once auto-finish has been switched on by default for a save that predates it being the default. */
@@ -239,6 +242,7 @@ export const newProfile = (): Profile => ({
   tutor: 0.04,
   bearOff: 'right',
   textSize: 100,
+  gameSpeed: 'normal',
   autoFinish: true,
   autoFinishDefaulted: true,
   met: DEFAULT_MET,

@@ -1,3 +1,4 @@
+import { scaleMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -74,7 +75,9 @@ export interface GameProps {
   onReview: () => void;
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Speed-aware pause: GameScreen sets this from the profile so every wait follows the Game speed setting. */
+let speed: GameSpeed = 'normal';
+const wait = (ms: number) => new Promise((r) => setTimeout(r, scaleMs(ms, speed)));
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
 /** The position with one checker picked up from `pip` (it is in the air while animating). */
@@ -131,6 +134,7 @@ function explainPlay(start: Position, best: RankedPlay, alts: Alt[] | undefined,
 }
 
 export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameProps) {
+  speed = toSpeed(profile.gameSpeed);
   const g = useRef<GameSave>(profile.game!);
   const alive = useRef(true);
   const flightKey = useRef(0);
@@ -213,7 +217,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     const after = applyStep(before, owner, m.from, m.die).pos;
     if (ms > 0) {
       setPos(lift(before, owner, m.from));
-      setFlight({ key: ++flightKey.current, owner, from: topSpot(before, owner, m.from), to: topSpot(after, owner, m.to), ms });
+      setFlight({ key: ++flightKey.current, owner, from: topSpot(before, owner, m.from), to: topSpot(after, owner, m.to), ms: scaleMs(ms, speed) });
       await wait(ms);
     }
     setFlight(null);
@@ -798,7 +802,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // Auto-finish: once the race is decided, the dice roll themselves; only the bear-off is left to watch.
   useEffect(() => {
     if (phase !== 'roll' || !profile.autoFinish || autoPaused || !autoFinishable(pos) || askDouble || askResign) return;
-    const t = window.setTimeout(roll, 700);
+    const t = window.setTimeout(roll, scaleMs(700, speed));
     return () => window.clearTimeout(t);
   }, [phase, pos, profile.autoFinish, autoPaused, askDouble, askResign]);
 
