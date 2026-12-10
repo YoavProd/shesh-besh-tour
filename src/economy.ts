@@ -407,5 +407,5 @@ export function importCode(code: string): Profile | null {
 export function fromSave(data: unknown): Profile | null {
   const d = data as Partial<Profile> | null;
   if (!d || d.v !== 1 || typeof d.coins !== 'number' || !Array.isArray(d.owned)) return null;
-  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: migrateHistory(d.history, d.lastReview) }));
+  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [] })); // a backup or cloud copy carries no past games (the caller keeps this device's)
 }

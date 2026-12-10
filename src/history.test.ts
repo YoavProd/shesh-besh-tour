@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadProfile, newProfile, saveProfile } from './economy';
+import { fromSave, loadProfile, newProfile, saveProfile } from './economy';
 import { carryHistory, HISTORY_MAX, migrateHistory, pushHistory, withoutHistory } from './history';
 import type { LastReview } from './review';
 
@@ -30,6 +30,11 @@ describe('game history', () => {
     expect(migrateHistory([g(2)], g(3))).toEqual([g(2)]);
     expect(migrateHistory([], g(3))).toEqual([]); // cleared on purpose: stays cleared
     expect(migrateHistory('junk', null)).toEqual([]);
+  });
+  it('a backup or cloud copy never brings past games, so it compares equal to this device\'s stripped copy', () => {
+    const p = { ...newProfile(), lastReview: g(3), history: [g(3)] };
+    expect(fromSave(JSON.parse(JSON.stringify(withoutHistory(p))))!.history).toEqual([]);
+    expect(fromSave({ ...p, history: undefined })!.history).toEqual([]);
   });
   it('strips history for the cloud', () => {
     expect(withoutHistory({ a: 1, history: [g(1)] }).history).toEqual([]);
