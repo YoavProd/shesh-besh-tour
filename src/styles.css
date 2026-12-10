@@ -2582,9 +2582,14 @@ button.sync-copy.on { border-color: var(--gold); }
   .game .actions button.hint:not([aria-label="Cube hint"]) { flex: 1 1 0; min-width: 0; }
   .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b, .pipnum { font-size: calc(11px * var(--fs, 1)); }
   .game .coach-sub .mv, .game .advice .why-btn, .game .coach-sub .why-btn { font-size: inherit; }
-  .game .why-btn { min-height: 32px; }
+  /* 44px tap area; the negative margin keeps the line only 32px tall so the hint text does not spread out. */
+  .game .why-btn { min-height: 44px; margin-top: -6px; margin-bottom: -6px; }
   .game .tag { font-size: calc(11px * var(--fs, 1)); }
   .game .slot:has(.advice), .game .slot:has(.cube-advice) { max-height: none; }
+}
+/* Very short phones (568x320): Hint and Play it share a row so the hint text keeps more of the panel. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .game .actions button.big { flex: 1 1 0; }
 }
 /* Desktop-sized landscape: there is room, so the panel text is comfortable. */
 @media (orientation: landscape) and (min-height: 601px) {
