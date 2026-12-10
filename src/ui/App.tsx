@@ -129,7 +129,7 @@ export function App() {
     if (ref.current.game) return;
     const pool = BOTS.filter((b) => b.level === level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
-    update((p) => ({ ...p, game: newGame({ type: 'train', level }, opp.id, ref.current.trainLength, seed) }));
+    update((p) => ({ ...p, lastTrainLevel: level, game: newGame({ type: 'train', level }, opp.id, ref.current.trainLength, seed) }));
     track('game_start', { mode: 'train', level });
     play();
   };

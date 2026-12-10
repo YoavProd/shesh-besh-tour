@@ -60,6 +60,8 @@ function TileIcon({ icon }: { icon: IconComponent }) {
   );
 }
 
+import { playNowLevel } from '../playNow';
+
 const REPO = 'https://github.com/YoavProd/shesh-besh-tour';
 
 export type Tab = 'play' | 'learn' | 'tour' | 'shop' | 'me';
@@ -148,6 +150,12 @@ function PlayTab(props: LobbyProps) {
   return (
     <>
       <ResumeBanner {...props} />
+      {!profile.game && (
+        <button class="primary play-now" onClick={() => startTraining(playNowLevel(profile.lastTrainLevel))}>
+          <IconPlay size={20} /> Play now
+          <small>Free training vs {LEVEL_NAMES[playNowLevel(profile.lastTrainLevel)]}</small>
+        </button>
+      )}
       <div class="segmented" role="tablist">
         <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
           <IconCoin size={16} /> Competitive
@@ -166,14 +174,16 @@ function PlayTab(props: LobbyProps) {
             <span class="tile-side">Open ›</span>
           </button>
         )}
-        <button class="tile" onClick={openLog}>
-          <TileIcon icon={IconBook} />
-          <span class="tile-main">
-            <strong>Blunder log</strong>
-            <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
-          </span>
-          <span class="tile-side">Open ›</span>
-        </button>
+        {profile.blunders.length > 0 && (
+          <button class="tile" onClick={openLog}>
+            <TileIcon icon={IconBook} />
+            <span class="tile-main">
+              <strong>Blunder log</strong>
+              <small>{profile.blunders.length} mistakes from your games</small>
+            </span>
+            <span class="tile-side">Open ›</span>
+          </button>
+        )}
       {training ? (
         <>
           <button class="tile" disabled={drillable < DRILL_MIN} onClick={openDrill}>

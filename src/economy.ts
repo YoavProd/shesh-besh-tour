@@ -215,6 +215,8 @@ export interface Profile {
   champ: Champ | null;
   /** The most recent finished game with rated moves (any mode), kept for review. */
   lastReview: LastReview | null;
+  /** The level of the last Training game started (drives "Play now"). Missing for new players. */
+  lastTrainLevel?: Level;
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
