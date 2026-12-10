@@ -60,8 +60,6 @@ function TileIcon({ icon }: { icon: IconComponent }) {
   );
 }
 
-import { playNowLevel } from '../playNow';
-
 const REPO = 'https://github.com/YoavProd/shesh-besh-tour';
 
 export type Tab = 'play' | 'learn' | 'tour' | 'shop' | 'me';
@@ -169,7 +167,7 @@ function PlayTab(props: LobbyProps) {
             <TileIcon icon={IconChart} />
             <span class="tile-main">
               <strong>Review last game</strong>
-              <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
+              <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} {profile.lastReview.entries.length === 1 ? 'move' : 'moves'} rated</small>
             </span>
             <span class="tile-side">Open ›</span>
           </button>
@@ -179,7 +177,7 @@ function PlayTab(props: LobbyProps) {
             <TileIcon icon={IconBook} />
             <span class="tile-main">
               <strong>Blunder log</strong>
-              <small>{profile.blunders.length} mistakes from your games</small>
+              <small>{profile.blunders.length} {profile.blunders.length === 1 ? 'mistake' : 'mistakes'} from your games</small>
             </span>
             <span class="tile-side">Open ›</span>
           </button>
