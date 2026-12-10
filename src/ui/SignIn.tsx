@@ -28,11 +28,18 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
     if (step === 'code') codeRef.current?.focus();
   }, [step]);
 
+  // Escape closes the dialog; from the code step it only steps back, so a stray key never throws away a code that is on its way.
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onGuest();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (step === 'code') {
+        setStep('start');
+        setErr('');
+      } else onGuest();
+    };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [onGuest]);
+  }, [onGuest, step]);
 
   const run = async (fn: () => Promise<string | null>) => {
     setBusy(true);
