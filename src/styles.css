@@ -2518,7 +2518,10 @@ button.linkish {
   box-shadow: none;
 }
 .signin-err { min-height: 1.4em; margin: 12px 0 0; color: var(--danger); font-size: calc(14px * var(--fs, 1)); text-align: center; }
-.signin-guest { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.signin-err { margin-top: 4px; min-height: 0; }
+.signin-err:empty { display: none; }
+.signin-guest { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; }
+button.signin-guest-btn { width: 100%; min-height: 48px; }
 .signin-guest small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; }
 @media (orientation: landscape) and (max-height: 600px) {
   .signin { padding-top: calc(env(safe-area-inset-top) + 14px); }
@@ -2530,7 +2533,8 @@ button.linkish {
   .signin-body > .signin-lead { grid-row: 3 / span 4; }
   .signin-brand { margin-bottom: 8px; }
   .signin-or { margin: 12px 0 10px; }
-  .signin-guest { margin-top: 10px; padding-top: 10px; }
+  .signin-guest { margin-top: 8px; padding-top: 8px; gap: 6px; }
+  .signin-body .signin-fine { margin-top: 8px; }
 }
 
 .acct .acct-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }

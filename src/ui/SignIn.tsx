@@ -28,6 +28,12 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
     if (step === 'code') codeRef.current?.focus();
   }, [step]);
 
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onGuest();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onGuest]);
+
   const run = async (fn: () => Promise<string | null>) => {
     setBusy(true);
     setErr('');
@@ -61,7 +67,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
           Shesh Besh <span>Tour</span>
         </p>
         <h2 id="signin-title">{first ? 'Welcome' : 'Keep your progress'}</h2>
-        <p class="signin-lead">Sign in to keep your coins, unlocks, stats and mistakes with your account, and pick up on any device.</p>
+        <p class="signin-lead">{first ? 'Play right away, or sign in to save your coins, unlocks and stats to an account and use them on any device.' : 'Sign in to save your coins, unlocks, stats and mistakes to an account and use them on any device.'}</p>
 
         {step === 'start' ? (
           <>
@@ -145,10 +151,10 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
         </p>
 
         <div class="signin-guest">
-          <button class="ghost" onClick={onGuest}>
-            {first ? 'Continue as guest' : 'Not now'}
+          <button class="secondary signin-guest-btn" onClick={onGuest}>
+            {first ? 'Play as guest' : 'Not now'}
           </button>
-          <small>{first ? 'Your progress stays on this device. You can sign in later from Me.' : 'Your progress stays on this device.'}</small>
+          <small>{first ? 'No account needed. Your progress stays on this device, and you can sign in later from Me.' : 'Your progress stays on this device.'}</small>
         </div>
       </div>
     </div>
