@@ -74,6 +74,7 @@ interface LobbyProps {
   startFromIds: (text: string) => string | null;
   reviewLast: () => void;
   openLog: () => void;
+  openHistory: () => void;
   openDrill: () => void;
   openLesson: (id: string) => void;
   resume: () => void;
@@ -142,7 +143,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 function PlayTab(props: LobbyProps) {
   const drillable = drillCount(props.profile.blunders);
   const dueCount = dueNow(props.profile.blunders, props.profile.drill, Date.now()).length;
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openDrill } = props;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openHistory, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -162,6 +163,16 @@ function PlayTab(props: LobbyProps) {
             <span class="tile-main">
               <strong>Review last game</strong>
               <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
+            </span>
+            <span class="tile-side">Open ›</span>
+          </button>
+        )}
+        {profile.history.length > 0 && (
+          <button class="tile" onClick={openHistory}>
+            <TileIcon icon={IconChart} />
+            <span class="tile-main">
+              <strong>Past games</strong>
+              <small>{profile.history.length} {profile.history.length === 1 ? 'game' : 'games'}</small>
             </span>
             <span class="tile-side">Open ›</span>
           </button>

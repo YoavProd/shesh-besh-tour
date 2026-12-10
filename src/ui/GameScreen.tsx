@@ -26,7 +26,8 @@ import {
   tierById,
   withLoggedReview,
 } from '../economy';
-import { accuracy, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
+import { pushHistory } from '../history';
+import { LastReview, accuracy, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
 import { explain, Explanation, playResult, Side } from '../explain';
 import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
@@ -521,13 +522,15 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     // Every mode rates your moves: wait for the last rating, then keep the game for review and the blunder log.
     const saveReview = (clearGame: boolean) => {
       const entries = g.current.review ?? [];
+      const done: LastReview | null = entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : null;
       update((p) =>
         withLoggedReview(
           {
             ...p,
             game: clearGame ? null : p.game && { ...p.game, review: [] },
             tutorialDone: true,
-            lastReview: entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : p.lastReview,
+            lastReview: done ?? p.lastReview,
+            history: done ? pushHistory(p.history, done) : p.history,
           },
           entries.length ? undefined : null,
         ),
