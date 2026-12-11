@@ -10,6 +10,7 @@ import type { LastReview, ReviewEntry } from './review';
 import { migrateHistory, withoutHistory } from './history';
 import { LogEntry, logGame } from './blunderLog';
 import type { LessonProgress } from './lessons/types';
+import type { Daily } from './puzzles/daily';
 
 // ---- catalogue ---------------------------------------------------------
 
@@ -245,6 +246,8 @@ export interface Profile {
   drill: Deck;
   /** Lesson progress by lesson id. Missing in saves from before the lessons existed. */
   lessons: Record<string, LessonProgress>;
+  /** Puzzle of the day: the first attempt's result by local date ("YYYY-MM-DD"). Missing in saves from before it existed. */
+  daily: Daily;
 }
 
 export const newProfile = (): Profile => ({
@@ -275,6 +278,7 @@ export const newProfile = (): Profile => ({
   blunders: [],
   drill: {},
   lessons: {},
+  daily: {},
 });
 
 /** Change coins (never below 0) and unlock any table the new bankroll reaches. */

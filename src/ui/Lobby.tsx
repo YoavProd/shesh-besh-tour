@@ -34,6 +34,7 @@ import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { COACH_MIN } from '../coach';
 import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
+import { TodayCard } from './TodayCard';
 import pkg from '../../package.json';
 import {
   Glyph,
@@ -98,6 +99,8 @@ interface LobbyProps {
   openDrill: () => void;
   openCoach: () => void;
   openLesson: (id: string) => void;
+  /** Open the puzzle of the day for a local date key. */
+  openPuzzle: (day: string) => void;
   resume: () => void;
   startChampMatch: () => void;
   cloud: Cloud;
@@ -171,6 +174,7 @@ function PlayTab(props: LobbyProps) {
   const [training, setTraining] = useState(false);
   return (
     <>
+      <TodayCard profile={profile} onSolve={props.openPuzzle} />
       <ResumeBanner {...props} />
       <div class={`segmented${training ? ' is-training' : ''}`} role="tablist">
         <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>

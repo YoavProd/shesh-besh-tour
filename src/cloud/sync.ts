@@ -56,9 +56,9 @@ export type Decision =
   /** Both changed: the player chooses. */
   | { kind: 'ask'; cloud: Profile; rev: number };
 
-/** A profile nobody has played on yet: no finished game, no game going, no lessons. */
+/** A profile nobody has played on yet: no finished game, no game going, no lessons, no daily puzzles. */
 export function isFresh(p: Profile): boolean {
-  return !p.tutorialDone && !p.game && p.stats.games === 0 && !p.lastReview && Object.keys(p.lessons ?? {}).length === 0;
+  return !p.tutorialDone && !p.game && p.stats.games === 0 && !p.lastReview && Object.keys(p.lessons ?? {}).length === 0 && Object.keys(p.daily ?? {}).length === 0;
 }
 
 export function summarize(p: Profile, at: number | null): Summary {

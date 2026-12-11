@@ -161,6 +161,57 @@
 }
 .pane-me .acct-disc:not(.on)::after { border: 1px solid var(--p0-edge); }
 
+/* ---------- Play: "Puzzle of the day" card (TL-14) ----------
+   One quiet row at the top of Play: a small board, the title and the question in a line each, the week as seven
+   small dots, and Solve. Same layout in portrait, landscape and desktop. */
+.pane-play .today {
+  margin: 6px 0 14px; padding: 10px 12px;
+  display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l);
+}
+.pane-play .today-board {
+  display: block; width: 100%; padding: 0; margin: 0; border: 0; border-radius: 4px;
+  background: none; box-shadow: none; min-height: 0; cursor: pointer;
+}
+.pane-play .today-board:active { transform: none; }
+.mini-board { display: block; width: 100%; height: auto; }
+.mini-board .mb-frame { fill: var(--board-frame); }
+.mini-board .mb-felt { fill: var(--felt); }
+.mini-board .mb-bar { fill: var(--board-frame); }
+.mini-board .mb-pt.a { fill: var(--gold); opacity: 0.38; }
+.mini-board .mb-pt.b { fill: var(--gold); opacity: 0.16; }
+.mini-board .mb-c { stroke-width: 0.8; }
+.mini-board .mb-p0 { fill: var(--p0a); stroke: var(--p0-edge); }
+.mini-board .mb-p1 { fill: var(--p1a); stroke: var(--ring); }
+.mini-board .mb-n { font: 600 8px/1 var(--font-sans); text-anchor: middle; }
+.mini-board .mb-n0 { fill: var(--p0-text); }
+.mini-board .mb-n1 { fill: var(--p1-text); }
+.pane-play .today-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pane-play .today h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--gold-hi);
+  font-size: calc(18px * var(--fs, 1)); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pane-play .today-q {
+  margin: 0; display: flex; align-items: center; gap: 5px; color: var(--ink);
+  font-size: calc(13px * var(--fs, 1)); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pane-play .today-q.solved { color: var(--gold); }
+.pane-play .today-q.missed { color: var(--muted); }
+.pane-play .today-go { min-height: 44px; min-width: 0; padding: 0 16px; }
+.pane-play .week-dots { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 5px; }
+.pane-play .week-dots li { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--line-strong); }
+/* Solved: filled gold. Tried (first answer wrong): a gold ring, nothing taken away. Today: a little wider. */
+.pane-play .week-dots li.solved { border-color: var(--gold); background: var(--gold); }
+.pane-play .week-dots li.missed { border-color: var(--gold); }
+.pane-play .week-dots li.now { width: 14px; border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pane-play .week-dots li.solved { animation: dot-in 0.4s var(--ease-out) calc(var(--i) * 40ms + 120ms) backwards; }
+  @keyframes dot-in { from { transform: scale(0.4); opacity: 0; } }
+}
+@media (min-width: 900px) {
+  .pane-play .today { grid-template-columns: 112px minmax(0, 1fr) auto; }
+}
+
 /* ---------- reduced motion: every new animation and transition above ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pane-play .segmented::before, .meter-fill, .pane-me .rec-bar i, .pane-me .set-seg::before,
