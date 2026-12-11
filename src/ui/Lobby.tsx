@@ -289,7 +289,7 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
               <small>
                 {fmt(t.stake)} coins per point · {LEVEL_NAMES[t.level]} opponents
               </small>
-              {!open && <Meter ratio={profile.coins / t.unlock} label={`${next ? 'Next unlock · ' : ''}${fmt(t.unlock - profile.coins)} to go`} />}
+              {!open && <Meter ratio={profile.coins / t.unlock} label={`${next ? 'Next unlock · ' : ''}${fmt(t.unlock - profile.coins)} to go`} />}
             </span>
             <span class="tile-side">
               {open ? (

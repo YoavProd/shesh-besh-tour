@@ -33,8 +33,8 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
             </b>
           )}
           <span class="sum-sub">
-            Checker plays {f(checker)}
-            {cube !== null && <> · Cube decisions {f(cube)}</>}
+            <span class="sum-pair">Checker plays {f(checker)}</span>
+            {cube !== null && <> · <span class="sum-pair">Cube decisions {f(cube)}</span></>}
           </span>
         </div>
         <div class="chips">
@@ -63,7 +63,7 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
           </div>
         )}
         <div class="sum-sub">
-          Checker plays {f(checker)} · Cube decisions {f(cube)}
+          <span class="sum-pair">Checker plays {f(checker)}</span> · <span class="sum-pair">Cube decisions {f(cube)}</span>
         </div>
         <div class="chips">
           {TONES.filter((t) => c[t]).map((t) => (
