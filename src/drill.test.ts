@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from './blunderLog';
-import { DAY, DRILL_MIN, drillCount, dueNow, grade, newCard, nextDue, nextInterval } from './drill';
+import { DAY, DRILL_MIN, drillCount, dueNow, gameMisses, grade, newCard, nextDue, nextInterval } from './drill';
 
 const NOW = 1_000_000_000_000;
 const log = (id: string, loss: number) => ({ id, entry: { loss } }) as unknown as LogEntry;
@@ -30,5 +30,13 @@ describe('drill scheduling', () => {
     const few = Array.from({ length: DRILL_MIN - 1 }, (_, k) => log(`m${k}`, 0.2)).concat(log('small', 0.05));
     expect(drillCount(few)).toBe(DRILL_MIN - 1);
     expect(drillCount([...few, log('x', 0.3)])).toBe(DRILL_MIN);
+  });
+});
+
+describe('gameMisses', () => {
+  it('drills only the given games, worst first, ignoring the schedule and dropping small misses', () => {
+    const e = (id: string, loss: number, seenIn: number[]) => ({ id, game: seenIn[0], seenIn, botId: 'x', level: 1, phase: 'midgame', entry: { kind: 'cube', loss } }) as unknown as LogEntry;
+    const log = [e('a', 0.1, [1]), e('b', 0.3, [2, 5]), e('c', 0.05, [5]), e('d', 0.2, [3])];
+    expect(gameMisses(log, [5, 1]).map((l) => l.id)).toEqual(['b', 'a']);
   });
 });
