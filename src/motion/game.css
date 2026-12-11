@@ -287,3 +287,65 @@
 
 /* ---------- speaker button (lessons, read-aloud): a 44px touch target ---------- */
 button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
+
+/* ---------- win banner: one gold medal, a headline, the coins on a hairline rule ----------
+   A plain win now gets the solid medal too (a gammon or title is just bigger), the coin amount loses its pill
+   and sits between two hairlines, and the buttons are spaced as a group: the main one is the widest. */
+.card.result.tone-win .crest,
+.card.result.tone-bigwin .crest {
+  color: var(--on-gold);
+  background: radial-gradient(circle at 35% 28%, var(--gold-hi), var(--gold) 60%, var(--gold-lo));
+  box-shadow: inset 0 0 0 1.5px var(--gold-hi), 0 0 0 4px var(--surface-1), 0 0 0 5px var(--gold), 0 0 36px -8px var(--gold);
+}
+.card.result.tone-win .crest { width: 92px; height: 92px; margin: 4px auto 14px; }
+.card.result.tone-bigwin .crest { margin: 4px auto 14px; }
+.card.result.tone-win .crest svg { width: 44px; height: 44px; }
+.card.result.tone-win h2,
+.card.result.tone-bigwin h2 {
+  margin: 0 0 12px;
+  font-size: calc(36px * var(--fs, 1));
+  line-height: 40px;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.card.result.tone-win .reward-row,
+.card.result.tone-bigwin .reward-row {
+  margin: 0 0 8px;
+  gap: 12px;
+}
+.card.result.tone-win .reward-row::before,
+.card.result.tone-win .reward-row::after,
+.card.result.tone-bigwin .reward-row::before,
+.card.result.tone-bigwin .reward-row::after {
+  content: '';
+  flex: 1 1 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hairline-gold));
+}
+.card.result.tone-win .reward-row::after,
+.card.result.tone-bigwin .reward-row::after { transform: scaleX(-1); }
+.card.result.tone-win .reward,
+.card.result.tone-bigwin .reward {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: calc(30px * var(--fs, 1));
+  line-height: 34px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.card.result.tone-win .reward .icon,
+.card.result.tone-bigwin .reward .icon { width: 24px; height: 24px; }
+.card.result .row { margin-top: 18px; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .card.result.tone-win .crest, .card.result.tone-bigwin .crest { width: 56px; height: 56px; margin: 0 auto 6px; }
+  .card.result.tone-win .crest svg { width: 28px; height: 28px; }
+  .card.result.tone-win h2, .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: 30px; margin-bottom: 6px; }
+  .card.result.tone-win .reward, .card.result.tone-bigwin .reward { font-size: calc(22px * var(--fs, 1)); line-height: 26px; }
+  .card.result .row { margin-top: 10px; }
+}
