@@ -6,8 +6,8 @@ import { DAY, Deck, DRILL_MIN, drillCount, unlockText, dueNow, grade, Grade, int
 import { Profile } from '../economy';
 import { brief, notate, pointsOf } from '../review';
 import { Board } from './Board';
-import { IconChevronLeft } from './icons';
-import { WhyDetails } from './WhyCard';
+import { IconChevronLeft, IconCheck, IconLock } from './icons';
+import { ToneMark, WhyDetails } from './WhyCard';
 
 const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
 const CUBE_TEXT = { double: 'Double', 'no double': 'No double', take: 'Take', pass: 'Pass' } as const;
@@ -62,6 +62,9 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
       <div class="blog">
         {header}
         <div class="bl-empty">
+          <span class="bl-crest" aria-hidden="true">
+            <IconLock size={22} />
+          </span>
           <h2>Locked</h2>
           <p>{unlockText(drillCount(profile.blunders))}. The drill opens once your games have given it {DRILL_MIN} mistakes to practise.</p>
           <button class="primary" onClick={onExit}>
@@ -78,6 +81,9 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
       <div class="blog">
         {header}
         <div class="bl-empty">
+          <span class="bl-crest" aria-hidden="true">
+            <IconCheck size={22} />
+          </span>
           <h2>{done ? `Done: ${done} reviewed` : profile.blunders.length ? 'All caught up' : 'Nothing to drill yet'}</h2>
           <p>
             {profile.blunders.length
@@ -186,9 +192,9 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
                 </button>
               </>
             ) : (
-              <div class="dr-opts">
+              <div class="dr-opts" key={l.id}>
                 {shown.map((t, k) => (
-                  <button class="secondary" onClick={() => setPick(k as 0 | 1)}>
+                  <button class="secondary" style={`--k:${k}`} onClick={() => setPick(k as 0 | 1)}>
                     {t}
                   </button>
                 ))}
@@ -196,15 +202,15 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
             )}
           </>
         ) : (
-          <>
+          <div class="dr-reveal" key="reveal">
             <p class={`verdict ${right ? 'best' : 'blunder'}`}>
-              <b>{right ? 'Right' : 'Not this time'}</b> The better play is <span class="mv">{m ? show(m.best) : best}</span>
+              <ToneMark tone={right ? 'best' : 'blunder'} /> <b>{right ? 'Right' : 'Not this time'}</b> The better play is <span class="mv">{m ? show(m.best) : best}</span>
               {!right && (
                 <small>
-                  In the game you played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why}
+                  In the game you played {m ? show(m.played) : mine} and lost {e.loss.toFixed(3)}. {m ? m.why.replace(/^Why: /, '') : e.why.replace(/^Why: /, '')}
                 </small>
               )}
-              {right && <small>{m ? m.why.replace(/^Why: /, '') : e.why}</small>}
+              {right && <small>{m ? m.why.replace(/^Why: /, '') : e.why.replace(/^Why: /, '')}</small>}
             </p>
             {(m ?? e).more && (m ?? e).more!.length > 0 && (
               <details class="why-more">
@@ -214,8 +220,8 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
             )}
             <nav class="actions dr-grade" aria-label="How did it feel">
               {right ? (
-                GRADES.map(({ g, label }) => (
-                  <button class={g === 'good' ? 'primary' : 'secondary'} onClick={() => finish(g)}>
+                GRADES.map(({ g, label }, k) => (
+                  <button class={g === 'good' ? 'primary' : 'secondary'} style={`--k:${k}`} onClick={() => finish(g)}>
                     {label}
                     <small>{intervalText(nextInterval(card, g))}</small>
                   </button>
@@ -227,7 +233,7 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
                 </button>
               )}
             </nav>
-          </>
+          </div>
         )}
       </section>
     </div>

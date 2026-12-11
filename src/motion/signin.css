@@ -1,0 +1,152 @@
+/* Motion and polish for the signin area. Owned by one reviewer at a time; loaded after styles.css.
+   Everything here is decoration on top of the layout in styles.css; the reduced-motion block at the end turns it off. */
+
+@keyframes sg-drop { from { opacity: 0; transform: translateY(-22px) scale(0.6); } }
+@keyframes sg-draw { from { transform: scaleX(0); opacity: 0; } }
+
+/* the signin stacking context: the lamp glow sits behind the content, above the screen background */
+.signin { isolation: isolate; }
+.signin-body { position: relative; }
+
+/* staged entrance: mark, brand, title, lead (the intro group), then the form and the guest path. Under 400ms in all. */
+.signin-body > * { animation: rise 0.5s var(--ease-out) backwards; }
+.signin-body > .signin-intro { animation: none; }
+.signin-body > :nth-child(2) { animation-delay: 160ms; }
+.signin-body > :nth-child(n + 3) { animation-delay: 220ms; }
+.signin-intro > * { animation: rise 0.5s var(--ease-out) backwards; }
+.signin-intro > :nth-child(2) { animation-delay: 60ms; }
+.signin-intro > :nth-child(3) { animation-delay: 110ms; }
+.signin-intro > :nth-child(4) { animation-delay: 160ms; }
+.signin-intro > .signin-mark { animation: none; }
+.signin-body > .signin-err { animation: rise-sm 0.3s var(--ease-out) backwards; animation-delay: 0ms; } /* re-mounted per message (key) */
+
+/* brand mark: three checkers, stacked like pieces on a point, drop onto the board one after another.
+   Same turned-disc treatment as the board's checkers and .avatar: a rim, a piece shadow and an inner groove ring. */
+.signin-mark { position: relative; display: flex; align-items: center; width: fit-content; height: 44px; margin: 0 0 14px; padding-left: 2px; }
+/* lamp glow centred on the mark (not the screen), so the light reads as coming from the checkers */
+.signin-mark::before {
+  content: '';
+  position: absolute;
+  inset: -84px -96px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--hairline-gold), transparent);
+}
+.signin-mark i {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  margin-right: -7px;
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  box-shadow: var(--elevation-piece);
+  animation: sg-drop 0.55s var(--ease-spring) backwards;
+}
+/* each checker overlaps the one before it, so the stack reads as pieces, not dots */
+.signin-mark i + i { box-shadow: -3px 0 5px -1px var(--rim), var(--elevation-piece); }
+.signin-mark i::after {
+  content: '';
+  position: absolute;
+  inset: 19%;
+  border-radius: 50%;
+  border: 1px solid var(--ring);
+  pointer-events: none;
+}
+.signin-mark i:nth-child(1) { animation-delay: 0ms; }
+.signin-mark i:nth-child(2) { animation-delay: 90ms; }
+.signin-mark i:nth-child(3) { animation-delay: 180ms; }
+.signin-mark .ivory { background: radial-gradient(circle at 35% 30%, var(--ivory), var(--ivory-lo)); }
+.signin-mark .ivory::after { border-color: var(--rim); }
+.signin-mark .ebony { background: radial-gradient(circle at 35% 30%, var(--ebony-hi), var(--ebony)); }
+.signin-mark .gold { background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold-lo)); border-color: var(--gold-lo); }
+.signin-mark .gold::after { border-color: var(--gold-lo); }
+
+/* the hairline under the brand draws out from the left */
+.signin-brand::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 1px;
+  margin-top: 10px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform-origin: left center;
+  animation: sg-draw 0.7s var(--ease-out) 0.3s backwards;
+}
+
+/* focus: the field's border turns gold; the outline from styles.css stays for keyboards */
+.signin-input { transition: border-color 0.2s; }
+.signin-input:focus { border-color: var(--gold); }
+
+/* primary action: one sheen across the button once it has arrived, then it stays still.
+   While it is sending it keeps full strength (the spinner says what is happening) instead of greying out. */
+button.primary.signin-go::after { animation: sheen 1.2s ease-in-out 0.9s backwards; }
+button.primary.signin-go:disabled { opacity: 1; cursor: progress; }
+
+/* loading: a small ring turns beside the label, and the label says what is happening */
+.signin-spin {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* one alignment for the whole column: left. The guest button spans the column; its caption sits flush left under it. */
+.signin .signin-guest { align-items: stretch; text-align: left; }
+.signin .signin-guest small { text-align: left; }
+.signin .signin-fine { text-align: left; }
+.signin .signin-err { text-align: left; }
+.signin .signin-links { justify-content: flex-start; text-align: left; }
+.signin-guest-btn { width: 100%; min-height: 48px; }
+.signin-guest-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-hi); }
+
+/* Me tab, guest or signed in: a checker disc says whose progress this is */
+.acct-disc {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  background: radial-gradient(circle at 35% 30%, var(--ebony-hi), var(--ebony));
+  box-shadow: var(--elevation-piece);
+}
+.acct-disc:not(.on)::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.acct-disc.on {
+  background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold-lo));
+  border-color: var(--gold-lo);
+  color: var(--on-gold);
+  font-family: var(--font-display);
+  font-size: calc(19px * var(--fs, 1));
+  font-weight: 600;
+  line-height: 1;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  /* the intro (mark, brand, title, lead) is one column that spans the whole form and centres against it */
+  .signin .signin-body { align-content: center; }
+  .signin .signin-body > .signin-intro:first-child { grid-column: 1; grid-row: 1 / 99; align-self: center; }
+  .signin .signin-body > :not(.signin-intro) { grid-column: 2; }
+  .signin .signin-intro { display: flex; flex-direction: column; }
+  .signin .signin-mark { height: 34px; margin-bottom: 14px; }
+  .signin .signin-brand { margin-bottom: 12px; }
+  .signin .signin-brand::after { margin-top: 8px; }
+  .signin .signin-mark i { width: 22px; height: 22px; }
+  .signin .signin-lead { margin-bottom: 0; }
+  .signin .signin-guest { margin-top: 10px; padding-top: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-body > *, .signin-mark i, .signin-brand::after, button.primary.signin-go::after { animation: none !important; }
+  .signin-brand::after { transform: none; }
+  .signin-input { transition: none; }
+  .signin-spin { animation: none; border-right-color: currentColor; opacity: 0.6; }
+  .signin-guest-btn, .signin-guest-btn:hover { transition: none; }
+}

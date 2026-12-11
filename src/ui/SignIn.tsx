@@ -53,6 +53,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
   const send = async (ev?: Event) => {
     ev?.preventDefault();
     const e = email.trim();
+    if (!e) return setErr('Type your email address first.');
     if (!EMAIL.test(e)) return setErr("That doesn't look like an email address.");
     if (await run(() => lib().then((m) => m.sendCode(e)))) {
       setStep('code');
@@ -63,6 +64,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
 
   const verify = async (value = code, ev?: Event) => {
     ev?.preventDefault();
+    if (value.length < 6) return setErr('Enter the 6-digit code from the email.');
     if (!/^\d{6,10}$/.test(value)) return setErr('Enter the code from the email (digits only).');
     await run(() => lib().then((m) => m.verifyCode(email.trim(), value)));
   };
@@ -70,11 +72,18 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
   return (
     <div class="signin" role="dialog" aria-modal="true" aria-labelledby="signin-title">
       <div class="signin-body">
-        <p class="signin-brand">
-          Shesh Besh <span>Tour</span>
-        </p>
-        <h2 id="signin-title">{first ? 'Welcome' : 'Keep your progress'}</h2>
-        <p class="signin-lead">{first ? 'Play right away, or sign in to save your coins, unlocks and stats to an account and use them on any device.' : 'Sign in to save your coins, unlocks, stats and mistakes to an account and use them on any device.'}</p>
+        <div class="signin-intro">
+          <div class="signin-mark" aria-hidden="true">
+            <i class="ivory" />
+            <i class="ebony" />
+            <i class="gold" />
+          </div>
+          <p class="signin-brand">
+            Shesh Besh <span>Tour</span>
+          </p>
+          <h2 id="signin-title">{first ? 'Welcome' : 'Keep your progress'}</h2>
+          <p class="signin-lead">{first ? 'Play right away, or sign in to save your coins, unlocks and stats to an account and use them on any device.' : 'Sign in to save your coins, unlocks, stats and mistakes to an account and use them on any device.'}</p>
+        </div>
 
         {step === 'start' ? (
           <>
@@ -105,7 +114,8 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
                 value={email}
                 onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
               />
-              <button class="primary signin-go" type="submit" disabled={busy || !email.trim()}>
+              <button class="primary signin-go" type="submit" disabled={busy} aria-busy={busy}>
+                {busy && <span class="signin-spin" aria-hidden="true" />}
                 {busy ? 'Sending…' : 'Email me a code'}
               </button>
             </form>
@@ -129,7 +139,8 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
                 setCode((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 10));
               }}
             />
-            <button class="primary signin-go" type="submit" disabled={busy || code.length < 6}>
+            <button class="primary signin-go" type="submit" disabled={busy} aria-busy={busy}>
+              {busy && <span class="signin-spin" aria-hidden="true" />}
               {busy ? 'Checking…' : 'Sign in'}
             </button>
             <p class="signin-links">
@@ -153,7 +164,7 @@ export function SignIn({ first, onGuest }: { first: boolean; onGuest: () => void
 
         <p class="signin-fine">Signing in also shares which modes you play and whether you win, linked to your account. Turn it off any time in Me › Privacy.</p>
 
-        <p class="signin-err" role="alert">
+        <p class="signin-err" role="alert" key={err}>
           {err}
         </p>
 

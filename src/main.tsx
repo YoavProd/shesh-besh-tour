@@ -9,6 +9,11 @@ import '@fontsource/cormorant-garamond/500.css';
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import './styles.css';
+import './motion/signin.css';
+import './motion/lobby.css';
+import './motion/learn.css';
+import './motion/review.css';
+import './motion/game.css';
 
 // Check for a new version on every launch/return to the app, and reload once it takes over,
 // so players never keep seeing a stale offline copy.

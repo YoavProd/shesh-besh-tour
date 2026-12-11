@@ -134,6 +134,8 @@ export interface BoardProps {
   dice: DiceView | null;
   cube: Cube;
   flight: Flight | null;
+  /** A short ring flash where a hit landed. */
+  burst?: { key: number; xy: [number, number] } | null;
   hint?: string;
   /** Dice rest on your side before you roll; tap them to roll (or double first). */
   rollable?: boolean;
@@ -205,7 +207,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, hint, rollable, idleDice = [5, 2], onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, burst, hint, rollable, idleDice = [5, 2], onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   flipH = !!mirror; // module-wide like the rest of the geometry, set before anything is placed
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
@@ -232,6 +234,20 @@ export function Board(props: BoardProps) {
       ],
       { duration: flight.ms, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' },
     );
+    // The piece is lifted off the board on the way (bigger), then settles with a small squash.
+    const piece = flyRef.current.firstElementChild;
+    if (piece && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      piece.animate(
+        [
+          { transform: 'scale(1)', offset: 0 },
+          { transform: 'scale(1.22)', offset: 0.4 },
+          { transform: 'scale(1.1)', offset: 0.78 },
+          { transform: 'scale(0.92)', offset: 0.93 },
+          { transform: 'scale(1)', offset: 1 },
+        ],
+        { duration: flight.ms, easing: 'ease-in-out', fill: 'forwards' },
+      );
+    }
   }, [flight?.key]);
 
   const toSvg = (e: PointerEvent): [number, number] => {
@@ -409,10 +425,12 @@ export function Board(props: BoardProps) {
       {ghosts}
       {diceEls}
       <g class={`cube${canDouble ? ' can' : ''}${cubeOff ? ' off' : ''}`} transform={`translate(${X(trayX + TW / 2)},${cubeY})`}>
-        <rect x={-13} y={-13} width={26} height={26} rx={5} />
-        <text y={5.5} text-anchor="middle">
-          {cube.value === 1 ? 64 : cube.value}
-        </text>
+        <g class="cube-face" key={cube.value}>
+          <rect x={-13} y={-13} width={26} height={26} rx={5} />
+          <text y={5.5} text-anchor="middle">
+            {cube.value === 1 ? 64 : cube.value}
+          </text>
+        </g>
       </g>
       {hint && (
         <text x={VIEW_W / 2} y={MID + 5} class="board-hint" text-anchor="middle">
@@ -421,7 +439,7 @@ export function Board(props: BoardProps) {
       )}
       {arrows.map((a, k) => (
         <g key={`a${k}`} class={`hint-arrow ${a.kind ?? 'best'}`}>
-          <line x1={a.from[0]} y1={a.from[1]} x2={a.to[0]} y2={a.to[1]} marker-end={`url(#arrowhead-${a.kind ?? 'best'})`} />
+          <line pathLength={1} x1={a.from[0]} y1={a.from[1]} x2={a.to[0]} y2={a.to[1]} marker-end={`url(#arrowhead-${a.kind ?? 'best'})`} />
           <circle cx={a.from[0]} cy={a.from[1]} r={7} />
           <text x={a.from[0]} y={a.from[1] + 3.5} text-anchor="middle">
             {k + 1}
@@ -431,6 +449,12 @@ export function Board(props: BoardProps) {
       {flight && (
         <g ref={flyRef} class="flying">
           <Checker x={0} y={0} owner={flight.owner} />
+        </g>
+      )}
+      {burst && (
+        <g key={burst.key} class="burst" transform={`translate(${burst.xy[0]},${burst.xy[1]})`}>
+          <circle r={R} />
+          <circle r={R} class="b2" />
         </g>
       )}
       {dragXY && <Checker x={dragXY[0]} y={dragXY[1] - 10} owner={0} cls="dragging" />}

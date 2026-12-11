@@ -3,10 +3,10 @@ import type { Move } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { applyFilters, activeFilters, DEFAULT_FILTERS, Filters, kindOf, PHASE_LABEL, PHASES, SIZES, LogEntry } from '../blunderLog';
 import { BOTS, LEVEL_NAMES, Profile } from '../economy';
-import { brief, notate, pointsOf, TONE_LABEL, toneOf } from '../review';
+import { brief, notate, pointsOf, TONE_LABEL, toneOf, type Tone } from '../review';
 import { Board } from './Board';
 import { IconChevronLeft, IconChevronRight } from './icons';
-import { WhyDetails } from './WhyCard';
+import { ToneMark, WhyDetails } from './WhyCard';
 
 const noop = () => {};
 const minus = (x: number) => `−${x.toFixed(3)}`;
@@ -55,6 +55,14 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
       <div class="blog">
         {header}
         <div class="bl-empty">
+          <div class="bl-tones" aria-hidden="true">
+            {(['error', 'blunder'] as Tone[]).map((t) => (
+              <span class={`bl-tone ${t}`}>
+                <ToneMark tone={t} />
+                <small>{TONE_LABEL[t]}</small>
+              </span>
+            ))}
+          </div>
           <h2>Start your log</h2>
           <p>Finish a training game and every mistake you make lands here, with the board as it was and the better play.</p>
           <button class="primary" onClick={profile.lastReview ? onReviewLast : onExit}>
@@ -120,10 +128,10 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
           </div>
           <ol class="bl-list">
             {list.map((x, k) => (
-              <li>
+              <li style={`--k:${k}`}>
                 <button class={k === i ? 'on' : ''} onClick={() => (setIdx(k), setSheet('none'))}>
                   <span class={`chip ${toneOf(x.entry.loss)}`}>
-                    <i /> {minus(x.entry.loss)}
+                    <ToneMark tone={toneOf(x.entry.loss)} /> {minus(x.entry.loss)}
                   </span>
                   <span class="bl-what">
                     <b>{title(x)}</b>
@@ -138,14 +146,14 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
           </ol>
         </section>
       ) : (
-        <section class="bl-panel" aria-label="This mistake">
+        <section class="bl-panel" aria-label="This mistake" key={i}>
           {m ? (
             <>
               <p class={`verdict ${tone}`}>
-                <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
+                <ToneMark tone={tone} /> <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
               </p>
               <p class="verdict best">
-                <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+                <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
               </p>
               {m.more && m.more.length > 0 && (
                 <details class="why-more">
@@ -158,7 +166,7 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
             e.kind === 'cube' && (
               <>
               <p class={`verdict ${tone}`}>
-                <b>{e.label ?? 'Cube decision'}</b> <small>loses {e.loss.toFixed(3)}</small> <small>{e.why}</small>
+                <ToneMark tone={tone} /> <b>{e.label ?? 'Cube decision'}</b> <small>loses {e.loss.toFixed(3)}</small> <small>{e.why.replace(/^Why: /, '')}</small>
               </p>
               {e.more && e.more.length > 0 && (
                 <details class="why-more">
@@ -171,7 +179,7 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
           )}
           <p class="bl-meta">
             <span class={`chip ${tone}`}>
-              <i /> {TONE_LABEL[tone]}
+              <ToneMark tone={tone} /> {TONE_LABEL[tone]}
             </span>
             {PHASE_LABEL[l.phase]} · {kindOf(e) === 'cube' ? 'Cube' : 'Checker'} · vs {botName}
             {seen > 1 ? ` · seen ${seen}×` : ''}

@@ -1,3 +1,4 @@
+import { Tween } from './Tween';
 import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
@@ -37,7 +38,6 @@ import { autoFinishable, maxBearOff } from '../autoFinish';
 import { Board, DiceView, Flight, topSpot } from './Board';
 import {
   Glyph,
-  IconAlert,
   IconBook,
   IconBulb,
   IconChart,
@@ -52,7 +52,6 @@ import {
   IconStar,
   IconTrophy,
   IconUndo,
-  IconXCircle,
   tierIcon,
   venueIcon,
 } from './icons';
@@ -65,6 +64,12 @@ interface Card {
   lines: string[];
   body?: ComponentChildren;
   actions: { label: string; primary?: boolean; run: () => void }[];
+  /** How the result feels: a celebration for wins (bigger for gammons and titles), a calm card for losses. */
+  tone?: 'win' | 'bigwin' | 'loss' | 'neutral';
+  /** Coins won (positive) or lost (negative): counted up on the card. */
+  reward?: number;
+  /** A short chip beside the coins (e.g. the points for a gammon). */
+  badge?: string;
 }
 
 export interface GameProps {
@@ -89,6 +94,73 @@ function lift(s: Position, owner: Player, pip: number): Position {
   if (pip === BAR) n.bar[owner]--;
   else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
   return n;
+}
+
+/** A pip count that rolls to its new value, so each move reads as progress (no jump). */
+function PipNum({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 450);
+      const v = Math.round(start + (value - start) * (1 - Math.pow(1 - p, 3)));
+      from.current = v;
+      setShown(v);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{shown}</>;
+}
+
+/** The cube as a medal: the value it would be at, big, for doubling and the double offer. */
+function CubeCrest({ value }: { value: number }) {
+  return (
+    <div class="card-icon crest cube-crest" aria-hidden="true">
+      <span class="cube-value">{value}</span>
+    </div>
+  );
+}
+
+const signedCoins = (n: number) => {
+  const r = Math.round(n);
+  return (r < 0 ? '−' : r > 0 ? '+' : '') + fmt(Math.abs(r));
+};
+
+/** The coins won or lost at the end of a game: counts up from zero once the card has landed. */
+function Reward({ value, badge }: { value: number; badge?: string }) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [shown, setShown] = useState(still ? value : 0);
+  useEffect(() => {
+    if (still) return;
+    const t = window.setTimeout(() => setShown(value), 450);
+    return () => window.clearTimeout(t);
+  }, [value]);
+  return (
+    <div class="reward-row">
+      <div class="reward">
+        <IconCoin size={20} />
+        <span class="reward-num">
+          <Tween value={shown} format={signedCoins} />
+        </span>
+      </div>
+      {badge && (
+        <span class="result-badge" aria-label={`Worth ${badge.replace('×', '')} points`}>
+          {badge}
+        </span>
+      )}
+    </div>
+  );
 }
 
 
@@ -162,6 +234,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // The last two dice thrown by either side: they rest on the board until you roll again.
   const [lastRoll, setLastRoll] = useState<[number, number] | undefined>();
   const [flight, setFlight] = useState<Flight | null>(null);
+  const [burst, setBurst] = useState<{ key: number; xy: [number, number] } | null>(null);
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
@@ -226,6 +299,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setFlight(null);
     setPos(after);
     sfx(m.hit ? 'hit' : 'move');
+    if (m.hit && ms > 0) {
+      setBurst({ key: ++flightKey.current, xy: topSpot(after, owner, m.to) });
+      setTimeout(() => setBurst(null), 700);
+    }
     return after;
   };
 
@@ -552,7 +629,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         const entries = saveReview(true); // practice: no coins, no stats; mistakes go to the blunder log
         const acc = accuracy(entries);
         setCard({
-          icon: won ? IconStar : IconBook,
+          icon: won ? IconStar : IconChart,
+          tone: won ? 'win' : 'neutral',
           title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
           lines: [
             how,
@@ -577,9 +655,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         const entries = saveReview(true);
         update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
         setCard({
-          icon: won ? IconStar : IconAlert,
-          title: won ? `You win ${fmt(delta)} coins` : `You lose ${fmt(-delta)} coins`,
-          lines: [how, cubeLine].filter(Boolean),
+          // A loss gets the chart icon: the game is reviewed next, not scolded.
+          icon: won ? IconStar : IconChart,
+          tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'loss',
+          reward: delta,
+          badge: won && kind !== 'single' ? `×${points}` : undefined,
+          // The coin pill carries the amount; a gammon's title and chip say what it was, so the line below is not repeated.
+          title: won ? (kind === 'single' ? 'You win' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} wins`,
+          lines: [won && kind !== 'single' && !dropped && !resigned ? '' : how, cubeLine].filter(Boolean),
           body: entries.length ? <ReviewSummary entries={entries} /> : undefined,
           actions: [
             ...reviewAction(entries),
@@ -601,6 +684,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
         setCard({
           icon: won ? IconCheck : IconMinus,
+          tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'neutral',
           title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
           lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
           actions: [...reviewAction(entries), { label: 'Next game', primary: true, run: startGame }],
@@ -620,7 +704,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       const result = after.champ?.result;
       if (prize > 0) setTimeout(() => sfx('coin'), 600);
       setCard({
-        icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconXCircle,
+        icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconChart,
+        tone: result === 'champion' ? 'bigwin' : won ? 'win' : 'neutral',
+        reward: prize > 0 ? prize : undefined,
         title:
           result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
         lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
@@ -906,12 +992,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         )}
         <div class="coins">
           <IconCoin size={18} />
-          {fmt(profile.coins)}
+          <Tween value={profile.coins} />
         </div>
       </header>
 
-      <div class="player">
-        <div class="avatar" aria-hidden="true">{bot.initial}</div>
+      <div class={`player${phase === 'bot' ? ' active' : ''}`}>
+        <div class={`avatar${phase === 'bot' ? ' thinking' : ''}`} aria-hidden="true">{bot.initial}</div>
         <div class="who">
           <strong>
             {bot.name} <span class="tag">{LEVEL_NAMES[bot.level]}</span>
@@ -927,7 +1013,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           )}
           {showPips && (
             <div class="pip">
-              {pipCount(pos, 1)}
+              <PipNum value={pipCount(pos, 1)} />
               <small>pips</small>
             </div>
           )}
@@ -945,6 +1031,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         dice={dice}
         cube={cube}
         flight={flight}
+        burst={burst}
         rollable={phase === 'roll'}
         idleDice={lastRoll}
         onDiceTap={roll}
@@ -961,7 +1048,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       <div class="slot">
         {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
-        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status">{status}</p>}
+        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status" key={status}>{status}</p>}
         {phase === 'tutor' && tutorWarn && !note && (
           <div class="advice tutor">
             <b>Tutor:</b> this play loses {tutorWarn.loss.toFixed(2)}. Better: <span class="mv">{brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}</span>.{' '}
@@ -1002,15 +1089,15 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         )}
       </div>
 
-      <div class="player you">
+      <div class={`player you${phase === 'roll' || phase === 'move' || phase === 'confirm' || phase === 'tutor' ? ' active' : ''}`}>
         <div class="avatar me" aria-hidden="true" />
         <div class="who">
           <strong>You</strong>
           <span class="coins-line">
             <IconCoin size={14} />
-            {fmt(profile.coins)}
+            <Tween value={profile.coins} />
           </span>
-          <span class="line status">{status}</span>
+          <span class="line status" key={status}>{status}</span>
         </div>
         <div class="stats">
           {match.length > 0 && (
@@ -1026,7 +1113,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           )}
           {showPips && (
             <div class="pip">
-              {pipCount(pos, 0)}
+              <PipNum value={pipCount(pos, 0)} />
               <small>pips</small>
             </div>
           )}
@@ -1057,7 +1144,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 Double
               </button>
             )}
-            <button class="primary" onClick={roll}>
+            <button class="primary roll" onClick={roll}>
               Roll
             </button>
           </>
@@ -1134,7 +1221,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       {askDouble && phase === 'roll' && (
         <div class="overlay">
-          <div class="card">
+          <div class="card result tone-cube">
+            <CubeCrest value={cube.value * 2} />
             <h2>Double the stakes?</h2>
             <p>
               {bot.name} can accept (the game is then worth {cube.value * 2}×) or give up the game.
@@ -1202,8 +1290,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       {phase === 'offer' && (
         <div class="overlay">
-          <div class="card">
-            <div class="avatar card-avatar" aria-hidden="true">{bot.initial}</div>
+          <div class="card result tone-cube">
+            <CubeCrest value={cube.value * 2} />
             <h2>
               {bot.name} doubles to {cube.value * 2}
             </h2>
@@ -1235,11 +1323,20 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       {phase === 'card' && card && (
         <div class="overlay">
-          <div class="card">
-            <div class="card-icon">
+          <div key={card.title} class={`card result tone-${card.tone ?? 'neutral'}`}>
+            <div class="card-icon crest">
+              <span class="halo" aria-hidden="true" />
               <card.icon size={44} />
+              {(card.tone === 'win' || card.tone === 'bigwin') && (
+                <span class={`sparks${card.tone === 'bigwin' ? ' many' : ''}`} aria-hidden="true">
+                  {Array.from({ length: card.tone === 'bigwin' ? 20 : 12 }, (_, i) => (
+                    <i style={{ '--i': i }} />
+                  ))}
+                </span>
+              )}
             </div>
             <h2>{card.title}</h2>
+            {card.reward !== undefined && card.reward !== 0 && <Reward value={card.reward} badge={card.badge} />}
             {card.lines.map((l) => (
               <p>{l}</p>
             ))}

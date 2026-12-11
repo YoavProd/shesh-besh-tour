@@ -38,6 +38,7 @@ export function AccountGroup({ cloud }: { cloud: Cloud }) {
         <h3>Account</h3>
         <div class="set-group acct">
           <div class="acct-row">
+            <span class="acct-disc" aria-hidden="true" />
             <span class="set-text">
               <strong>Playing as a guest</strong>
               <small>Your progress is saved on this device only. Sign in to keep it with you.</small>
@@ -69,6 +70,9 @@ export function AccountGroup({ cloud }: { cloud: Cloud }) {
       <h3>Account</h3>
       <div class="set-group acct">
         <div class="acct-row">
+          <span class="acct-disc on" aria-hidden="true">
+            {(a.email ?? '?').charAt(0).toUpperCase()}
+          </span>
           <span class="set-text">
             <strong>{a.email ?? 'Signed in'}</strong>
             <small>

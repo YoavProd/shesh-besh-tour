@@ -3,7 +3,7 @@ import { lessonsIn, trackOf } from '../lessons';
 import { progressOf, score } from '../lessons/progress';
 import type { Lesson, LessonTrack } from '../lessons/types';
 import type { Profile } from '../economy';
-import { IconBook, IconCheck } from './icons';
+import { IconCheck } from './icons';
 
 /** Where a lesson stands, in words: never locked, so every state has a way in. */
 function status(l: Lesson, profile: Profile): string {
@@ -18,6 +18,15 @@ function status(l: Lesson, profile: Profile): string {
     default:
       return `Done · ${score(lp)} of ${l.quiz.length} right`;
   }
+}
+
+/** How far through a lesson, 0 to 1 for the track on its tile: concept 20%, worked example 30%, quiz 50%. */
+function fraction(l: Lesson, profile: Profile): number {
+  const lp = progressOf(profile, l.id);
+  if (lp.step === 'done') return 1;
+  if (lp.step === 'concept') return 0;
+  if (lp.step === 'example') return 0.2 + 0.3 * (((lp.exampleAt ?? 0) + 1) / l.example.steps.length);
+  return 0.5 + 0.5 * (Object.keys(lp.answers).length / l.quiz.length);
 }
 
 // Remembered while the app is open, so coming back from a lesson lands on the same list.
@@ -42,22 +51,50 @@ export function LessonList({ profile, openLesson }: { profile: Profile; openLess
         ))}
       </div>
       <p class="fine">{INTRO[track]}</p>
-      {lessonsIn(track).map((l) => {
-        const done = progressOf(profile, l.id).step === 'done';
+      {(() => {
+        const list = lessonsIn(track);
+        const isDone = (l: Lesson) => progressOf(profile, l.id).step === 'done';
+        const doneCount = list.filter(isDone).length;
+        const nextId = list.find((l) => !isDone(l))?.id;
         return (
-          <button class="tile" onClick={() => {
-            lastTrack = trackOf(l);
-            openLesson(l.id);
-          }}>
-            <span class="tile-icon">{done ? <IconCheck size={24} /> : <IconBook size={24} />}</span>
-            <span class="tile-main">
-              <strong>{l.title}</strong>
-              <small>{status(l, profile)}</small>
-            </span>
-            <span class="tile-side">{done ? 'Replay ›' : progressOf(profile, l.id).step === 'concept' ? 'Start ›' : 'Continue ›'}</span>
-          </button>
+          <>
+            <div class="ls-course" style={`--p:${list.length ? doneCount / list.length : 0}`}>
+              <p>
+                <strong>
+                  {doneCount} of {list.length}
+                </strong>{' '}
+                lessons done
+              </p>
+              <span class="ls-course-bar" aria-hidden="true">
+                <i />
+              </span>
+            </div>
+            {list.map((l, i) => {
+              const done = isDone(l);
+              return (
+                <button
+                  class={`tile ls-node${done ? ' is-done' : ''}${l.id === nextId ? ' is-next' : ''}`}
+                  style={`--f:${fraction(l, profile)}`}
+                  onClick={() => {
+                    lastTrack = trackOf(l);
+                    openLesson(l.id);
+                  }}
+                >
+                  <span class="tile-icon">{done ? <IconCheck size={24} /> : <span class="ls-num" aria-hidden="true">{i + 1}</span>}</span>
+                  <span class="tile-main">
+                    <strong>{l.title}</strong>
+                    <small>{status(l, profile)}</small>
+                    <span class="ls-track" aria-hidden="true">
+                      <i />
+                    </span>
+                  </span>
+                  <span class="tile-side">{done ? 'Replay ›' : progressOf(profile, l.id).step === 'concept' ? 'Start ›' : 'Continue ›'}</span>
+                </button>
+              );
+            })}
+          </>
         );
-      })}
+      })()}
     </>
   );
 }

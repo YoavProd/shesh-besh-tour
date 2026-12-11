@@ -1,0 +1,172 @@
+/* Motion and polish for the lobby: Play, Tour, Shop and Me. Loaded after styles.css.
+   Rules are scoped to .pane-play / .pane-tour / .pane-shop / .pane-me (set on the tab pane in Lobby.tsx)
+   so classes shared with Learn or the game screens are not restyled here. */
+
+/* ---------- hero: a hairline gold rule under the title ---------- */
+.hero { position: relative; }
+.hero::after {
+  content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--hairline-gold) 25%, var(--hairline-gold) 75%, transparent);
+}
+
+/* ---------- press: every tap answers at once; the release eases back ---------- */
+.lobby .tile:active:not(:disabled) { transition: transform 0.08s var(--ease-out); }
+.lobby button:not(.tile):active:not(:disabled) { transform: scale(0.97); transition: transform 0.08s var(--ease-out); }
+
+/* ---------- Play: the Competitive / Training control slides under its labels ---------- */
+.pane-play .segmented { position: relative; isolation: isolate; margin-bottom: 12px; }
+.pane-play .segmented::before {
+  content: ''; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px;
+  width: calc((100% - 6px) / 2); border-radius: var(--radius-pill);
+  background: var(--surface-3); box-shadow: var(--elevation-1);
+  transition: transform 0.36s var(--ease-out);
+}
+.pane-play .segmented.is-training::before { transform: translateX(100%); }
+.pane-play .segmented button { position: relative; min-height: 44px; }
+.pane-play .segmented button.on { background: none; }
+
+/* ---------- Play: progress to the next table ---------- */
+.meter { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+/* Locked rows reserve the same width for their price, so every progress bar spans the same column. */
+.pane-play .tile.venue.locked .tile-side { width: 112px; justify-content: flex-end; }
+.meter-track { display: block; position: relative; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.meter-fill {
+  position: absolute; inset: 0; border-radius: inherit; transform-origin: left center;
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
+  animation: meter-in 0.6s var(--ease-out) backwards;
+}
+@keyframes meter-in { from { transform: scaleX(0); } }
+.meter small { font-size: calc(12px * var(--fs, 1)); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The table or cup you are closest to: a hairline gold edge and a gold crest, so the eye lands on it. */
+.pane-play .tile.next,
+.pane-tour .tile.next { border-color: var(--line-strong); box-shadow: inset 0 0 0 1px var(--hairline-gold), var(--elevation-1); }
+.pane-play .tile.next .tile-icon,
+.pane-tour .tile.next .tile-icon { border-color: var(--gold); color: var(--gold); box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px var(--hairline-gold); }
+.pane-play .tile.next .tile-main strong,
+.pane-tour .tile.next .tile-main strong { color: var(--ink); }
+
+/* An open cup you cannot afford yet is disabled; keep it legible enough to read its goal. */
+.pane-tour .tile:disabled:not(.locked) { opacity: 0.8; }
+
+/* ---------- Shop: four clear states, a stage for each swatch ---------- */
+.pane-shop .shop-item { position: relative; padding: 12px 10px 10px; gap: 8px; transition: border-color 0.25s, box-shadow 0.3s; }
+.pane-shop .shop-item.on { border-color: var(--gold); box-shadow: var(--elevation-gold); }
+.pane-shop .shop-item.owned { border-color: var(--line-strong); }
+/* A little display plinth under each swatch: lit from above, the same in both themes. */
+.pane-shop .shop-stage {
+  position: relative; overflow: hidden; width: 100%;
+  display: grid; place-items: center; padding: 10px 8px;
+  border: 1px solid var(--line); border-radius: var(--radius-s);
+  background: radial-gradient(120% 90% at 50% 0%, var(--hairline-gold), transparent 70%), var(--surface-1);
+}
+.pane-shop .shop-item.on .shop-stage { border-color: var(--hairline-gold); }
+/* One fixed slot for the action, so the grid row never jumps between Buy, Use, In use and Confirm. */
+.pane-shop .shop-action { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.pane-shop .shop-action > button { min-height: 44px; }
+.pane-shop .shop-state {
+  width: 100%; min-height: 44px; border: 1px solid var(--gold); border-radius: var(--radius-pill);
+  color: var(--gold); background: var(--surface-1);
+}
+.pane-shop .shop-foot { width: 100%; min-height: 18px; display: flex; align-items: center; justify-content: center; }
+.pane-shop .shop-foot .meter { width: 100%; margin-top: 0; }
+.pane-shop .shop-foot .meter small { text-align: center; }
+/* Two side-by-side choices in the confirm step, each still a full touch target. */
+.pane-shop .shop-confirm { flex-direction: row; gap: 6px; }
+.pane-shop .shop-confirm > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding-left: 6px; padding-right: 6px; }
+
+/* Light theme: the classic board's points are hairline gold at 30% and vanish on the green felt. The
+   swatch shows them solid so Cedar reads as rich as the others (the game board itself is unchanged). */
+@media (prefers-color-scheme: light) {
+  /* Only Cedar: every board swatch carries the 'board-classic' kind class, but Cedar's id is also board-classic,
+     so its class attribute ends with it. Other skins keep their own point colours. */
+  .pane-shop .swatch[class$=" board-classic"] .point { stroke: var(--gold-lo); stroke-width: 1.1; }
+  .pane-shop .swatch[class$=" board-classic"] .point.a { fill: var(--gold-lo); fill-opacity: 0.18; }
+}
+
+/* Equip / buy acknowledgement: the card settles once, the stage gets one sheen, the state chip rises. */
+@keyframes equip-settle { 0% { transform: scale(0.96); } 55% { transform: scale(1.025); } 100% { transform: none; } }
+@keyframes stage-sheen { to { transform: translateX(100%); } }
+.pane-shop .shop-item.fresh { animation: equip-settle 0.42s var(--ease-spring); }
+.pane-shop .shop-item.fresh .shop-stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, var(--hairline-gold) 50%, transparent 65%);
+  transform: translateX(-100%); animation: stage-sheen 0.7s var(--ease-out) 0.05s forwards;
+}
+.pane-shop .shop-item.fresh .shop-state { animation: rise-sm 0.32s var(--ease-out) backwards; }
+
+/* ---------- Me: a player profile, not a settings page ---------- */
+.pane-me .profile {
+  position: relative;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l);
+  box-shadow: var(--elevation-1);
+  padding: 18px 16px 16px; margin: 8px 0 4px;
+}
+.pane-me .profile::before {
+  content: ''; position: absolute; top: 0; left: 24px; right: 24px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.pane-me .profile-top { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.pane-me .profile > .primary { margin-top: 16px; }
+/* The win rate as a ring: gold for the share won, the rest in line colour. Static, so nothing moves. */
+.pane-me .win-ring {
+  position: relative; flex: none; width: 92px; height: 92px; border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1%), var(--line) calc(var(--p) * 1%));
+}
+.pane-me .win-ring > span {
+  position: absolute; inset: 8px; border-radius: 50%; background: var(--surface-1);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.pane-me .win-ring strong { font-size: calc(24px * var(--fs, 1)); line-height: 1; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.pane-me .win-ring small { margin-top: 4px; font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.pane-me .profile-sum { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pane-me .profile-sum strong { font-family: var(--font-display); font-weight: 500; font-size: calc(30px * var(--fs, 1)); line-height: 1.05; letter-spacing: -0.01em; }
+.pane-me .profile-sum small { color: var(--muted); font-size: calc(14px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+/* Secondary figures: a 2 x 2 ledger divided by hairlines, not four more boxes. */
+.pane-me .ledger { display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0 0; border-top: 1px solid var(--line); }
+.pane-me .ledger > div { padding: 12px 10px 4px 0; min-width: 0; }
+.pane-me .ledger > div:nth-child(even) { padding-left: 14px; padding-right: 0; border-left: 1px solid var(--line); }
+.pane-me .ledger > div:nth-child(-n + 2) { border-bottom: 1px solid var(--line); }
+.pane-me .ledger > div:nth-child(n + 3) { padding-top: 12px; }
+.pane-me .ledger dt { font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.pane-me .ledger dd { margin: 4px 0 8px; font-size: calc(20px * var(--fs, 1)); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+/* Titles as a trophy shelf: gold-rimmed plates. */
+.pane-me .titles { margin: 14px 0 0; gap: 8px; }
+.pane-me .titles span { border-color: var(--hairline-gold); background: var(--surface-1); color: var(--ink); font-weight: 600; }
+.pane-me .titles .icon { color: var(--gold); }
+/* Head to head: name, a win-share bar, and the score. */
+.pane-me .records { padding: 4px 14px; margin-top: 0; }
+.pane-me .records div { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 0; }
+.pane-me .records div > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-me .rec-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.pane-me .rec-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transform-origin: left center; animation: meter-in 0.6s var(--ease-out) backwards; }
+.pane-me .rec-score { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.2em; text-align: right; }
+/* Segmented settings (bear-off tray, text size): the gold thumb slides between options. */
+.pane-me .set-seg { position: relative; isolation: isolate; }
+.pane-me .set-seg::before {
+  content: ''; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px;
+  width: calc((100% - 4px) / var(--n, 2)); border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  transition: transform 0.36s var(--ease-out);
+}
+.pane-me .set-seg[data-i="1"]::before { transform: translateX(100%); }
+.pane-me .set-seg[data-i="2"]::before { transform: translateX(200%); }
+.pane-me .set-seg button { position: relative; min-height: 44px; }
+.pane-me .set-seg button.on { background: none; }
+
+/* The guest disc (drawn in signin.css) reads as an empty ring. Here, on this tab only, it takes the ivory
+   checker of your side, like the 'You' avatar in a game. Signed-in discs (.on) keep their own look. */
+.pane-me .acct-disc:not(.on) {
+  background: radial-gradient(circle at 35% 30%, var(--p0a), var(--p0b));
+  border: 1px solid var(--p0-edge);
+}
+.pane-me .acct-disc:not(.on)::after { border: 1px solid var(--p0-edge); }
+
+/* ---------- reduced motion: every new animation and transition above ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pane-play .segmented::before, .meter-fill, .pane-me .rec-bar i, .pane-me .set-seg::before,
+  .lobby .tile:active, .lobby button:not(.tile):active, .pane-shop .shop-item, .pane-shop .shop-item.fresh,
+  .pane-shop .shop-item.fresh .shop-state, .pane-shop .shop-item.fresh .shop-stage::after {
+    animation: none !important; transition: none !important;
+  }
+  .pane-shop .shop-item.fresh .shop-stage::after { display: none; }
+}

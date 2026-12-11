@@ -9,8 +9,8 @@ function Sums({ bars, name }: { bars: SumBar[]; name: string }) {
   const top = Math.max(1, ...bars.map((b) => Math.max(b.count, b.expected))) * 1.15;
   return (
     <div class="dc-sums" role="group" aria-label={`${name}: sum of the dice`}>
-      {bars.map((b) => (
-        <div class="dc-col" role="img" aria-label={`Sum ${b.sum}: ${b.count} rolled, ${f1(b.expected)} expected`} title={`${b.sum}: ${b.count} rolled, ${f1(b.expected)} expected`}>
+      {bars.map((b, k) => (
+        <div style={`--k:${k}`} class="dc-col" role="img" aria-label={`Sum ${b.sum}: ${b.count} rolled, ${f1(b.expected)} expected`} title={`${b.sum}: ${b.count} rolled, ${f1(b.expected)} expected`}>
           <div class="dc-plot">
             <i class="dc-act" style={{ height: `${(b.count / top) * 100}%` }}>
               {b.count > 0 && <em>{b.count}</em>}
@@ -44,7 +44,7 @@ function Grid({ m, name }: { m: Matrix; name: string }) {
           {row.map((c, k) => (
             <span
               class={`dc-cell${r === k ? ' dbl' : ''}`}
-              style={{ background: tint(c) }}
+              style={`background:${tint(c)};--k:${r * 6 + k}`}
               role="img"
               aria-label={`${r + 1} and ${k + 1}: ${c} rolled, ${f1(m.expected)} expected`}
               title={`${r + 1}-${k + 1}: ${c} rolled, ${f1(m.expected)} expected`}
