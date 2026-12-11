@@ -61,3 +61,34 @@
   .review .verdict { padding: 4px 10px; }
   .review .verdict small { margin-top: 0; }
 }
+
+/* ---------- review on landscape phones ---------- */
+/* Back, summary and tools share ONE row (the header's children are placed straight into the grid), which gives the
+   height back. The engine list always keeps at least two rows (88px); a long explanation scrolls inside its own card
+   instead of squeezing the list to nothing (large text sizes made it unusable). */
+@media (orientation: landscape) and (max-height: 600px) {
+  .review,
+  .review:not(:has(> .alts)) {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 228px) 86px;
+    grid-template-areas:
+      'board back sum tools'
+      'board strip strip strip'
+      'board info info info'
+      'board alts alts alts'
+      'board nav nav nav';
+    column-gap: 8px;
+  }
+  .review { grid-template-rows: auto auto minmax(0, auto) minmax(88px, 1fr) 44px; }
+  .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; }
+  .review .topbar { display: contents; }
+  .review .topbar > button.icon { grid-area: back; align-self: center; }
+  .review .topbar .ctx { display: none; }
+  .review .rv-tools { grid-area: tools; flex-direction: row; gap: 6px; align-self: center; justify-content: flex-end; }
+  .review .rv-sum { grid-area: sum; align-self: center; min-width: 0; margin: 0; }
+  .review .rv-note { position: absolute; z-index: 7; right: 8px; top: 56px; margin: 0; }
+  .review > .review-text { grid-area: info; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .review .alts { grid-area: alts; min-height: 0; max-height: none; overflow-y: auto; }
+  /* The nav labels stay one size at any text size, so NEXT MISTAKE never overflows its button. */
+  .review .rv-nav button { font-size: 11px; letter-spacing: 0.14em; }
+  .review .alts .tag, .review .alts .pill { white-space: nowrap; }
+}
