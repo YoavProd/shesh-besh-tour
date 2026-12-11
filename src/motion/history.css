@@ -60,3 +60,13 @@
   .pg-list > li, .pg-empty .pg-crest, .pg-row, .pg-row > svg.icon { animation: none !important; transition: none !important; }
   .pg-row:active > svg.icon { transform: none; }
 }
+
+/* Past games filters (SH-10) */
+.pg-filters { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 2px 0 10px; flex: none; scrollbar-width: none; }
+.pg-filters::-webkit-scrollbar { display: none; }
+.pg-chip { min-height: 44px; flex: none; }
+.pg-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pg-note { opacity: 0.75; }
+.pg-luck.up { color: var(--accent); }
+.pg-luck.down { color: var(--muted); }
+.pg-none { color: var(--muted); text-align: center; padding: 24px 0; }

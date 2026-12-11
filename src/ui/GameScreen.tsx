@@ -605,7 +605,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     // Every mode rates your moves: wait for the last rating, then keep the game for review and the blunder log.
     const saveReview = (clearGame: boolean) => {
       const entries = g.current.review ?? [];
-      const done: LastReview | null = entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : null;
+      const done: LastReview | null = entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog, length: g.current.match.length } : null;
       update((p) =>
         withLoggedReview(
           {
