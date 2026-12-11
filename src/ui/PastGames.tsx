@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { botById, LEVEL_NAMES } from '../economy';
 import { accuracy, errorRates, LastReview } from '../review';
-import { IconChevronLeft, IconChevronRight } from './icons';
+import { IconChart, IconChevronLeft, IconChevronRight } from './icons';
 
 const when = (at: number) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
@@ -20,39 +20,60 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
           <IconChevronLeft size={22} />
         </button>
         <div class="ctx">Past games</div>
-        {history.length > 0 && (
-          <button class={`bl-tool pg-clear${sure ? ' on' : ''}`} onClick={() => (sure ? (setSure(false), onClear()) : setSure(true))} onBlur={() => setSure(false)}>
-            {sure ? 'Tap to confirm' : 'Clear history'}
-          </button>
-        )}
       </header>
       {history.length === 0 ? (
-        <div class="bl-empty">
+        <div class="bl-empty pg-empty">
+          <span class="pg-crest" aria-hidden="true">
+            <IconChart size={24} />
+          </span>
           <h2>No games yet</h2>
           <p>Finish a game and it shows up here, so you can review it later. The last 10 are kept on this device.</p>
           <button class="primary" onClick={onExit}>
-            Back
+            Play a game
           </button>
         </div>
       ) : (
         <ul class="pg-list">
-          {history.map((lr) => {
+          {history.map((lr, k) => {
             const bot = botById(lr.botId);
             const pr = errorRates(lr.entries).pr;
             const acc = accuracy(lr.entries);
+            const moves = `${lr.entries.length} ${lr.entries.length === 1 ? 'move' : 'moves'} rated`;
             return (
-              <li key={lr.at}>
+              <li key={lr.at} style={`--k:${k}`}>
                 <button class="pg-row" onClick={() => onOpen(lr)}>
-                  <span class={`pg-res ${lr.won ? 'won' : 'lost'}`}>{lr.won ? 'Won' : 'Lost'}</span>
+                  <span class="avatar pg-av" aria-hidden="true">
+                    {bot.initial}
+                  </span>
                   <span class="pg-main">
-                    <strong>{bot.name}</strong>
+                    <span class="pg-head">
+                      <strong>{bot.name}</strong>
+                      <span class={`pg-res ${lr.won ? 'won' : 'lost'}`}>
+                        {lr.won ? (
+                          <svg class="pg-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                        ) : (
+                          <svg class="pg-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M7 7l10 10M17 7L7 17" />
+                          </svg>
+                        )}
+                        {lr.won ? 'Won' : 'Lost'}
+                      </span>
+                    </span>
                     <small>
-                      {LEVEL_NAMES[bot.level]} · {when(lr.at)} · {lr.entries.length} {lr.entries.length === 1 ? 'move' : 'moves'} rated
+                      {LEVEL_NAMES[bot.level]} · {when(lr.at)}
                     </small>
+                    <small>{moves}</small>
                   </span>
                   <span class="pg-score">
-                    {pr !== null ? `PR ${pr.toFixed(1)}` : acc !== null ? `${acc}%` : ''}
-                    {acc !== null && pr !== null && <small>{acc}% accuracy</small>}
+                    {acc !== null && (
+                      <>
+                        <strong>{acc}%</strong>
+                        <small>accuracy</small>
+                      </>
+                    )}
+                    {pr !== null && <small>PR {pr.toFixed(1)}</small>}
                   </span>
                   <IconChevronRight size={18} />
                 </button>
@@ -60,6 +81,11 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
             );
           })}
         </ul>
+      )}
+      {history.length > 0 && (
+        <button class={`pg-clear${sure ? ' on' : ''}`} onClick={() => (sure ? (setSure(false), onClear()) : setSure(true))} onBlur={() => setSure(false)}>
+          {sure ? 'Tap to confirm' : 'Clear history'}
+        </button>
       )}
     </div>
   );

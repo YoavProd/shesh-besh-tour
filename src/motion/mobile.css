@@ -1,0 +1,63 @@
+/* Phone fixes from the mobile audit. Loaded last, so these rules win over the earlier layers. */
+
+/* ---------- lessons on phones (portrait): the board gives up height first ----------
+   The text panel keeps the height its text needs, so the question, the answers and a concept never sit in an
+   inner scroll box. The board shrinks to make room (it has a floor), and the footer stays in reach. */
+@media (orientation: portrait) {
+  .blog.ls > .bl-board { flex: 0 1 auto; min-height: 180px; }
+  .blog.ls > .bl-panel.ls-text {
+    flex: 1 0 auto;
+    max-height: calc(100dvh - 370px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .blog.ls .ls-steps button { min-height: 44px; }
+}
+/* Short phones: the answer and the "why" text run a little tighter, so they fit the panel without a scroll. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .blog.ls .ls-why { margin-top: 6px; }
+  .blog.ls .ls-why p { font-size: calc(15px * var(--fs, 1)); line-height: 1.4; margin-bottom: 4px; }
+  .blog.ls .ls-why h3 { margin-bottom: 2px; }
+}
+
+/* ---------- touch targets ---------- */
+/* Review move dots: each one's 44px tap area (see review.css) meets its neighbour's exactly, so the dots are pitched 44px apart. */
+@media (orientation: portrait) {
+  .review .strip { gap: 16px; }
+}
+/* Review: the alternative plays are rows of 44px or more. */
+.alts li > button { min-height: 44px; }
+/* Learn: the Basics / Advanced switch. */
+.segmented button { min-height: 44px; }
+/* Training: the match-length menu. */
+.set-select { min-height: 44px; }
+/* Me: the small buttons (Play your first game, Sign in) and the switches; the whole settings row is already a tap target. */
+.pane-me button.small { min-height: 44px; }
+.pane-me .switch { position: relative; }
+.pane-me .switch::before { content: ''; position: absolute; inset: -9px -8px; }
+/* Me: the About links are tap rows, padded without moving the text. */
+.pane-me .fine a { display: inline-block; padding: 14px 3px; margin: -14px -3px; }
+
+/* ---------- review: the summary line wraps, and each figure stays with its label ---------- */
+.sum-pair { white-space: nowrap; }
+.review .sum-line { white-space: normal; }
+.review .sum-line .sum-sub { overflow: visible; text-overflow: clip; line-height: 1.3; }
+
+/* ---------- small text: the smallest labels go up to 11px ---------- */
+.tag { font-size: calc(11px * var(--fs, 1)); }
+.pane-me .win-ring small { font-size: calc(11px * var(--fs, 1)); }
+/* Hint arrows on the board: their numbers (the blunder log, reviews) read at 11px like the point numbers. */
+.hint-arrow text { font-size: calc(11px * var(--fs, 1)); }
+@media (orientation: portrait) and (max-width: 767px) {
+  .game .pip small, .game .pip.winpct small { font-size: calc(11px * var(--fs, 1)); }
+}
+
+/* ---------- review on short phones (iPhone SE): the board is the point of the screen ---------- */
+/* The engine list keeps two rows visible and scrolls; the move card tightens, so the board gets the height back. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .review { gap: 4px; }
+  .review .alts { max-height: 96px; }
+  .review > .review-text { padding: 6px 10px; }
+  .review .verdict { padding: 4px 10px; }
+  .review .verdict small { margin-top: 0; }
+}

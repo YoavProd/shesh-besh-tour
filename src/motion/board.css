@@ -1,0 +1,275 @@
+/* The board: felt, wood frame, points, checkers, dice, tray. Loaded after styles.css.
+   Everything is scoped to svg.board so the shop swatches (their own svg) keep their look.
+   Gradients, patterns and their stops live in Board.tsx <defs>; this file only paints them.
+   No filters on pieces: each checker, die and the cube carries a static shadow shape instead.
+   One loop at most: the idle dice bob (the "tap to roll" cue). Targets and the cube are static. */
+
+/* ---------- frame and wood ---------- */
+svg.board .fr-a {
+  stop-color: color-mix(in srgb, var(--frame) 88%, var(--ivory));
+}
+svg.board .fr-b {
+  stop-color: color-mix(in srgb, var(--frame) 80%, var(--ebony));
+}
+svg.board .frame {
+  fill: url(#frame-grad);
+  stroke: var(--frame-hi);
+  stroke-width: 1.2;
+}
+svg.board .wood {
+  fill: url(#wood);
+  pointer-events: none;
+}
+svg.board .wood-line {
+  fill: none;
+  stroke: var(--frame-hi);
+  stroke-width: 0.9;
+  stroke-opacity: 0.4;
+}
+
+/* ---------- felt: grain and vignette over the colour gradient ---------- */
+svg.board .vig-a {
+  stop-color: var(--felt-deep);
+  stop-opacity: 0;
+}
+svg.board .vig-b {
+  stop-color: var(--felt-deep);
+  stop-opacity: 0.55;
+}
+svg.board .felt-shade {
+  fill: url(#vig);
+  pointer-events: none;
+}
+svg.board .grain {
+  fill: url(#grain);
+  pointer-events: none;
+}
+svg.board .grain-dot {
+  fill: var(--felt-deep);
+  fill-opacity: 0.45;
+}
+svg.board .felt {
+  stroke: var(--hairline-gold);
+  stroke-width: 1;
+}
+
+/* ---------- bar and bear-off tray: recessed channels ---------- */
+svg.board .bar-a {
+  stop-color: color-mix(in srgb, var(--bar) 70%, var(--ebony));
+}
+svg.board .bar-b {
+  stop-color: var(--bar);
+}
+svg.board .bar {
+  fill: url(#bar-grad);
+}
+svg.board .tray-a {
+  stop-color: color-mix(in srgb, var(--tray) 62%, var(--ebony));
+}
+svg.board .tray-b {
+  stop-color: var(--tray);
+}
+svg.board .tray {
+  fill: url(#tray-grad);
+  stroke: var(--frame-hi);
+  stroke-width: 0.6;
+  stroke-opacity: 0.6;
+}
+/* Bear-off is a legal target: a gold wash and edge, static. */
+svg.board .tray.target {
+  fill: color-mix(in srgb, var(--gold) 26%, var(--tray));
+  stroke: var(--gold);
+  stroke-width: 1.4;
+  stroke-opacity: 1;
+  animation: none;
+}
+
+/* ---------- points ---------- */
+svg.board .point {
+  stroke-width: 0.9;
+}
+svg.board .pt-a {
+  stop-color: var(--point-a);
+  stop-opacity: 0.26;
+}
+svg.board .pt-z {
+  stop-color: var(--point-a);
+  stop-opacity: 0.02;
+}
+svg.board .tg-a {
+  stop-color: var(--gold);
+  stop-opacity: 0.46;
+}
+svg.board .tg-z {
+  stop-color: var(--gold);
+  stop-opacity: 0.06;
+}
+/* Tinted points fade from the base to the tip: depth without a second colour. */
+svg.board .point.a.up {
+  fill: url(#pt-up);
+}
+svg.board .point.a.dn {
+  fill: url(#pt-dn);
+}
+/* A legal destination: gold wash fading to the tip, gold edge. Static, unlike the marks (info blue). */
+svg.board .point.up.target {
+  fill: url(#pt-tg-up);
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  animation: none;
+}
+svg.board .point.dn.target {
+  fill: url(#pt-tg-dn);
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  animation: none;
+}
+svg.board .point.marked {
+  stroke-width: 1.8;
+}
+/* Point numbers: the phone board is ~0.8x, so they need the extra size to read. */
+svg.board .pipnum {
+  font-size: calc(11px * var(--fs, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--label);
+  opacity: 1;
+}
+svg.board .pipnum.marked {
+  fill: var(--info-ui, var(--info));
+}
+
+/* ---------- checkers: turned discs with a soft contact shadow and a specular glint ---------- */
+svg.board .sh-a {
+  stop-color: var(--ebony);
+  stop-opacity: 0.55;
+}
+svg.board .sh-b {
+  stop-color: var(--ebony);
+  stop-opacity: 0.28;
+}
+svg.board .sh-z {
+  stop-color: var(--ebony);
+  stop-opacity: 0;
+}
+svg.board .sp-a {
+  stop-color: var(--ivory);
+  stop-opacity: 0.6;
+}
+svg.board .sp-z {
+  stop-color: var(--ivory);
+  stop-opacity: 0;
+}
+svg.board .ha-a {
+  stop-color: var(--gold);
+  stop-opacity: 0.55;
+}
+svg.board .ha-b {
+  stop-color: var(--gold);
+  stop-opacity: 0.3;
+}
+svg.board .ha-z {
+  stop-color: var(--gold);
+  stop-opacity: 0;
+}
+svg.board .checker {
+  filter: none;
+}
+svg.board .checker .shadow {
+  fill: url(#csh);
+  pointer-events: none;
+}
+svg.board .checker .spec {
+  fill: url(#spec);
+  pointer-events: none;
+}
+svg.board .checker .body {
+  stroke-width: 0.8;
+}
+svg.board .checker .halo {
+  fill: url(#halo);
+  pointer-events: none;
+}
+svg.board .checker.movable .body {
+  stroke: var(--gold);
+  stroke-width: 1.8;
+}
+svg.board .checker.selected {
+  filter: none;
+}
+svg.board .checker.selected .body {
+  stroke: var(--gold);
+  stroke-width: 2.4;
+}
+/* Ghost: where the selected checker would land. Dashed gold edge, no shadow, see-through. */
+svg.board .checker.ghost {
+  opacity: 0.55;
+}
+svg.board .checker.ghost .body {
+  stroke: var(--gold);
+  stroke-width: 1.3;
+  stroke-dasharray: 2.6 2;
+}
+svg.board .checker.dragging {
+  filter: drop-shadow(0 5px 5px var(--rim));
+}
+
+/* Borne-off checkers: a neat column of chips (the slabs touch, each one lit from the top). */
+svg.board .slab {
+  stroke-width: 0.5;
+}
+svg.board .slab.p0 {
+  fill: url(#sl0);
+  stroke: var(--p0-edge);
+}
+svg.board .slab.p1 {
+  fill: url(#sl1);
+  stroke: var(--ring);
+}
+svg.board .slab.ghost {
+  opacity: 0.55;
+}
+
+/* ---------- dice: a thick, lit cube ---------- */
+svg.board .die rect {
+  filter: none;
+}
+svg.board .die .die-under {
+  fill: var(--rim);
+  stroke: none;
+}
+svg.board .die .die-bevel {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 0.9;
+}
+/* The idle dice (tap to roll) are the one loop on the board. */
+@media (prefers-reduced-motion: reduce) {
+  svg.board .die.idle {
+    animation: none;
+  }
+}
+
+/* ---------- doubling cube ---------- */
+svg.board .cb-a {
+  stop-color: color-mix(in srgb, var(--ebony) 80%, var(--ivory));
+}
+svg.board .cb-b {
+  stop-color: var(--ebony);
+}
+svg.board .cube .cube-under {
+  fill: var(--rim);
+  stroke: none;
+}
+svg.board .cube rect:not(.cube-under) {
+  fill: url(#cube-grad);
+  stroke: var(--hairline-gold);
+  stroke-width: 1;
+  filter: none;
+}
+/* Doubling is offered: a steady gold edge, no pulse. */
+svg.board .cube.can rect:not(.cube-under) {
+  stroke: var(--gold);
+  stroke-width: 1.8;
+  animation: none;
+}
