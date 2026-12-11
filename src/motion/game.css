@@ -1,0 +1,289 @@
+/* Motion and polish for the game area: top bar, player panels, status and coach slot, actions, dialogs, result card, win bar.
+   Owned by one reviewer at a time; loaded after styles.css. Only transform and opacity are animated. */
+
+/* ---------- action buttons: one clear primary; press and disabled read at a glance ---------- */
+.game .actions button {
+  transition: transform 90ms var(--ease-out), background-color 160ms, border-color 160ms, opacity 160ms, box-shadow 160ms, filter 160ms;
+}
+/* Roll (or Confirm, Play it) is the one primary: it takes the most room in the row. */
+.game .actions .primary.roll {
+  flex: 1.6 1 0;
+}
+.game .actions button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.game .actions button.primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.975);
+  filter: brightness(0.92);
+  box-shadow: inset 0 2px 5px #0000004d, 0 1px 0 #ffffff1a;
+}
+.game .actions button.secondary:active:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--gold);
+}
+/* Disabled: clearly off, still legible (a dimmed label, no glow, no press). */
+.game button:disabled,
+.overlay button:disabled {
+  opacity: 0.45;
+  filter: saturate(0.4);
+  box-shadow: none;
+  transform: none;
+}
+.game .actions .hint:disabled {
+  border-color: var(--line);
+}
+
+/* ---------- coach: the verdict is readable at a glance (tone in the tint, the edge, the mark and the title) ---------- */
+/* (In landscape styles.css zeroes the card's border and padding; the tint and edge bring it back.) */
+.game .coach {
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--tone) 35%, var(--line));
+  border-left-width: 4px;
+  padding: 8px 10px;
+  grid-template-columns: 26px 1fr;
+  border-radius: var(--radius-m);
+}
+.game .coach-title {
+  color: var(--tone);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.game .coach-mark {
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.game .coach.doubtful .coach-title { color: var(--accent); }
+
+/* ---------- win bar (training): the fill scales from its foot instead of animating height ---------- */
+.winbar .wb-fill {
+  top: 0;
+  height: auto;
+  transform-origin: 50% 100%;
+  transition: transform 0.9s var(--ease-out);
+  will-change: transform;
+}
+
+/* ---------- result card: the game's reward moment, scaled to the result ----------
+   win: gold crest with a halo and sparks, coins counting up; gammon or title: bigger, two halos, more sparks;
+   loss: a calm crest that fades in, no sparks, the coin amount in muted ink (respectful, not punishing). */
+.card.result {
+  width: min(360px, 100%);
+}
+.card.result .crest {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin: 8px auto 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 68%);
+  box-shadow: inset 0 0 0 1px var(--hairline-gold), 0 0 0 1px var(--hairline-gold);
+  animation: crest-in 0.6s var(--ease-spring) both;
+}
+/* A gammon or a title is a solid gold medal, bigger than a win, with the glyph in on-gold. */
+.card.result.tone-bigwin .crest {
+  width: 112px;
+  height: 112px;
+  color: var(--on-gold);
+  background: radial-gradient(circle at 35% 30%, var(--gold-hi), var(--gold) 58%, var(--gold-lo));
+  box-shadow: inset 0 0 0 2px var(--gold-hi), 0 0 0 4px var(--surface-1), 0 0 0 5px var(--gold), 0 0 40px -6px var(--gold);
+}
+.card.result.tone-bigwin .crest svg { width: 52px; height: 52px; }
+
+/* The cube as a medal: its value, big, for doubling and the double offer. */
+.card.result .cube-crest {
+  color: var(--gold);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%);
+  box-shadow: inset 0 0 0 2px var(--gold-lo), 0 0 0 1px var(--hairline-gold);
+}
+.cube-value {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: calc(46px * var(--fs, 1));
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.card.result .crest .halo,
+.card.result .crest::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--gold-hi);
+  pointer-events: none;
+  opacity: 0;
+}
+.card.result .crest .halo { display: block; }
+.card.result.tone-win .crest .halo,
+.card.result.tone-bigwin .crest .halo {
+  animation: halo 1.1s var(--ease-out) 0.12s both;
+}
+.card.result.tone-bigwin .crest::after {
+  animation: halo 1.2s var(--ease-out) 0.34s both;
+}
+.card.result.tone-loss .crest,
+.card.result.tone-neutral .crest {
+  color: var(--muted);
+  background: none;
+  animation: crest-soft 0.7s var(--ease-out) both;
+}
+.card.result.tone-loss .crest .halo,
+.card.result.tone-neutral .crest .halo {
+  display: none;
+}
+
+/* Titles and lines arrive after the crest, one step at a time. */
+.card.result h2 {
+  animation: rise 0.42s var(--ease-out) 0.16s both;
+}
+.card.result > p {
+  animation: rise-sm 0.4s var(--ease-out) 0.22s both;
+}
+
+/* The win gets gold edges and a glow; a gammon or a title gets a gold headline. */
+.card.result.tone-win,
+.card.result.tone-bigwin {
+  border-color: var(--gold);
+  box-shadow: var(--elevation-1), 0 0 0 5px var(--surface-0), 0 0 0 6px var(--gold), 0 0 56px -16px var(--gold);
+}
+.card.result.tone-bigwin h2 {
+  font-size: calc(34px * var(--fs, 1));
+  line-height: 36px;
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Sparks fly out from the crest's centre; a gammon or title throws more of them, farther. */
+.card.result .crest .sparks {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.card.result .sparks i {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  --a: calc(var(--i) * 30deg);
+  --d: 56px;
+  animation: spark-burst 1s var(--ease-out) calc(var(--i) * 22ms + 180ms) both;
+}
+.card.result .sparks.many i {
+  --a: calc(var(--i) * 18deg);
+  --d: 66px;
+}
+
+/* The coins and what earned them (a gammon's points): one row, centred. */
+.reward-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+  animation: rise-sm 0.4s var(--ease-out) 0.3s backwards;
+}
+.result-badge {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 100%);
+  color: var(--on-gold);
+  font-size: calc(13px * var(--fs, 1));
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--elevation-gold);
+  animation: pop-spring 0.45s var(--ease-spring) 0.5s backwards;
+}
+/* The coins: a pill that counts up to the amount (gold for a win, muted for a loss). */
+.reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  margin: 0;
+  padding: 6px 16px 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--gold);
+  font-size: calc(20px * var(--fs, 1));
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.reward .icon {
+  width: 20px;
+  height: 20px;
+}
+.card.result.tone-loss .reward,
+.card.result.tone-neutral .reward {
+  color: var(--muted);
+}
+.card.result.tone-loss .reward .tween.bump-down {
+  animation: none;
+}
+
+/* Landscape with little height: the crest shrinks so the actions stay in view. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .card.result .crest, .card.result.tone-bigwin .crest { width: 60px; height: 60px; margin: 0 auto 4px; }
+  .card.result.tone-bigwin .crest svg { width: 30px; height: 30px; }
+  .cube-value { font-size: calc(30px * var(--fs, 1)); }
+  .card.result .sparks i { --d: 38px; }
+  .card.result .sparks.many i { --d: 46px; }
+  .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: 30px; }
+  .reward-row { margin: 4px 0 4px; }
+}
+
+@keyframes crest-in {
+  from { opacity: 0; transform: scale(0.55); }
+  60% { opacity: 1; transform: scale(1.08); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes crest-soft {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes halo {
+  0% { opacity: 0; transform: scale(0.8); }
+  15% { opacity: 0.95; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes spark-burst {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.3); }
+}
+
+/* ---------- reduced motion: every animation added above is switched off (the content stays) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .card.result .crest,
+  .card.result .crest::after,
+  .card.result .crest .halo,
+  .card.result h2,
+  .card.result > p,
+  .card.result .sparks i,
+  .reward-row,
+  .result-badge,
+  .card.result.tone-loss .reward .tween.bump-down,
+  .winbar .wb-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+  .card.result .crest .halo,
+  .card.result .crest::after { opacity: 0; }
+  .card.result .sparks { display: none; }
+  .game .actions button { transition: none; }
+}
+
+/* ---------- speaker button (lessons, read-aloud): a 44px touch target ---------- */
+button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }

@@ -1,7 +1,7 @@
 import type { CubeEntry } from '../review';
 import { TONE_LABEL, toneOf } from '../review';
 import { PipLine } from './PipLine';
-import { WhyDetails } from './WhyCard';
+import { ToneMark, WhyDetails } from './WhyCard';
 
 const ACTION = { double: 'You doubled.', 'no double': "You didn't double.", take: 'You took.', pass: 'You passed.' };
 const eq = (x: number) => (x > 0 ? '+' : '') + x.toFixed(3);
@@ -22,12 +22,12 @@ export function CubeReview({ e, i, n, bot }: { e: CubeEntry; i: number; n: numbe
           Cube decision {i + 1} of {n}
         </strong>
         <span class={`chip ${tone}`}>
-          <i /> {e.label ?? TONE_LABEL[tone]}
+          <ToneMark tone={tone} /> {e.label ?? TONE_LABEL[tone]}
         </span>
       </div>
       <PipLine start={e.start} opp={bot} />
-      <p>
-        <b>{ACTION[e.action]}</b> {e.why}
+      <p class={`verdict ${tone}`}>
+        <ToneMark tone={tone} /> <b>{ACTION[e.action]}</b> {e.why.replace(/^Why: /, '')}
       </p>
       {e.more && e.more.length > 0 && (
         <details class="why-more">
@@ -38,9 +38,11 @@ export function CubeReview({ e, i, n, bot }: { e: CubeEntry; i: number; n: numbe
       <table class="cube-eq">
         <caption>Equities for {e.doubler === 0 ? 'you' : bot} (the proper action is highlighted)</caption>
         <tbody>
-          {rows.map(([name, v, best]) => (
-            <tr class={best ? 'best' : ''}>
-              <td>{name}</td>
+          {rows.map(([name, v, best], k) => (
+            <tr class={best ? 'best' : ''} style={`--k:${k}`}>
+              <td>
+                {best && <ToneMark tone="best" />} {name}
+              </td>
               <td>{eq(v)}</td>
             </tr>
           ))}

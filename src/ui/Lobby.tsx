@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { Tween } from './Tween';
 import { AccountGroup } from './Account';
@@ -52,6 +53,19 @@ import {
   venueIcon,
 } from './icons';
 
+/** A thin gold bar that fills toward a goal, with its label. The fill moves by transform only. */
+function Meter({ ratio, label }: { ratio: number; label: string }) {
+  const r = Math.max(0, Math.min(1, ratio));
+  return (
+    <span class="meter">
+      <span class="meter-track" aria-hidden="true">
+        <span class="meter-fill" style={{ transform: `scaleX(${r})` }} />
+      </span>
+      <small>{label}</small>
+    </span>
+  );
+}
+
 /** A crest-ringed icon for a tile row. */
 function TileIcon({ icon }: { icon: IconComponent }) {
   return (
@@ -103,7 +117,7 @@ export function Lobby(props: LobbyProps) {
         </div>
       </header>
       <main class="tab-body">
-        <div class="tab-pane" key={tab}>
+        <div class={`tab-pane pane-${tab}`} key={tab}>
           {tab === 'play' && <PlayTab {...props} />}
           {tab === 'learn' && <LessonList profile={profile} openLesson={props.openLesson} />}
           {tab === 'tour' && <TourTab {...props} />}
@@ -151,7 +165,7 @@ function PlayTab(props: LobbyProps) {
   return (
     <>
       <ResumeBanner {...props} />
-      <div class="segmented" role="tablist">
+      <div class={`segmented${training ? ' is-training' : ''}`} role="tablist">
         <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
           <IconCoin size={16} /> Competitive
         </button>
@@ -252,14 +266,16 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
       <h3>Tables</h3>
       {TABLES.map((t) => {
         const open = profile.unlocked.includes(t.id);
+        const next = !open && t.id === TABLES.find((x) => !profile.unlocked.includes(x.id))?.id;
         return (
-          <button class={`tile venue${open ? '' : ' locked'}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
+          <button class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
             <TileIcon icon={venueIcon(t.id)} />
             <span class="tile-main">
               <strong>{t.name}</strong>
               <small>
                 {fmt(t.stake)} coins per point · {LEVEL_NAMES[t.level]} opponents
               </small>
+              {!open && <Meter ratio={profile.coins / t.unlock} label={`${next ? 'Next unlock · ' : ''}${fmt(t.unlock - profile.coins)} to go`} />}
             </span>
             <span class="tile-side">
               {open ? (
@@ -369,9 +385,10 @@ function TourTab(props: LobbyProps) {
       {TIERS.map((t, i) => {
         const open = profile.unlocked.includes(t.id);
         const afford = profile.coins >= t.fee;
+        const next = !open && t.id === TIERS.find((x) => !profile.unlocked.includes(x.id))?.id;
         return (
           <button
-            class={`tile venue${open ? '' : ' locked'}`}
+            class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`}
             disabled={!open || !afford}
             onClick={() => {
               sfx('coin');
@@ -386,6 +403,7 @@ function TourTab(props: LobbyProps) {
                 Entry {fmt(t.fee)} · first to {t.length} · win {fmt(prizes(t).first)}
               </small>
               <small>{open ? `${t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field` : `Win the ${TIERS[i - 1].name} to unlock`}</small>
+              {open && !afford && <Meter ratio={profile.coins / t.fee} label={`${fmt(t.fee - profile.coins)} more to enter`} />}
             </span>
             <span class="tile-side">
               {!open ? (
@@ -515,59 +533,73 @@ function ShopTab({ profile, update }: LobbyProps) {
     ['dice', 'Dice'],
   ];
   const [confirming, setConfirming] = useState<string | null>(null); // the item waiting for "Confirm"
+  const [fresh, setFresh] = useState<string | null>(null); // the item just bought or used: its card acknowledges it once
+  const equip = (kind: ItemKind, id: string) => {
+    setFresh(id);
+    update((p) => ({ ...p, equip: { ...p.equip, [kind]: id } }));
+  };
   return (
     <>
       {groups.map(([kind, title]) => (
-        <>
+        <Fragment key={kind}>
           <h3>{title}</h3>
           <div class="shop-grid">
             {ITEMS.filter((i) => i.kind === kind).map((item) => {
               const owned = profile.owned.includes(item.id);
               const on = profile.equip[kind] === item.id;
+              const afford = profile.coins >= item.price;
               return (
-                <div class={`shop-item${on ? ' on' : ''}`}>
-                  <Swatch item={item} />
+                <div key={item.id} class={`shop-item${on ? ' on' : ''}${owned && !on ? ' owned' : ''}${fresh === item.id ? ' fresh' : ''}`}>
+                  <div class="shop-stage">
+                    <Swatch item={item} />
+                  </div>
                   <strong>{item.name}</strong>
-                  {on ? (
-                    <span class="shop-state">
-                      <IconCheck size={14} /> In use
-                    </span>
-                  ) : owned ? (
-                    <button class="secondary small" onClick={() => update((p) => ({ ...p, equip: { ...p.equip, [kind]: item.id } }))}>
-                      Use
-                    </button>
-                  ) : confirming === item.id ? (
-                    <div class="shop-confirm" role="group" aria-label={`Confirm buying ${item.name}`}>
-                      <button
-                        class="price small"
-                        onClick={() => {
-                          sfx('coin');
-                          setConfirming(null);
-                          update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
-                        }}
-                      >
-                        Confirm · {fmt(item.price)}
+                  <div class="shop-action">
+                    {on ? (
+                      <span class="shop-state">
+                        <IconCheck size={14} /> In use
+                      </span>
+                    ) : owned ? (
+                      <button class="secondary small" onClick={() => equip(kind, item.id)}>
+                        Use
                       </button>
-                      <button class="secondary small" onClick={() => setConfirming(null)}>
-                        Cancel
+                    ) : confirming === item.id ? (
+                      <div class="shop-confirm" role="group" aria-label={`Confirm buying ${item.name}`}>
+                        <button
+                          class="price small"
+                          onClick={() => {
+                            sfx('coin');
+                            setConfirming(null);
+                            setFresh(item.id);
+                            update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
+                          }}
+                        >
+                          Confirm · {fmt(item.price)}
+                        </button>
+                        <button class="secondary small" onClick={() => setConfirming(null)}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button class="price small" disabled={!afford} aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`} onClick={() => setConfirming(item.id)}>
+                        {afford ? <IconCoin size={14} /> : <IconLock size={14} />} {fmt(item.price)}
                       </button>
-                    </div>
-                  ) : (
-                    <button class="price small" disabled={profile.coins < item.price} aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`} onClick={() => setConfirming(item.id)}>
-                      {profile.coins < item.price ? <IconLock size={14} /> : <IconCoin size={14} />} {fmt(item.price)}
-                    </button>
-                  )}
+                    )}
+                  </div>
+                  <div class="shop-foot">
+                    {!owned && !afford && <Meter ratio={profile.coins / item.price} label={`${fmt(item.price - profile.coins)} more`} />}
+                  </div>
                 </div>
               );
             })}
           </div>
-        </>
+        </Fragment>
       ))}
     </>
   );
 }
 
-function MeTab({ profile, update, cloud }: LobbyProps) {
+function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
   const s = profile.stats;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -595,53 +627,93 @@ function MeTab({ profile, update, cloud }: LobbyProps) {
     }
   };
 
+  const pct = s.games ? Math.round((100 * s.wins) / s.games) : 0;
+  const tours = Object.values(s.titles).reduce((a, b) => a + b, 0);
+
   return (
     <>
-      <AccountGroup cloud={cloud} />
-      <h3>Your record</h3>
-      <div class="stats">
-        <div>
-          <strong>{s.games}</strong>games
-        </div>
-        <div>
-          <strong>{s.games ? Math.round((100 * s.wins) / s.games) : 0}%</strong>won
-        </div>
-        <div>
-          <strong>{s.gammons}</strong>gammons
-        </div>
-        <div>
-          <strong>{fmt(s.biggestWin)}</strong>best pot
-        </div>
-        <div>
-          <strong>{fmt(s.coinsEarned ?? 0)}</strong>coins earned
-        </div>
-        <div>
-          <strong>{Object.values(s.titles).reduce((a, b) => a + b, 0)}</strong>tours won
-        </div>
-      </div>
-      {Object.keys(s.titles).length > 0 && (
-        <p class="titles">
-          {TIERS.filter((t) => s.titles[t.id]).map((t) => (
+      <section class="profile" aria-label="Your record">
+        <div class="profile-top">
+          <div class="win-ring" style={`--p:${pct}`} role="img" aria-label={`Won ${pct}% of ${s.games} games`}>
             <span>
-              <Glyph icon={tierIcon(t.id)} size={16} /> {t.name} ×{s.titles[t.id]}
+              <strong>{pct}%</strong>
+              <small>won</small>
             </span>
-          ))}
-        </p>
-      )}
-      {records.length > 0 && (
-        <div class="records">
-          {records.map(([id, [w, l]]) => (
-            <div>
-              <span>
-                {botById(id).name}
-              </span>
-              <span>
-                {w}–{l}
-              </span>
-            </div>
-          ))}
+          </div>
+          <div class="profile-sum">
+            {s.games ? (
+              <>
+                <strong>
+                  {s.games} {s.games === 1 ? 'game' : 'games'}
+                </strong>
+                <small>
+                  {s.wins} {s.wins === 1 ? 'win' : 'wins'} · {s.gammons} {s.gammons === 1 ? 'gammon' : 'gammons'}
+                </small>
+              </>
+            ) : (
+              <>
+                <strong>No games yet</strong>
+                <small>Your record starts with your first game.</small>
+              </>
+            )}
+          </div>
         </div>
+        {s.games ? (
+          <>
+            <dl class="ledger">
+              <div>
+                <dt>Best pot</dt>
+                <dd>{fmt(s.biggestWin)}</dd>
+              </div>
+              <div>
+                <dt>Coins earned</dt>
+                <dd>{fmt(s.coinsEarned ?? 0)}</dd>
+              </div>
+              <div>
+                <dt>Gammons</dt>
+                <dd>{s.gammons}</dd>
+              </div>
+              <div>
+                <dt>Tours won</dt>
+                <dd>{tours}</dd>
+              </div>
+            </dl>
+            {Object.keys(s.titles).length > 0 && (
+              <p class="titles">
+                {TIERS.filter((t) => s.titles[t.id]).map((t) => (
+                  <span>
+                    <Glyph icon={tierIcon(t.id)} size={16} /> {t.name} ×{s.titles[t.id]}
+                  </span>
+                ))}
+              </p>
+            )}
+          </>
+        ) : (
+          <button class="primary small" onClick={() => setTab('play')}>
+            Play your first game
+          </button>
+        )}
+      </section>
+      {records.length > 0 && (
+        <>
+          <h3>Head to head</h3>
+          <div class="records">
+            {records.map(([id, [w, l]]) => (
+              <div>
+                <span>{botById(id).name}</span>
+                <span class="rec-bar" aria-hidden="true">
+                  <i style={{ transform: `scaleX(${w + l ? w / (w + l) : 0})` }} />
+                </span>
+                <span class="rec-score">
+                  {w}–{l}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
       )}
+
+      <AccountGroup cloud={cloud} />
 
       <Group title="Playing">
         <Row title="Confirm my turn" hint="Tap Confirm to end your turn. You can undo until then.">
@@ -651,7 +723,7 @@ function MeTab({ profile, update, cloud }: LobbyProps) {
           <Switch on={profile.autoFinish} set={(v) => update((p) => ({ ...p, autoFinish: v }))} />
         </Row>
         <Row title="Bear-off tray" as="div">
-          <div class="set-seg" role="radiogroup" aria-label="Bear-off tray side">
+          <div class="set-seg" role="radiogroup" aria-label="Bear-off tray side" style="--n:2" data-i={profile.bearOff === 'right' ? 1 : 0}>
             {(['left', 'right'] as const).map((side) => (
               <button role="radio" aria-checked={profile.bearOff === side} class={profile.bearOff === side ? 'on' : ''} onClick={() => update((p) => ({ ...p, bearOff: side }))}>
                 {side === 'left' ? 'Left' : 'Right'}
@@ -660,7 +732,7 @@ function MeTab({ profile, update, cloud }: LobbyProps) {
           </div>
         </Row>
         <Row title="Text size" hint="Makes text larger across the whole app." as="div">
-          <div class="set-seg" role="radiogroup" aria-label="Text size">
+          <div class="set-seg" role="radiogroup" aria-label="Text size" style="--n:3" data-i={Math.max(0, [100, 118, 136].indexOf(profile.textSize))}>
             {([[100, 'Normal'], [118, 'Large'], [136, 'Larger']] as const).map(([v, name]) => (
               <button role="radio" aria-checked={profile.textSize === v} class={profile.textSize === v ? 'on' : ''} onClick={() => update((p) => ({ ...p, textSize: v }))}>
                 {name}

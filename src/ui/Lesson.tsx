@@ -11,7 +11,7 @@ import { notate, parseStep, readablePlay, readableText } from '../lessons/notati
 import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, setProgress, startExample, startQuiz } from '../lessons/progress';
 import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
 import { Board } from './Board';
-import { IconChevronLeft, IconChevronRight } from './icons';
+import { IconCheck, IconChevronLeft, IconChevronRight, IconTrophy, IconXCircle } from './icons';
 import { Speak } from './Speak';
 
 const noop = () => {};
@@ -103,6 +103,11 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
     else update((p) => setProgress(p, id, f(progressOf(p, id))));
   };
 
+  // How far through the whole lesson, 0 to 1: concept, then the three worked-example steps, then the quiz questions. Drawn as the rail under the stages.
+  const stageIndex = STAGES.findIndex((s) => s.id === stage);
+  const progress =
+    stage === 'concept' ? 0.04 : stage === 'example' ? (1 + (ex + 1) / lesson.example.steps.length) / 3 : (2 + Object.keys(lp.answers).length / total) / 3;
+
   const header = (
     <header class="topbar">
       <button class="icon" aria-label="Back to lessons" onClick={onExit}>
@@ -112,9 +117,9 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
     </header>
   );
   const steps = (
-    <nav class="ls-steps" aria-label="Lesson stages">
+    <nav class="ls-steps" aria-label="Lesson stages" style={`--p:${progress.toFixed(3)}`}>
       {STAGES.map((s, i) => (
-        <button class={stage === s.id ? 'on' : ''} aria-current={stage === s.id ? 'step' : undefined} disabled={!canOpen(lp, s.id)}
+        <button class={stage === s.id ? 'on' : i < stageIndex ? 'passed' : ''} aria-current={stage === s.id ? 'step' : undefined} disabled={!canOpen(lp, s.id)}
           onClick={() => {
             if (s.id === 'quiz') setQi(Math.min(nextQuestion(lp, total), total - 1)); // resume at the first unanswered question
             setStage(s.id);
@@ -127,23 +132,50 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
   );
 
   if (stage === 'summary') {
+    const perfect = score(lp) === total;
     const same = lessonsIn(trackOf(lesson)); // "Next lesson" stays within Basics or Advanced
     const next = same[same.findIndex((l) => l.id === id) + 1];
     return (
       <div class="blog ls">
         {header}
         <section class="bl-empty ls-done" aria-label="Lesson complete">
+          <div class="ls-done-top">
+          {/* A finished lesson earns a check; a perfect score earns the trophy and a burst of sparks. */}
+          <div class={`ls-crest${perfect ? ' perfect' : ''}`} aria-hidden="true">
+            {perfect && (
+              <span class="ls-sparks">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <i style={`--i:${i}`} />
+                ))}
+              </span>
+            )}
+            {perfect ? <IconTrophy size={34} /> : <IconCheck size={34} />}
+          </div>
           <h2>Lesson complete</h2>
           <p class="ls-score">
             {score(lp)} of {total} right
           </p>
           <ul class="ls-dots" aria-label="Your answers">
             {lesson.quiz.map((_, i) => (
-              <li class={lp.answers[i] ?? ''}>{lp.answers[i] === 'right' ? 'Right' : 'Missed'}</li>
+              <li class={lp.answers[i] ?? ''} style={`--i:${i}`}>
+                <span aria-hidden="true">Q{i + 1}</span>
+                <span class="ls-mark-q" aria-hidden="true">
+                  {lp.answers[i] === 'right' ? <IconCheck size={14} /> : <IconXCircle size={14} />}
+                </span>
+                <span class="ls-vh">{lp.answers[i] === 'right' ? 'right' : 'missed'}</span>
+              </li>
             ))}
           </ul>
+          </div>
+          {/* With a next lesson, it is the gold action: the path goes forward. Replay steps back to secondary. */}
+          {next && (
+            <button class="primary ls-next" onClick={() => onOpen(next.id)}>
+              <span class="ls-next-k">Next lesson</span>
+              <span class="ls-next-t">{next.title}</span>
+            </button>
+          )}
           <button
-            class="primary"
+            class={next ? 'secondary' : 'primary'}
             onClick={() => {
               setReplay({ ...saved, step: 'quiz', answers: {} });
               setQi(0);
@@ -153,11 +185,6 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
           >
             Replay this lesson
           </button>
-          {next && (
-            <button class="secondary" onClick={() => onOpen(next.id)}>
-              Next lesson: {next.title}
-            </button>
-          )}
           <button class="secondary" onClick={onExit}>
             Back to lessons
           </button>
@@ -252,7 +279,7 @@ function Example({ lesson, profile, header, steps, at, setAt, replay, change, go
       {header}
       {steps}
       <LessonBoard profile={profile} pos={pos} dice={state.dice} used={used} marks={step.highlight} cube={cubeOf(state)} />
-      <section class="bl-panel ls-text" aria-label="Worked example">
+      <section key={at} class="bl-panel ls-text ls-swap" aria-label="Worked example">
         <Speak text={plain(step.caption)} />
         <p class="ls-count">
           Step {at + 1} of {n}
@@ -420,6 +447,9 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
           <>
             <div class={`ls-result ${graded!.right ? 'right' : 'wrong'}`} role="status">
               <p class="ls-head">
+                <span class="ls-mark" aria-hidden="true">
+                  {graded!.right ? <IconCheck size={18} /> : <IconXCircle size={18} />}
+                </span>
                 {graded!.right ? 'Correct' : 'Not this time'}
                 {!graded!.right && graded!.loss > 0.0005 && <span class="ls-loss"> · gives up {graded!.loss.toFixed(2)} in equity</span>}
               </p>

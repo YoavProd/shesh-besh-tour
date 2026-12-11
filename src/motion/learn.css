@@ -1,0 +1,192 @@
+/* Motion and polish for the learn area: the course list (progress, path, next up) and a lesson (step rail, step
+   transitions, answer feedback, completion). Only transform and opacity move; every new animation is switched off
+   under prefers-reduced-motion at the bottom. Loaded after styles.css. */
+
+/* ---------- course list: how far through the basics or the advanced track, and the path between lessons ---------- */
+.ls-course { margin: 14px 2px 16px; }
+.ls-course p { margin: 0 0 8px; font-size: calc(14px * var(--fs, 1)); color: var(--muted); }
+.ls-course strong { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ls-course-bar { display: block; height: 4px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.ls-course-bar i {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
+  transform-origin: left; transform: scaleX(var(--p, 0));
+  animation: ls-fill 0.8s var(--ease-out) 0.15s backwards;
+}
+
+/* each lesson is a numbered node on a path: a gold stem joins a finished lesson to the next, a dotted one the rest */
+.ls-node { position: relative; margin-bottom: 16px; }
+.ls-node:not(:last-child)::after {
+  content: ''; position: absolute; left: 38px; top: 100%; width: 2px; height: 16px;
+  background: repeating-linear-gradient(to bottom, var(--line-strong) 0 3px, transparent 3px 6px);
+}
+.ls-node.is-done:not(:last-child)::after { background: var(--gold); }
+.ls-num {
+  font-family: var(--font-display); font-size: 26px; line-height: 1; font-weight: 500;
+  color: var(--gold); font-variant-numeric: lining-nums tabular-nums;
+}
+.ls-node:not(.is-next):not(.is-done) .ls-num { color: var(--muted); }
+.ls-node.is-next { border-color: var(--gold); box-shadow: var(--elevation-gold); }
+.ls-node.is-done .tile-icon { background: var(--gold); border-color: var(--gold-hi); color: var(--on-gold); box-shadow: none; }
+
+/* how far through this lesson: concept, example, quiz */
+.ls-track { display: block; height: 3px; margin-top: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.ls-track i {
+  display: block; height: 100%; border-radius: inherit; background: var(--gold);
+  transform-origin: left; transform: scaleX(var(--f, 0));
+  animation: ls-fill 0.6s var(--ease-out) backwards;
+}
+
+/* ---------- a lesson: the step rail under the stages ---------- */
+.ls-steps { position: relative; }
+.ls-steps::before, .ls-steps::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px; pointer-events: none;
+}
+.ls-steps::before { background: var(--surface-3); }
+.ls-steps::after {
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
+  transform-origin: left; transform: scaleX(var(--p, 0));
+  transition: transform 0.45s var(--ease-out);
+}
+.ls-steps button.passed { border-color: var(--gold-lo); color: var(--text); }
+
+/* a lesson screen arrives from the right when its stage opens; caption text swaps in place per worked-example step */
+.blog.ls { animation: ls-enter 0.34s var(--ease-out) backwards; }
+.ls-swap { animation: ls-swap 0.24s var(--ease-out) backwards; }
+
+/* ---------- answers: a correct pick pops and rings the board; a miss shakes gently and nudges the board ---------- */
+.ls-result { position: relative; }
+.ls-result.right { animation: ls-hit 0.45s var(--ease-spring) backwards; }
+.ls-result.wrong { animation: ls-miss 0.42s var(--ease-out); }
+.ls-mark { display: inline-grid; vertical-align: -3px; margin-right: 6px; color: var(--tone); animation: pop-spring 0.42s var(--ease-spring) 0.08s backwards; }
+.blog.ls > .bl-board { position: relative; }
+.blog.ls:has(.ls-result.right) > .bl-board::after {
+  content: ''; position: absolute; inset: 8px; border-radius: 16px; border: 2px solid var(--gold-hi); pointer-events: none;
+  animation: ls-ring 0.8s var(--ease-out) both;
+}
+.blog.ls:has(.ls-result.wrong) > .bl-board { animation: ls-nudge 0.42s var(--ease-out); }
+
+/* ---------- completion: a medal for a finished lesson, a trophy and sparks for a perfect score ---------- */
+.ls-crest {
+  position: relative; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%;
+  color: var(--gold); background: var(--surface-1); border: 1px solid var(--gold);
+  box-shadow: inset 0 0 0 4px var(--surface-1), inset 0 0 0 5px var(--hairline-gold), var(--elevation-gold);
+  animation: pop-spring 0.5s var(--ease-spring) backwards;
+}
+.ls-crest::after {
+  content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--gold-hi);
+  animation: ls-ring 1s var(--ease-out) 0.25s both;
+}
+.ls-crest.perfect { background: var(--gold); color: var(--on-gold); border-color: var(--gold-hi); }
+.ls-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.ls-sparks i {
+  position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--gold-hi); opacity: 0;
+  --a: calc(var(--i) * 30deg);
+  animation: ls-spark 0.9s var(--ease-out) calc(var(--i) * 20ms + 260ms) forwards;
+}
+/* the completion column (crest, title, score, answer marks) then the actions, revealed in order */
+.ls-done-top { display: grid; justify-items: center; gap: 10px; }
+.ls-done-top > * { animation: rise 0.42s var(--ease-out) backwards; }
+.ls-done-top > :nth-child(2) { animation-delay: 80ms; }
+.ls-done-top > :nth-child(3) { animation-delay: 130ms; }
+.ls-done-top > :nth-child(4) { animation-delay: 180ms; }
+.ls-done > button { animation: rise 0.42s var(--ease-out) backwards; animation-delay: 280ms; }
+.ls-done > button + button { animation-delay: 340ms; }
+.ls-done > button + button + button { animation-delay: 400ms; }
+.ls-dots li { animation: ls-pop 0.42s var(--ease-spring) backwards; animation-delay: calc(var(--i) * 60ms + 240ms); }
+.ls-dots li.right { background: color-mix(in srgb, var(--good) 14%, transparent); }
+
+@keyframes ls-fill { from { transform: scaleX(0); } }
+@keyframes ls-enter { from { opacity: 0; transform: translateX(12px); } }
+@keyframes ls-swap { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ls-hit { from { opacity: 0; transform: scale(0.96); } }
+@keyframes ls-miss {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(1px); }
+}
+@keyframes ls-nudge {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
+  85% { transform: translateX(-1px); }
+}
+@keyframes ls-ring {
+  0% { transform: scale(0.94); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+@keyframes ls-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-68px) scale(0.3); }
+}
+@keyframes ls-pop { from { opacity: 0; transform: scale(0.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .blog.ls, .ls-swap, .ls-result, .ls-mark, .ls-course-bar i, .ls-track i, .ls-crest, .ls-crest::after,
+  .ls-sparks i, .ls-done-top *, .ls-done > button, .ls-dots li, .blog.ls:has(.ls-result.wrong) > .bl-board,
+  .blog.ls:has(.ls-result.right) > .bl-board::after { animation: none !important; }
+  .ls-steps::after { transition: none; }
+}
+
+/* the landscape phone list is two columns, so a stem would join the wrong card: the numbers carry the path there */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ls-node:not(:last-child)::after { display: none; }
+}
+
+/* ---------- list: every progress track shares one width ---------- */
+/* the track runs along the bottom of each tile, from the title's left edge to the right padding, so its width is the same on every tile */
+.ls-node .ls-track { position: absolute; left: 74px; right: 14px; bottom: 11px; margin-top: 0; }
+
+/* ---------- score pills: one compact mark per question (Q1 check, Q2 cross), colour and glyph together ---------- */
+.ls-dots li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; white-space: nowrap; }
+.ls-dots li.wrong { border-color: var(--danger); color: var(--danger); }
+.ls-dots li.right { color: var(--good); }
+.ls-mark-q { display: inline-grid; }
+.ls-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- completion: the next lesson is the gold action, its title sits under the label on one line ---------- */
+.ls-done .ls-next { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; }
+.ls-next-k { line-height: 1.2; }
+.ls-next-t {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: calc(14px * var(--fs, 1)); font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.85; line-height: 1.3;
+}
+
+/* ---------- lesson footer: the action row fills the width; a primary beside a secondary shares it ---------- */
+.blog.ls > .bl-nav { display: flex; gap: 8px; width: 100%; }
+.blog.ls > .bl-nav > button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+
+/* landscape: the right column is narrow, so the forward action gets the room and the label stays on one line */
+@media (orientation: landscape) and (max-height: 600px) {
+  .blog.ls > .bl-nav > button { font-size: calc(13px * var(--fs, 1)); letter-spacing: 0.12em; padding: 0 10px; }
+  .blog.ls > .bl-nav > button:first-child:not(:last-child) { flex: 0.8 1 0; }
+  .blog.ls > .bl-nav > button:last-child { flex: 1.4 1 0; }
+}
+
+/* short landscape: the completion column must fit the height, so the crest, gaps and buttons shrink */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ls-done-top { gap: 6px; }
+  .ls-done { column-gap: 28px; grid-template-columns: 1fr 1fr; align-items: center; }
+  .ls-done-top { grid-column: 1; grid-row: 1 / span 3; }
+  .ls-done > button { grid-column: 2; }
+  .ls-crest { width: 56px; height: 56px; }
+  .ls-crest svg { width: 24px; height: 24px; }
+  .ls-done .ls-next { min-height: 52px; }
+  .ls-done .primary, .ls-done .secondary { min-height: 44px; }
+  .ls-done h2 { font-size: 26px; }
+}
+
+/* footer buttons: icon and label share one centre line */
+.blog.ls > .bl-nav > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* the lesson text scrolls (this section is the scroller): a soft fade over its bottom 22px tells the reader more is below.
+   Sticky offsets are measured inside the padding, so bottom: -24px puts the fade on the padding-box edge; the padding keeps
+   the last line clear of it when the text fits */
+.ls-text { padding-bottom: 24px; }
+.ls-text::after {
+  content: ''; display: block; position: sticky; bottom: -24px; height: 22px; margin-bottom: -22px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--panel));
+}

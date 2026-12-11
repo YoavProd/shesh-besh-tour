@@ -7,8 +7,8 @@ import { LastReview, accuracy, brief, countTones, describe, errorRates, notate, 
 import { Board } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
-import { WhyDetails } from './WhyCard';
-import { IconChart, IconCheck, IconChevronLeft, IconChevronRight, IconShare } from './icons';
+import { ToneMark, WhyDetails } from './WhyCard';
+import { IconChart, IconChevronLeft, IconChevronRight, IconShare } from './icons';
 import { shareReview } from '../cloud/share';
 
 const noop = () => {};
@@ -40,7 +40,7 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
         <div class="chips">
           {TONES.filter((t) => c[t]).map((t) => (
             <span class={`chip ${t}`}>
-              <i /> {c[t]}
+              <ToneMark tone={t} /> {c[t]}
             </span>
           ))}
         </div>
@@ -68,7 +68,7 @@ export function ReviewSummary({ entries, compact = false }: { entries: ReviewEnt
         <div class="chips">
           {TONES.filter((t) => c[t]).map((t) => (
             <span class={`chip ${t}`}>
-              <i /> {c[t]} {TONE_LABEL[t]}
+              <ToneMark tone={t} /> {c[t]} {TONE_LABEL[t]}
             </span>
           ))}
         </div>
@@ -210,27 +210,27 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
 
       <div class="strip" role="tablist" aria-label="Your moves" ref={stripRef}>
         {lr.entries.map((x, k) => (
-          <button class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} onClick={() => go(k)}>
+          <button style={`--k:${k}`} class={`dot ${toneOf(x.loss)}${k === i ? ' on' : ''}`} aria-label={`Move ${k + 1}: ${TONE_LABEL[toneOf(x.loss)]}`} aria-current={k === i ? 'true' : undefined} onClick={() => go(k)}>
             {k + 1}
           </button>
         ))}
       </div>
 
       {m ? (
-        <div class="review-text rv-info">
+        <div class="review-text rv-info" key={`m${i}`}>
           <div class="review-head">
             <strong>
               Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
             </strong>
             <span class={`chip ${tone}`}>
-              <i /> {TONE_LABEL[tone]}
+              <ToneMark tone={tone} /> {TONE_LABEL[tone]}
             </span>
           </div>
           <PipLine start={e.start} opp={bot.name} />
           {tone === 'best' ? (
             <>
               <p class="verdict best">
-                <IconCheck size={16} /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
+                <ToneMark tone="best" /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
                 {alts && alts.length > 1 && m.why && <small>{m.why.replace(/^Why: /, '')}</small>}
               </p>
               {alts && alts.length > 1 && m.more && m.more.length > 0 && (
@@ -243,10 +243,10 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           ) : (
             <>
               <p class={`verdict ${tone}`}>
-                <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
+                <ToneMark tone={tone} /> <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
               </p>
               <p class="verdict best">
-                <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+                <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
               </p>
               {m.more && m.more.length > 0 && (
                 <details class="why-more">
@@ -258,7 +258,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           )}
         </div>
       ) : (
-        e.kind === 'cube' && <CubeReview e={e} i={i} n={lr.entries.length} bot={bot.name} />
+        e.kind === 'cube' && <CubeReview key={`c${i}`} e={e} i={i} n={lr.entries.length} bot={bot.name} />
       )}
 
       <div class="boardwrap">
@@ -280,7 +280,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       </div>
 
       {alts && m && (
-        <div class="alts">
+        <div class="alts" key={`a${i}`}>
           <div class="alts-head">
             GNU Backgammon 2-ply · tap a play to see it
           </div>
@@ -295,7 +295,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
               const played = key(a.moves) === playedKey;
               const ref = alts[0];
               return (
-                <li class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
+                <li style={`--k:${k}`} class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
                   <button type="button" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
                     <span class="rk">{k + 1}</span>
                     <span class="pl">
