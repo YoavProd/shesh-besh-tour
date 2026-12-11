@@ -1,3 +1,4 @@
+import { SPEEDS, toSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { AccountGroup } from './Account';
 import type { Cloud } from './useCloud';
@@ -661,6 +662,15 @@ function MeTab({ profile, update, cloud }: LobbyProps) {
             {([[100, 'Normal'], [118, 'Large'], [136, 'Larger']] as const).map(([v, name]) => (
               <button role="radio" aria-checked={profile.textSize === v} class={profile.textSize === v ? 'on' : ''} onClick={() => update((p) => ({ ...p, textSize: v }))}>
                 {name}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row title="Game speed" hint="How fast the bot plays and the dice and checkers move." as="div">
+          <div class="set-seg" role="radiogroup" aria-label="Game speed">
+            {SPEEDS.map((s) => (
+              <button role="radio" aria-checked={toSpeed(profile.gameSpeed) === s.id} class={toSpeed(profile.gameSpeed) === s.id ? 'on' : ''} onClick={() => update((p) => ({ ...p, gameSpeed: s.id }))}>
+                {s.name}
               </button>
             ))}
           </div>
