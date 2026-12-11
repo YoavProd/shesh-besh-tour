@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { botById, LEVEL_NAMES } from '../economy';
 import { accuracy, errorRates, LastReview } from '../review';
+import { ALL_PAST, filterPast, lengthLabel, PastFilter, pastOptions, SMALL_SAMPLE } from '../pastGames';
 import { IconChart, IconChevronLeft, IconChevronRight } from './icons';
 
 const when = (at: number) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -8,6 +9,14 @@ const when = (at: number) => new Date(at).toLocaleDateString(undefined, { day: '
 /** The last games kept on this device; tap one to review it. */
 export function PastGames({ history, onExit, onOpen, onClear }: { history: LastReview[]; onExit: () => void; onOpen: (lr: LastReview) => void; onClear: () => void }) {
   const [sure, setSure] = useState(false);
+  const [f, setF] = useState<PastFilter>(ALL_PAST);
+  const opts = pastOptions(history);
+  const shown = filterPast(history, f);
+  const chip = (on: boolean, text: string, pick: () => void) => (
+    <button class={`fchip pg-chip${on ? ' on' : ''}`} aria-pressed={on} onClick={pick}>
+      {text}
+    </button>
+  );
   useEffect(() => {
     if (!sure) return;
     const t = setTimeout(() => setSure(false), 4000); // WebKit buttons don't take focus on tap, so blur alone can leave it armed
@@ -33,12 +42,22 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
           </button>
         </div>
       ) : (
+        <>
+        <div class="pg-filters" role="group" aria-label="Filter and sort">
+          {opts.bots.length > 1 && chip(f.botId === null, 'All bots', () => setF({ ...f, botId: null }))}
+          {opts.bots.length > 1 && opts.bots.map((id) => chip(f.botId === id, botById(id).name, () => setF({ ...f, botId: id })))}
+          {opts.lengths.length > 1 && chip(f.length === null, 'Any length', () => setF({ ...f, length: null }))}
+          {opts.lengths.length > 1 && opts.lengths.map((n) => chip(f.length === n, lengthLabel(n), () => setF({ ...f, length: n })))}
+          {chip(f.sort === 'date', 'Newest', () => setF({ ...f, sort: 'date' }))}
+          {chip(f.sort === 'pr', 'Best PR', () => setF({ ...f, sort: 'pr' }))}
+        </div>
         <ul class="pg-list">
-          {history.map((lr, k) => {
+          {shown.map((lr, k) => {
             const bot = botById(lr.botId);
             const pr = errorRates(lr.entries).pr;
             const acc = accuracy(lr.entries);
-            const moves = `${lr.entries.length} ${lr.entries.length === 1 ? 'move' : 'moves'} rated`;
+            const n = lr.entries.length;
+            const moves = `${n} ${n === 1 ? 'move' : 'moves'} rated${n < SMALL_SAMPLE ? ' · small sample' : ''}`;
             return (
               <li key={lr.at} style={`--k:${k}`}>
                 <button class="pg-row" onClick={() => onOpen(lr)}>
@@ -62,7 +81,8 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
                       </span>
                     </span>
                     <small>
-                      {LEVEL_NAMES[bot.level]} · {when(lr.at)}
+                      {LEVEL_NAMES[bot.level]} · {typeof lr.length === 'number' ? `${lengthLabel(lr.length)} · ` : ''}
+                      {when(lr.at)}
                     </small>
                     <small>{moves}</small>
                   </span>
@@ -73,14 +93,28 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
                         <small>accuracy</small>
                       </>
                     )}
-                    {pr !== null && <small>PR {pr.toFixed(1)}</small>}
+                    {pr !== null && (
+                      <small>
+                        PR {pr.toFixed(1)}
+                        {typeof lr.botPr === 'number' ? ` vs ${lr.botPr.toFixed(1)}` : ''}
+                      </small>
+                    )}
+                    {pr !== null && typeof lr.botPr !== 'number' && <small class="pg-note">bot PR n/a</small>}
+                    {typeof lr.luck === 'number' && (
+                      <small class={`pg-luck ${lr.luck >= 0 ? 'up' : 'down'}`}>
+                        Luck {lr.luck >= 0 ? '+' : '−'}
+                        {Math.abs(lr.luck).toFixed(2)}
+                      </small>
+                    )}
                   </span>
                   <IconChevronRight size={18} />
                 </button>
               </li>
             );
           })}
+          {shown.length === 0 && <li class="pg-none">No games match these filters.</li>}
         </ul>
+        </>
       )}
       {history.length > 0 && (
         <button class={`pg-clear${sure ? ' on' : ''}`} onClick={() => (sure ? (setSure(false), onClear()) : setSure(true))} onBlur={() => setSure(false)}>

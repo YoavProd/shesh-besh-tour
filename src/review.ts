@@ -69,6 +69,12 @@ export interface LastReview {
   /** The finished game's dice (older saves lack them). */
   seed?: string;
   rollLog?: RollEntry[];
+  /** Match length the game was played to (0 = money game; older saves lack it). */
+  length?: number;
+  /** Bot's own PR for the game, when it was rated (not recorded yet). */
+  botPr?: number;
+  /** Your luck for the game in equity, + lucky / − unlucky (only once luck is tracked). */
+  luck?: number;
 }
 
 /** 0–100 score: each move is worth 100·e^(−4·loss), averaged. */
