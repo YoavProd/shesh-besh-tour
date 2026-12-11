@@ -1,7 +1,7 @@
 import { Tween } from './Tween';
 import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
-import { ReviewSummary } from './Review';
+import { ReviewTally } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
@@ -636,7 +636,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
             how,
             acc === null ? 'No moves to rate this game.' : '',
           ].filter(Boolean),
-          body: <ReviewSummary entries={entries} />,
+          body: <ReviewTally entries={entries} />,
           actions: [
             ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
             { label: 'Replay with same dice', run: () => onAgain(training.level, g.current.seed) },
@@ -663,7 +663,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           // The coin pill carries the amount; a gammon's title and chip say what it was, so the line below is not repeated.
           title: won ? (kind === 'single' ? 'You win' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} wins`,
           lines: [won && kind !== 'single' && !dropped && !resigned ? '' : how, cubeLine].filter(Boolean),
-          body: entries.length ? <ReviewSummary entries={entries} /> : undefined,
+          body: entries.length ? <ReviewTally entries={entries} /> : undefined,
           actions: [
             ...reviewAction(entries),
             { label: 'Lobby', run: () => onExit('play') },
