@@ -32,11 +32,20 @@ const GRADES: { g: Grade; label: string }[] = [
 const freshTurn = (l?: LogEntry): Turn | null => (l && l.entry.kind !== 'cube' ? startTurn(l.entry.start, 0, l.entry.dice) : null);
 
 /** Drill your own mistakes: see the position, play the better move on the board (or pick a cube answer), then grade how it felt. */
-export function Drill({ profile, update, onExit, games }: { profile: Profile; update: (f: (p: Profile) => Profile) => Profile | void; onExit: () => void; games?: number[] }) {
+export function Drill({ profile, update, onExit, games, only }: { profile: Profile; update: (f: (p: Profile) => Profile) => Profile | void; onExit: () => void; games?: number[]; only?: string[] }) {
   // The queue is fixed when the drill opens: grading a card must not reshuffle what comes next.
+  // `only` (from Coach's notes) drills exactly those logged decisions, in that order, due or not, with no unlock gate.
   const [now] = useState(() => Date.now());
-  // From the result card: just those games' misses, now, whatever the schedule says and however few there are.
-  const queue = useMemo(() => (games ? gameMisses(profile.blunders, games) : dueNow(profile.blunders, profile.drill, now)), []);
+  // From the result card: just those games' misses. From Coach's notes: exactly those decisions. Either way now, whatever the schedule says.
+  const queue = useMemo(
+    () =>
+      only
+        ? only.map((id) => profile.blunders.find((x) => x.id === id)).filter((x): x is LogEntry => !!x)
+        : games
+          ? gameMisses(profile.blunders, games)
+          : dueNow(profile.blunders, profile.drill, now),
+    [],
+  );
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<0 | 1 | null>(null); // 0 = first option shown
   const [done, setDone] = useState(0);
@@ -58,7 +67,7 @@ export function Drill({ profile, update, onExit, games }: { profile: Profile; up
     </header>
   );
 
-  if (!games && drillCount(profile.blunders) < DRILL_MIN)
+  if (!games && !only && drillCount(profile.blunders) < DRILL_MIN)
     return (
       <div class="blog">
         {header}
@@ -87,7 +96,9 @@ export function Drill({ profile, update, onExit, games }: { profile: Profile; up
           </span>
           <h2>{done ? `Done: ${done} reviewed` : profile.blunders.length ? 'All caught up' : 'Nothing to drill yet'}</h2>
           <p>
-            {profile.blunders.length
+            {only
+              ? 'You played every position behind this habit. Check your notes again after a few more games.'
+              : profile.blunders.length
               ? `Nothing is due${wait ? ` until ${wait < 24 ? `${wait} h` : `${Math.round(wait / 24)} days`} from now` : ''}. Mistakes of ${'0.08'}+ from your training games come back here on a schedule.`
               : 'Finish a training game and your mistakes become drill cards.'}
           </p>

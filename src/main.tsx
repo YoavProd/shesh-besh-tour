@@ -17,6 +17,7 @@ import './motion/game.css';
 import './motion/board.css';
 import './motion/history.css';
 import './motion/settings.css';
+import './motion/coach.css';
 import './motion/desktop.css';
 import './motion/mobile.css';
 

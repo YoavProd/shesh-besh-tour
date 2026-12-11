@@ -1,0 +1,69 @@
+/* Coach's notes (TL-13): the three costliest habits from the blunder log. Loaded after review.css (it reuses .blog,
+   .bl-empty and .bl-crest) and before desktop.css and mobile.css. Only transform and opacity animate. */
+
+.blog.co-page { gap: 12px; }
+.co-page .topbar { gap: 12px; }
+.co-title {
+  flex: 1; min-width: 0; margin: 0;
+  font-family: var(--font-display); font-weight: 600; font-size: calc(30px * var(--fs, 1)); line-height: 1.1;
+  color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.co-window { flex: none; color: var(--muted); font-size: calc(14px * var(--fs, 1)); white-space: nowrap; }
+
+/* The body scrolls on its own, so short landscape phones never clip a card. */
+.co-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+
+.co-card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 14px 16px; }
+.co-lead { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: calc(14px * var(--fs, 1)); line-height: 1.35; }
+
+.co-list { list-style: none; margin: 0; padding: 0; }
+.co-habit { padding: 14px 0; border-bottom: 1px solid var(--line); animation: rise-sm 0.3s var(--ease-out) backwards; animation-delay: calc(var(--k, 0) * 70ms); }
+.co-habit:last-child { border-bottom: 0; padding-bottom: 4px; }
+.co-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.co-head h2 { margin: 0; min-width: 0; font-family: var(--font-sans); font-size: calc(17px * var(--fs, 1)); line-height: 1.3; font-weight: 600; color: var(--ink); }
+.co-num { flex: none; color: var(--gold); font-weight: 700; font-size: calc(15px * var(--fs, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The gold bar: its length is the habit's share of the costliest one. */
+.co-bar { display: block; height: 6px; margin: 10px 0 10px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.co-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); transform-origin: left center; transform: scaleX(var(--w, 1)); animation: co-bar-in 0.7s var(--ease-out) backwards; animation-delay: calc(var(--k, 0) * 70ms + 80ms); }
+@keyframes co-bar-in { from { transform: scaleX(0); } }
+
+.co-meaning { margin: 0 0 12px; color: var(--muted); font-size: calc(14px * var(--fs, 1)); line-height: 1.45; }
+.co-trend { display: inline-block; margin-left: 2px; font-size: calc(12px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; color: var(--muted); }
+.co-trend.down { color: var(--success); }
+.co-trend.up { color: var(--gold); }
+
+.co-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.co-actions button { min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); letter-spacing: 0.12em; }
+
+/* Getting better: one quiet row, the drop in green beside an arrow and a word. */
+.co-better { display: flex; align-items: center; justify-content: space-between; gap: 12px; animation: rise-sm 0.3s var(--ease-out) backwards; animation-delay: 240ms; }
+.co-better-text { display: grid; gap: 4px; min-width: 0; }
+.co-better-text strong { font-size: calc(17px * var(--fs, 1)); }
+.co-better-text small { color: var(--muted); font-size: calc(14px * var(--fs, 1)); line-height: 1.35; }
+.co-better-pct { flex: none; color: var(--success); font-weight: 600; font-size: calc(17px * var(--fs, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.co-foot { margin: 0; text-align: center; }
+
+/* The Blunder log's way in: a bulb beside List and Filters (an icon, so "Mistake 3 of 40" keeps its room). */
+.blog .topbar button.icon.bl-coach { flex: none; width: 44px; height: 44px; }
+
+/* Phones on their side: a wider column and tighter spacing, so more of each habit fits above the fold. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .blog.co-page { max-width: 720px; padding-left: calc(env(safe-area-inset-left) + 14px); padding-right: calc(env(safe-area-inset-right) + 14px); gap: 8px; }
+  .co-title { font-size: calc(26px * var(--fs, 1)); }
+  .co-card { padding: 10px 14px; }
+  .co-habit { padding: 10px 0; }
+  .co-meaning { margin-bottom: 8px; }
+  /* The Blunder log's narrow side column: "3 of 41" leaves room for the Coach bulb. */
+  .blog .bl-ctx-w { display: none; }
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .blog.co-page { max-width: 640px; padding-top: calc(env(safe-area-inset-top) + 24px); }
+  .co-title { font-size: calc(36px * var(--fs, 1)); }
+  .co-card { padding: 18px 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-habit, .co-better, .co-bar i { animation: none !important; }
+}

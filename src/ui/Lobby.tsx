@@ -31,6 +31,7 @@ import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
 import { getConsent, setConsent, track } from '../analytics';
 import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
+import { COACH_MIN } from '../coach';
 import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
 import pkg from '../../package.json';
@@ -39,6 +40,7 @@ import {
   IconAlert,
   IconBag,
   IconBook,
+  IconBulb,
   IconChart,
   IconCheck,
   IconClipboard,
@@ -94,6 +96,7 @@ interface LobbyProps {
   openLog: () => void;
   openHistory: () => void;
   openDrill: () => void;
+  openCoach: () => void;
   openLesson: (id: string) => void;
   resume: () => void;
   startChampMatch: () => void;
@@ -718,7 +721,7 @@ function ShopTab({ profile, update }: LobbyProps) {
   );
 }
 
-function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
+function MeTab({ profile, update, cloud, setTab, openCoach }: LobbyProps) {
   const s = profile.stats;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -836,6 +839,15 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
           </div>
         </>
       )}
+
+      <button class="tile co-tile" onClick={openCoach}>
+        <TileIcon icon={IconBulb} />
+        <span class="tile-main">
+          <strong>Coach's notes</strong>
+          <small>{profile.blunders.length >= COACH_MIN ? 'Your three costliest habits, and how to fix them' : `Opens after about ${COACH_MIN} logged mistakes (${profile.blunders.length} so far)`}</small>
+        </span>
+        <span class="tile-side">Open ›</span>
+      </button>
 
       <AccountGroup cloud={cloud} />
 

@@ -10,6 +10,7 @@ import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
 import { Drill } from './Drill';
 import { BlunderLog } from './BlunderLog';
+import { Coach } from './Coach';
 import { Lesson } from './Lesson';
 import { useCloud } from './useCloud';
 import { SignIn } from './SignIn';
@@ -39,10 +40,15 @@ export function App() {
   // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
   const [sharedId] = useState(sharedIdFromUrl);
   const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared' | 'history'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared' | 'history' | 'coach'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
+  // Coach's notes: where it was opened from (Back returns there), and the positions of a "Drill these N" in progress.
+  const [coachFrom, setCoachFrom] = useState<'lobby' | 'blunders'>('lobby');
+  const [drillIds, setDrillIds] = useState<string[] | null>(null);
+  const [lessonFromCoach, setLessonFromCoach] = useState(false);
+  const openCoach = (from: 'lobby' | 'blunders') => (setCoachFrom(from), setScreen('coach'));
   const [consent, setConsentState] = useState(getConsent());
   setSoundEnabled(profile.sound);
   const screenRef = useRef(screen);
@@ -199,15 +205,30 @@ export function App() {
           profile={profile}
           update={update}
           onExit={() => {
+            if (lessonFromCoach) return (setLessonFromCoach(false), setScreen('coach'));
             setTab('learn');
             setScreen('lobby');
           }}
           onOpen={setLessonId}
         />
       ) : screen === 'drill' ? (
-        <Drill profile={profile} update={update} games={drillGames} onExit={() => setScreen('lobby')} />
+        <Drill
+          key={drillIds ? drillIds.join() : drillGames ? drillGames.join() : 'due'}
+          profile={profile}
+          update={update}
+          games={drillGames}
+          only={drillIds ?? undefined}
+          onExit={() => (setScreen(drillIds ? 'coach' : 'lobby'), setDrillIds(null))}
+        />
       ) : screen === 'blunders' ? (
-        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
+        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} onCoach={() => openCoach('blunders')} />
+      ) : screen === 'coach' ? (
+        <Coach
+          profile={profile}
+          onExit={() => setScreen(coachFrom)}
+          onDrill={(ids) => (setDrillGames(undefined), setDrillIds(ids), setScreen('drill'))}
+          onLesson={(id) => (setLessonId(id), setLessonFromCoach(true), setScreen('lesson'))}
+        />
       ) : screen === 'history' ? (
         <PastGames
           history={profile.history}
@@ -284,6 +305,7 @@ export function App() {
             setDrillGames(undefined);
             setScreen('drill');
           }}
+          openCoach={() => openCoach('lobby')}
           openLesson={(id) => {
             setLessonId(id);
             setScreen('lesson');
