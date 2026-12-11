@@ -1,3 +1,4 @@
+import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
@@ -166,6 +167,9 @@ export function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--fs', String((profile.textSize ?? 100) / 100));
   }, [profile.textSize]);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--gspeed', String(speedFactor(profile.gameSpeed)));
+  }, [profile.gameSpeed]);
 
   const theme = `app ${profile.equip.board} ${profile.equip.checkers} ${profile.equip.dice}`;
 

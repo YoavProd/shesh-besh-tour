@@ -1495,7 +1495,7 @@ textarea {
 .die-roll {
   transform-box: fill-box;
   transform-origin: center;
-  animation: tumble 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: tumble calc(0.55s * var(--gspeed, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 @keyframes tumble {
   0% {
@@ -2310,7 +2310,7 @@ textarea {
   font-size: calc(14px * var(--fs, 1));
 }
 .set-seg { display: flex; flex: none; margin-left: auto; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); padding: 2px; }
-.set-seg button { background: none; border: 0; color: var(--muted); padding: 6px 14px; border-radius: var(--radius-pill); font-size: calc(14px * var(--fs, 1)); }
+.set-seg button { background: none; border: 0; color: var(--muted); min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: var(--radius-pill); font-size: calc(14px * var(--fs, 1)); }
 .set-seg button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); color: var(--on-gold); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 .tab-body a { color: var(--gold-hi); text-decoration-color: var(--hairline-gold); text-underline-offset: 3px; }
@@ -2518,7 +2518,10 @@ button.linkish {
   box-shadow: none;
 }
 .signin-err { min-height: 1.4em; margin: 12px 0 0; color: var(--danger); font-size: calc(14px * var(--fs, 1)); text-align: center; }
-.signin-guest { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.signin-err { margin-top: 4px; min-height: 0; }
+.signin-err:empty { display: none; }
+.signin-guest { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; }
+button.signin-guest-btn { width: 100%; min-height: 48px; }
 .signin-guest small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; }
 @media (orientation: landscape) and (max-height: 600px) {
   .signin { padding-top: calc(env(safe-area-inset-top) + 14px); }
@@ -2530,7 +2533,8 @@ button.linkish {
   .signin-body > .signin-lead { grid-row: 3 / span 4; }
   .signin-brand { margin-bottom: 8px; }
   .signin-or { margin: 12px 0 10px; }
-  .signin-guest { margin-top: 10px; padding-top: 10px; }
+  .signin-guest { margin-top: 8px; padding-top: 8px; gap: 6px; }
+  .signin-body .signin-fine { margin-top: 8px; }
 }
 
 .acct .acct-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
@@ -2576,3 +2580,42 @@ button.sync-copy.on { border-color: var(--gold); }
 .pg-main small, .pg-score small { display: block; color: var(--muted); font-weight: 500; font-size: calc(12px * var(--fs, 1)); line-height: 16px; }
 .pg-score { flex: none; text-align: right; font-weight: 600; font-size: calc(14px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .pg-clear { min-height: 44px; }
+
+/* Landscape side panel: wide enough to read a hint, text never below 11px (12px on desktop), buttons 44px tall.
+   The slot scrolls on its own, with a soft shadow at the edges that still have more to read; the action row stays put. */
+@media (orientation: landscape) {
+  .game { grid-template-columns: clamp(212px, 25vw, 320px) minmax(0, 1fr); }
+  .game .slot {
+    background:
+      linear-gradient(var(--panel) 30%, transparent) top / 100% 18px no-repeat local,
+      linear-gradient(transparent, var(--panel) 70%) bottom / 100% 18px no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.22), transparent) top / 100% 7px no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.22), transparent) bottom / 100% 7px no-repeat scroll;
+    overscroll-behavior: contain;
+  }
+  .game .actions button, .game .actions .secondary { min-height: 44px; font-size: calc(11px * var(--fs, 1)); letter-spacing: 0.06em; }
+  .game .actions button.hint:not([aria-label="Cube hint"]) { flex: 1 1 0; min-width: 0; }
+  .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b, .pipnum { font-size: calc(11px * var(--fs, 1)); }
+  .game .coach-sub .mv, .game .advice .why-btn, .game .coach-sub .why-btn { font-size: inherit; }
+  /* 44px tap area; the negative margin keeps the line only 32px tall so the hint text does not spread out. */
+  .game .why-btn { min-height: 44px; margin-top: -6px; margin-bottom: -6px; }
+  .game .tag { font-size: calc(11px * var(--fs, 1)); }
+  .game .slot:has(.advice), .game .slot:has(.cube-advice) { max-height: none; }
+}
+/* Very short phones (568x320): Hint and Play it share a row so the hint text keeps more of the panel. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .game .actions button.big { flex: 1 1 0; }
+}
+/* Desktop-sized landscape: there is room, so the panel text is comfortable. */
+@media (orientation: landscape) and (min-height: 601px) {
+  .game .topbar .ctx, .game .coins-line, .game .side-status, .game .coach-sub, .game .coach-sub .mv { font-size: calc(14px * var(--fs, 1)); }
+  .game .who strong { font-size: calc(17px * var(--fs, 1)); line-height: 22px; }
+  .game .advice { font-size: calc(14px * var(--fs, 1)); line-height: 1.5; }
+  .game .coach-title { font-size: calc(15px * var(--fs, 1)); }
+  .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b { font-size: calc(12px * var(--fs, 1)); }
+  .game .pip.winpct { font-size: calc(15px * var(--fs, 1)); }
+  .game .actions { gap: 10px; }
+  .game .actions button, .game .actions .secondary { min-height: 48px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.1em; }
+  .game .slot { padding-top: 14px; }
+  .game .card button, .game .tag { font-size: calc(12px * var(--fs, 1)); }
+}
