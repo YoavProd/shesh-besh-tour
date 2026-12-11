@@ -13,6 +13,30 @@ import { shareReview } from '../cloud/share';
 
 const noop = () => {};
 
+/** Good (best + good) against bad (doubtful, error, blunder) moves: a thin bar and two counts, for the end-of-game card. */
+export function ReviewTally({ entries }: { entries: ReviewEntry[] }) {
+  const c = countTones(entries);
+  const good = c.best + c.good;
+  const bad = c.doubtful + c.error + c.blunder;
+  if (good + bad === 0) return null;
+  return (
+    <div class="tally" role="img" aria-label={`${good} good ${good === 1 ? 'move' : 'moves'}, ${bad} ${bad === 1 ? 'mistake' : 'mistakes'}`}>
+      <div class="tally-bar" aria-hidden="true">
+        <i class="g" style={{ flexGrow: good }} />
+        <i class="b" style={{ flexGrow: bad }} />
+      </div>
+      <div class="tally-nums" aria-hidden="true">
+        <span class="g">
+          <ToneMark tone="good" /> {good} good
+        </span>
+        <span class="b">
+          <ToneMark tone={c.blunder ? 'blunder' : c.error ? 'error' : 'doubtful'} /> {bad} {bad === 1 ? 'mistake' : 'mistakes'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /** Score ring, PR and tone counts; used on the review screen and the end-of-game card. */
 export function ReviewSummary({ entries, compact = false }: { entries: ReviewEntry[]; compact?: boolean }) {
   const acc = accuracy(entries);

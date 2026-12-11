@@ -349,3 +349,14 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   .card.result.tone-win .reward, .card.result.tone-bigwin .reward { font-size: calc(22px * var(--fs, 1)); line-height: 26px; }
   .card.result .row { margin-top: 10px; }
 }
+
+/* End-of-game tally: good against bad moves, as small as it can be. */
+.tally { margin: 10px auto 0; width: min(240px, 100%); }
+.tally-bar { display: flex; gap: 2px; height: 5px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.tally-bar i { min-width: 0; }
+.tally-bar i.g { background: var(--good); }
+.tally-bar i.b { background: var(--danger); }
+.tally-nums { display: flex; justify-content: space-between; margin-top: 6px; font-size: calc(12px * var(--fs, 1)); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tally-nums span { display: inline-flex; align-items: center; gap: 4px; }
+.tally-nums .tm { width: 12px; height: 12px; }
+@media (orientation: landscape) and (max-height: 600px) { .tally { margin-top: 6px; } }
