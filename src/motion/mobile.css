@@ -92,3 +92,29 @@
   .review .rv-nav button { font-size: 11px; letter-spacing: 0.14em; }
   .review .alts .tag, .review .alts .pill { white-space: nowrap; }
 }
+
+/* ---------- Tour on landscape phones ---------- */
+/* The bracket reads left to right like a real draw (quarter-finals | semi-finals | final) instead of three stacked
+   full-width lists; the cup header and its one action share a row; the round strip is dropped (each column's heading
+   carries the state). The career card collapses to one row. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .pane-tour > .champ-head { grid-column: 1; align-self: center; margin: 0; }
+  .pane-tour > button.primary.block { grid-column: 2; align-self: center; width: 100%; margin: 0; }
+  .pane-tour > .error { grid-column: 1 / -1; }
+  .pane-tour > .rounds { display: none; }
+  .pane-tour > .result { grid-column: 2; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'title btn' 'prize btn'; align-items: center; column-gap: 12px; text-align: left; padding: 10px 14px; margin: 0; }
+  .pane-tour > .result h2 { grid-area: title; margin: 0; font-size: calc(22px * var(--fs, 1)); justify-content: flex-start; }
+  .pane-tour > .result .result-prize { grid-area: prize; margin: 0; }
+  .pane-tour > .result button { grid-area: btn; margin: 0; }
+  .pane-tour > .bracket { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; align-items: stretch; margin-top: 12px; }
+  .pane-tour .round-block { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .pane-tour .round-block h4 { margin: 0 0 2px; min-height: 22px; display: flex; align-items: center; gap: 8px; }
+  /* Headings stay level across the columns; each round's matches spread out to sit between the ones they came from. */
+  .pane-tour .bracket .match { margin: auto 0; min-height: 40px; padding: 0 10px; }
+  .pane-tour .bracket .match .vs { font-size: 10px; }
+
+  .pane-tour > .career { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 28px; padding: 12px 16px; }
+  .pane-tour > .career .career-stats { display: contents; }
+  .pane-tour > .career .career-track { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
+  .pane-tour > .career .career-next { margin: 0; text-align: right; }
+}
