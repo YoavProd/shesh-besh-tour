@@ -33,6 +33,7 @@ import { getConsent, setConsent, track } from '../analytics';
 import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
+import { LEVEL_BLURB, SetupSheet } from './SetupSheet';
 import pkg from '../../package.json';
 import {
   Glyph,
@@ -166,8 +167,36 @@ function PlayTab(props: LobbyProps) {
   const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openHistory, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
+  const [setup, setSetup] = useState<{ kind: 'train'; level: Level } | { kind: 'table'; tableId: string } | null>(null);
   return (
     <>
+      {setup?.kind === 'train' && (
+        <SetupSheet
+          kind="train"
+          level={setup.level}
+          length={profile.trainLength}
+          setLength={(n) => update((p) => ({ ...p, trainLength: n }))}
+          busy={!!profile.game}
+          onClose={() => setSetup(null)}
+          onStart={(lv) => {
+            setSetup(null);
+            startTraining(lv);
+          }}
+        />
+      )}
+      {setup?.kind === 'table' && (
+        <SetupSheet
+          kind="table"
+          tableId={setup.tableId}
+          busy={!!profile.game}
+          onClose={() => setSetup(null)}
+          onStart={() => {
+            const e = startTable(setup.tableId);
+            setSetup(null);
+            setErr(e);
+          }}
+        />
+      )}
       <ResumeBanner {...props} />
       <div class={`segmented${training ? ' is-training' : ''}`} role="tablist">
         <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
@@ -215,23 +244,13 @@ function PlayTab(props: LobbyProps) {
             </span>
             <span class="tile-side">{drillable < DRILL_MIN ? <IconLock size={16} /> : 'Start ›'}</span>
           </button>
-          <Group>
-            <Row title="Match length" hint="Money game, or first to 1 to 25 points.">
-              <select class="set-select" value={profile.trainLength} onChange={(e) => update((p) => ({ ...p, trainLength: Number((e.target as HTMLSelectElement).value) }))}>
-                <option value="0">Money</option>
-                {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
-                  <option value={n}>{n === 1 ? '1 point' : `${n} points`}</option>
-                ))}
-              </select>
-            </Row>
-          </Group>
           <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
           {([1, 2, 3, 4] as Level[]).map((lv) => (
-            <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
+            <button class="tile" disabled={!!profile.game} onClick={() => setSetup({ kind: 'train', level: lv })}>
               <TileIcon icon={levelIcon(lv)} />
               <span class="tile-main">
                 <strong>{LEVEL_NAMES[lv]}</strong>
-                <small>{['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'][lv]}</small>
+                <small>{LEVEL_BLURB[lv]}</small>
               </span>
               <span class="tile-side">Train ›</span>
             </button>
@@ -254,13 +273,13 @@ function PlayTab(props: LobbyProps) {
           {err && <p class="error">{err}</p>}
         </>
       ) : (
-        <CompetitiveTables profile={profile} update={update} startTable={startTable} err={err} setErr={setErr} />
+        <CompetitiveTables profile={profile} update={update} startTable={startTable} err={err} setErr={setErr} pick={(id) => setSetup({ kind: 'table', tableId: id })} />
       )}
     </>
   );
 }
 
-function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<LobbyProps, 'profile' | 'update' | 'startTable'> & { err: string | null; setErr: (e: string | null) => void }) {
+function CompetitiveTables({ profile, update, err, pick }: Pick<LobbyProps, 'profile' | 'update' | 'startTable'> & { err: string | null; setErr: (e: string | null) => void; pick: (id: string) => void }) {
   return (
     <>
       {canLoan(profile) && (
@@ -282,7 +301,7 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
         const open = profile.unlocked.includes(t.id);
         const next = !open && t.id === TABLES.find((x) => !profile.unlocked.includes(x.id))?.id;
         return (
-          <button class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
+          <button class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`} disabled={!open || !!profile.game} onClick={() => pick(t.id)}>
             <TileIcon icon={venueIcon(t.id)} />
             <span class="tile-main">
               <strong>{t.name}</strong>
