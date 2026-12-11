@@ -156,6 +156,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   // The last two dice thrown by either side: they rest on the board until you roll again.
   const [lastRoll, setLastRoll] = useState<[number, number] | undefined>();
   const [flight, setFlight] = useState<Flight | null>(null);
+  const [burst, setBurst] = useState<{ key: number; xy: [number, number] } | null>(null);
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
   const [hint, setHint] = useState<RankedPlay | null>(null);
@@ -220,6 +221,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setFlight(null);
     setPos(after);
     sfx(m.hit ? 'hit' : 'move');
+    if (m.hit && ms > 0) {
+      setBurst({ key: ++flightKey.current, xy: topSpot(after, owner, m.to) });
+      setTimeout(() => setBurst(null), 700);
+    }
     return after;
   };
 
@@ -902,8 +907,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         </div>
       </header>
 
-      <div class="player">
-        <div class="avatar" aria-hidden="true">{bot.initial}</div>
+      <div class={`player${phase === 'bot' ? ' active' : ''}`}>
+        <div class={`avatar${phase === 'bot' ? ' thinking' : ''}`} aria-hidden="true">{bot.initial}</div>
         <div class="who">
           <strong>
             {bot.name} <span class="tag">{LEVEL_NAMES[bot.level]}</span>
@@ -937,6 +942,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         dice={dice}
         cube={cube}
         flight={flight}
+        burst={burst}
         rollable={phase === 'roll'}
         idleDice={lastRoll}
         onDiceTap={roll}
@@ -994,7 +1000,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         )}
       </div>
 
-      <div class="player you">
+      <div class={`player you${phase === 'roll' || phase === 'move' || phase === 'confirm' || phase === 'tutor' ? ' active' : ''}`}>
         <div class="avatar me" aria-hidden="true" />
         <div class="who">
           <strong>You</strong>
@@ -1227,7 +1233,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       {phase === 'card' && card && (
         <div class="overlay">
-          <div class="card">
+          <div class={`card${/^(You win|Game to you)/.test(card.title) ? ' win' : ''}`}>
+            {/^(You win|Game to you)/.test(card.title) && <span class="sparks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i style={{ '--i': i }} />)}</span>}
             <div class="card-icon">
               <card.icon size={44} />
             </div>
