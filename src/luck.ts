@@ -32,6 +32,8 @@ export function rollLuck(best: BestAfter, d: [number, number], opening = false):
 export interface SideLuck {
   /** Total luck in points (each roll's luck × the cube value at the time). */
   total: number;
+  /** Winning chances the dice added (+) or took away (−), in percentage points, summed over the game. */
+  winPct?: number;
   /** Rolls worth at least 0.6 more than average ("jokers") and 0.6 less. */
   jokers: number;
   antiJokers: number;
@@ -41,14 +43,17 @@ export interface LuckSummary {
   sides: [SideLuck, SideLuck];
   /** Your luck minus the bot's, in points. */
   net: number;
+  /** Your winning-chance luck minus the bot's, in percentage points (when measured). */
+  netPct?: number;
 }
 
 /** gnubg's thresholds for a very lucky or very unlucky roll. */
 export const VERY = 0.6;
 
 /** Luck per side from per-roll luck values (same order as the log). Null when the log can't be measured. */
-export function summarizeLuck(log: RollEntry[], luck: number[] | undefined): LuckSummary | null {
+export function summarizeLuck(log: RollEntry[], luck: number[] | undefined, win?: number[]): LuckSummary | null {
   if (!luck || luck.length !== log.length || luck.some((x) => !Number.isFinite(x))) return null;
+  const hasWin = !!win && win.length === log.length && win.every((x) => Number.isFinite(x));
   const sides: [SideLuck, SideLuck] = [
     { total: 0, jokers: 0, antiJokers: 0 },
     { total: 0, jokers: 0, antiJokers: 0 },
@@ -58,8 +63,11 @@ export function summarizeLuck(log: RollEntry[], luck: number[] | undefined): Luc
     s.total += luck[i] * (r.cv ?? 1);
     if (luck[i] >= VERY) s.jokers++;
     if (luck[i] <= -VERY) s.antiJokers++;
+    if (hasWin) s.winPct = (s.winPct ?? 0) + win![i] * 100;
   });
-  return { sides, net: sides[0].total - sides[1].total };
+  const out: LuckSummary = { sides, net: sides[0].total - sides[1].total };
+  if (hasWin) out.netPct = (sides[0].winPct ?? 0) - (sides[1].winPct ?? 0);
+  return out;
 }
 
 /** Whether every roll carries the position it was rolled in (games from before this was logged don't). */
@@ -70,6 +78,21 @@ export function logLuck(log: RollEntry[], bestAfter: (pid: string, by: Player, c
   return log.map((r) => rollLuck(bestAfter(r.pid!, r.by, r.co ?? null), r.d, !!r.open));
 }
 
+/** Per-roll luck as equity and as win chance, sharing one engine function per roll. */
+export function logLuckBoth(
+  log: RollEntry[],
+  both: (pid: string, by: Player, cubeOwner: Player | null) => { eq: BestAfter; win: BestAfter },
+): { eq: number[]; win: number[] } {
+  const eq: number[] = [];
+  const win: number[] = [];
+  for (const r of log) {
+    const f = both(r.pid!, r.by, r.co ?? null);
+    eq.push(rollLuck(f.eq, r.d, !!r.open));
+    win.push(rollLuck(f.win, r.d, !!r.open));
+  }
+  return { eq, win };
+}
+
 /** Plain words for a luck total in points. */
 export function luckWord(x: number): string {
   if (x >= 1) return 'very lucky';
@@ -77,4 +100,17 @@ export function luckWord(x: number): string {
   if (x <= -1) return 'very unlucky';
   if (x <= -0.3) return 'unlucky';
   return 'about even';
+}
+
+/** A winning-chance luck total as text: "+12%", "−8%", "0%". */
+export const pct = (x: number) => {
+  const r = Math.round(x);
+  return r === 0 ? '0%' : `${r > 0 ? '+' : '−'}${Math.abs(r)}%`;
+};
+
+/** Plain word for winning-chance luck in percentage points: Lucky above +10, Unlucky below −10. */
+export function luckWordPct(x: number): string {
+  if (x > 10) return 'lucky';
+  if (x < -10) return 'unlucky';
+  return 'even';
 }

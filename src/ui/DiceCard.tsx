@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { diceStats, EXPECTED_PIPS, Matrix, SideStats, SumBar } from '../dice-stats';
 import type { LastReview } from '../review';
-import { canMeasure, LuckSummary, luckWord, summarizeLuck } from '../luck';
+import { canMeasure, LuckSummary, luckWordPct, pct, summarizeLuck } from '../luck';
 import { rollLuck } from './hint';
 
 const signed = (n: number) => {
@@ -9,7 +9,7 @@ const signed = (n: number) => {
   return t === '0.00' ? t : `${n > 0 ? '+' : '−'}${t}`;
 };
 /** Per-game cache: the engine pass takes a fraction of a second, no need to redo it each time the card opens. */
-const luckCache = new Map<number, number[] | null>();
+const luckCache = new Map<number, { eq: number[]; win: number[] } | null>();
 
 /** Luck for the game's rolls: undefined while working, null when it can't be measured. */
 function useLuck(lr: LastReview): LuckSummary | null | undefined {
@@ -28,7 +28,7 @@ function useLuck(lr: LastReview): LuckSummary | null | undefined {
     };
   }, [lr.at]);
   if (luck === undefined) return undefined;
-  return summarizeLuck(log, luck ?? undefined);
+  return summarizeLuck(log, luck?.eq, luck?.win);
 }
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -131,7 +131,7 @@ export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
                 <td>
                   {luck ? (
                     <>
-                      <b>{signed(luck.sides[k].total)}</b> <small>{luckWord(luck.sides[k].total)}</small>
+                      <b>{pct(luck.sides[k].winPct ?? 0)}</b> <small>{luckWordPct(luck.sides[k].winPct ?? 0)}</small>
                     </>
                   ) : (
                     <small>working…</small>
@@ -194,7 +194,8 @@ export function DiceCard({ lr, bot }: { lr: LastReview; bot: string }) {
 /** The headline: who the dice favoured, and the result with luck taken out (gnubg's "luck adjusted result"). */
 function LuckLine({ luck, points, bot }: { luck: LuckSummary; points?: number; bot: string }) {
   const n = luck.net;
-  const who = Math.abs(n) < 0.05 ? 'The dice were even.' : `The dice favoured ${n > 0 ? 'you' : bot} by ${Math.abs(n).toFixed(2)} points.`;
+  const np = luck.netPct ?? 0;
+  const who = luckWordPct(np) === 'even' ? 'The dice were about even.' : `The dice gave ${np > 0 ? 'you' : bot} ${pct(Math.abs(np))} winning chances.`;
   return (
     <p class="dc-luckline">
       {who}
@@ -204,7 +205,7 @@ function LuckLine({ luck, points, bot }: { luck: LuckSummary; points?: number; b
           {points > 0 ? 'You won' : 'You lost'} {Math.abs(points)}; with luck taken out, <b>{signed(points - n)}</b>.
         </>
       )}
-      <small>Luck = what each roll was worth against an average roll, by GNU Backgammon. Points of equity, cube included.</small>
+      <small>Luck = how much each roll raised or lowered that side's chance of winning compared with an average roll, added up over the game (GNU Backgammon). Lucky above +10%, unlucky below −10%.</small>
     </p>
   );
 }

@@ -67,5 +67,5 @@ export const positionProbs = (pos: Position, player: Player) => ask<Probs>({ pro
 export const topAlts = (pos: Position, player: Player, dice: [number, number], cubeOwner: Player | null) =>
   ask<Alt[]>({ pos, player, dice, cubeOwner, top: true });
 
-/** Luck of every roll in a game's log (gnubg 0-ply, cube = 1). null if the engine isn't available or a roll can't be read. */
-export const rollLuck = (log: RollEntry[]) => ask<number[]>({ luck: log });
+/** Luck of every roll in a game's log (gnubg 0-ply, cube = 1), as equity and as win chance (0..1). null if the engine isn't available or a roll can't be read. */
+export const rollLuck = (log: RollEntry[]) => ask<{ eq: number[]; win: number[] }>({ luck: log });

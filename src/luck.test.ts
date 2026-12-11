@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMeasure, logLuck, ROLLS, rollLuck, summarizeLuck } from './luck';
+import { canMeasure, logLuck, luckWordPct, pct, ROLLS, rollLuck, summarizeLuck } from './luck';
 import type { RollEntry } from './dice-stats';
 
 const eq = (d: [number, number]) => d[0] * 0.1 - d[1] * 0.03 + (d[0] === d[1] ? 0.4 : 0);
@@ -62,5 +62,31 @@ describe('luck', () => {
     expect(seen).toEqual(['x', 'y']);
     expect(out[0]).toBeCloseTo(rollLuck(eq, [3, 1], true));
     expect(out[1]).toBeCloseTo(rollLuck(eq, [6, 6]));
+  });
+});
+
+describe('luck as winning chances', () => {
+  it('sums win-chance luck per side in percentage points, not scaled by the cube', () => {
+    const log = [
+      { by: 0, d: [3, 1], pid: 'a', cv: 2 },
+      { by: 1, d: [6, 6], pid: 'b' },
+      { by: 0, d: [2, 1], pid: 'c' },
+    ] as any;
+    const s = summarizeLuck(log, [0.1, 0.2, -0.05], [0.08, 0.05, -0.02])!;
+    expect(s.sides[0].winPct).toBeCloseTo(6);
+    expect(s.sides[1].winPct).toBeCloseTo(5);
+    expect(s.netPct).toBeCloseTo(1);
+  });
+  it('leaves winPct out when win luck is missing', () => {
+    const s = summarizeLuck([{ by: 0, d: [3, 1], pid: 'a' }] as any, [0.1])!;
+    expect(s.netPct).toBeUndefined();
+  });
+  it('words and formats percentages', () => {
+    expect(pct(12.4)).toBe('+12%');
+    expect(pct(-8.6)).toBe('−9%');
+    expect(pct(0.2)).toBe('0%');
+    expect(luckWordPct(11)).toBe('lucky');
+    expect(luckWordPct(-11)).toBe('unlucky');
+    expect(luckWordPct(10)).toBe('even');
   });
 });
