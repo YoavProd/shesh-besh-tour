@@ -1,6 +1,6 @@
 import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
+import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
 import { parseIds } from '../engine/ids';
 import { setSoundEnabled } from '../sound';
@@ -154,6 +154,23 @@ export function App() {
     return null;
   };
 
+  /** Result card's Rematch: the same bot, mode and length as the game just played. */
+  const rematch = (ctx: GameCtx, botId: string, length: number): string | null => {
+    if (ref.current.game) return BUSY;
+    if (ctx.type === 'champ') return 'A championship match is played from the bracket.';
+    if (ctx.type === 'table') {
+      const t = TABLES.find((x) => x.id === ctx.id)!;
+      if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
+    }
+    update((p) => ({ ...p, game: newGame(ctx, botId, length) }));
+    track('game_start', { mode: ctx.type, level: botById(botId).level, rematch: true });
+    play();
+    return null;
+  };
+
+  // "Drill misses" on the result card: only that game's (or match's) mistakes.
+  const [drillGames, setDrillGames] = useState<number[] | undefined>();
+
   const startChampMatch = () => {
     const c = ref.current.champ!;
     if (!ref.current.game) {
@@ -188,7 +205,7 @@ export function App() {
           onOpen={setLessonId}
         />
       ) : screen === 'drill' ? (
-        <Drill profile={profile} update={update} onExit={() => setScreen('lobby')} />
+        <Drill profile={profile} update={update} games={drillGames} onExit={() => setScreen('lobby')} />
       ) : screen === 'blunders' ? (
         <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
       ) : screen === 'history' ? (
@@ -237,6 +254,11 @@ export function App() {
             setScreen('lobby');
           }}
           onReview={openReview}
+          onRematch={rematch}
+          onDrill={(games) => {
+            setDrillGames(games);
+            setScreen('drill');
+          }}
           onAgain={(id, seed) => {
             if (typeof id === 'number') return startTraining(id, seed);
             const err = startTable(id);
@@ -258,7 +280,10 @@ export function App() {
           reviewLast={openReview}
           openLog={() => setScreen('blunders')}
           openHistory={() => setScreen('history')}
-          openDrill={() => setScreen('drill')}
+          openDrill={() => {
+            setDrillGames(undefined);
+            setScreen('drill');
+          }}
           openLesson={(id) => {
             setLessonId(id);
             setScreen('lesson');

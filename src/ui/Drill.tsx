@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { applyStep, Move, positionKey } from '../engine/board';
 import { destinations, diceToUse, forcedRest, makeStep, nextSteps, startTurn, Turn, turnComplete, undoLast } from '../engine/moves';
 import type { LogEntry } from '../blunderLog';
-import { DAY, Deck, DRILL_MIN, drillCount, unlockText, dueNow, grade, Grade, intervalText, nextDue, nextInterval, newCard } from '../drill';
+import { DAY, Deck, DRILL_MIN, drillCount, unlockText, dueNow, gameMisses, grade, Grade, intervalText, nextDue, nextInterval, newCard } from '../drill';
 import { Profile } from '../economy';
 import { brief, notate, pointsOf } from '../review';
 import { Board } from './Board';
@@ -32,10 +32,11 @@ const GRADES: { g: Grade; label: string }[] = [
 const freshTurn = (l?: LogEntry): Turn | null => (l && l.entry.kind !== 'cube' ? startTurn(l.entry.start, 0, l.entry.dice) : null);
 
 /** Drill your own mistakes: see the position, play the better move on the board (or pick a cube answer), then grade how it felt. */
-export function Drill({ profile, update, onExit }: { profile: Profile; update: (f: (p: Profile) => Profile) => Profile | void; onExit: () => void }) {
+export function Drill({ profile, update, onExit, games }: { profile: Profile; update: (f: (p: Profile) => Profile) => Profile | void; onExit: () => void; games?: number[] }) {
   // The queue is fixed when the drill opens: grading a card must not reshuffle what comes next.
   const [now] = useState(() => Date.now());
-  const queue = useMemo(() => dueNow(profile.blunders, profile.drill, now), []);
+  // From the result card: just those games' misses, now, whatever the schedule says and however few there are.
+  const queue = useMemo(() => (games ? gameMisses(profile.blunders, games) : dueNow(profile.blunders, profile.drill, now)), []);
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<0 | 1 | null>(null); // 0 = first option shown
   const [done, setDone] = useState(0);
@@ -57,7 +58,7 @@ export function Drill({ profile, update, onExit }: { profile: Profile; update: (
     </header>
   );
 
-  if (drillCount(profile.blunders) < DRILL_MIN)
+  if (!games && drillCount(profile.blunders) < DRILL_MIN)
     return (
       <div class="blog">
         {header}

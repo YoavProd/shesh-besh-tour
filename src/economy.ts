@@ -143,6 +143,24 @@ export interface GameSave {
   used: number;
   /** Every roll of the game, in order. */
   rollLog: RollEntry[];
+  /** UX-17: equity the bot gave up on each of its rated (unforced) checker plays this game. */
+  botLoss?: number[];
+  /** Index in `rollLog` where the current game began (a match keeps one log across its games). */
+  rollFrom?: number;
+  /** A match's running totals over its finished games, for the final result card. */
+  tally?: MatchTally;
+}
+
+export interface MatchTally {
+  /** Your rated checker loss: [sum, count]. */
+  me: [number, number];
+  bot: [number, number];
+  /** Net luck in points (yours minus the bot's); null once any game couldn't be measured. */
+  luck: number | null;
+  /** End times of the finished games (their blunder-log ids). */
+  games: number[];
+  /** Drillable misses so far. */
+  misses: number;
 }
 
 /** `seed` is passed to replay an earlier game's dice; otherwise a fresh one is drawn. */
