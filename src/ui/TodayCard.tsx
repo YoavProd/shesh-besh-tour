@@ -80,7 +80,16 @@ export function promptOf(p: Puzzle): string {
   return `Your roll: ${Math.max(a, b)}-${Math.min(a, b)}. Find the best play.`;
 }
 
-/** "Today" on the Play tab: today's puzzle, and the week so far as seven dots. Nothing to lose by missing a day. */
+/** The question in a couple of words, for the compact card. */
+function shortPromptOf(p: Puzzle): string {
+  const s = parseItem(p);
+  if (p.kind === 'cube') return s.doubled ? 'Take or pass?' : 'Double or play on?';
+  const [a, b] = s.dice!;
+  return `${Math.max(a, b)}-${Math.min(a, b)} to play`;
+}
+
+/** "Today" on the Play tab: one quiet row. A small board, the question, the week as seven dots, and Solve.
+ *  Nothing to lose by missing a day. */
 export function TodayCard({ profile, onSolve }: { profile: Profile; onSolve: (key: string) => void }) {
   const now = new Date();
   const key = dateKey(now);
@@ -92,50 +101,31 @@ export function TodayCard({ profile, onSolve }: { profile: Profile; onSolve: (ke
   const best = Math.max(bestWeek(daily), week);
   const keys = weekKeys(now);
   const open = () => onSolve(key);
+  const line = result === 'solved' ? 'Solved' : result ? 'Tried today' : shortPromptOf(pz);
   return (
     <section class={`today${result ? ` is-${result}` : ''}`} aria-labelledby="today-h">
-      <header class="today-head">
-        <h2 id="today-h">Puzzle of the day</h2>
-        <span class="today-tag">
-          {pz.theme} · {difficultyText(pz)}
-        </span>
-      </header>
-      <div class="today-body">
-        <button class="today-board" onClick={open} aria-label={`Open the puzzle: ${promptOf(pz)}`} tabIndex={-1}>
-          <MiniBoard pos={s.pos} mirror={profile.bearOff === 'left'} />
-        </button>
-        <div class="today-side">
-          <p class="today-q">{promptOf(pz)}</p>
-          {result && (
-            <p class={`today-done ${result}`}>
-              {result === 'solved' && <IconCheck size={14} />}
-              {result === 'solved' ? 'Solved today' : 'Tried today'}
-            </p>
-          )}
-          <div class="today-act">
-            <button class={result ? 'secondary' : 'primary'} onClick={open}>
-              {result ? 'Look again' : 'Solve'}
-            </button>
-            <small>{result ? 'A new puzzle tomorrow' : 'Same puzzle for everyone today'}</small>
-          </div>
-        </div>
-      </div>
-      <div class="today-week">
-        <ol class="week-dots" aria-label="This week">
+      <button class="today-board" onClick={open} aria-label={`Open the puzzle: ${promptOf(pz)}`} tabIndex={-1}>
+        <MiniBoard pos={s.pos} mirror={profile.bearOff === 'left'} />
+      </button>
+      <div class="today-side">
+        <h2 id="today-h">Daily puzzle</h2>
+        <p class={`today-q${result ? ` ${result}` : ''}`}>
+          {result === 'solved' && <IconCheck size={13} />}
+          {line}
+        </p>
+        <ol class="week-dots" aria-label={`This week: ${week} solved, best week ${best}. Today: ${pz.theme}, ${difficultyText(pz)}`}>
           {keys.map((k, i) => (
             <li
               class={`${daily[k] ?? ''}${k === key ? ' now' : ''}`}
               style={`--i:${i}`}
               aria-label={`${DAY_NAMES[i]}: ${daily[k] === 'solved' ? 'solved' : daily[k] === 'missed' ? 'tried' : k > key ? 'to come' : 'no puzzle'}`}
-            >
-              <span aria-hidden="true">{'MTWTFSS'[i]}</span>
-            </li>
+            />
           ))}
         </ol>
-        <p class="week-count">
-          {week} this week · best week {best}
-        </p>
       </div>
+      <button class={`today-go ${result ? 'secondary' : 'primary'}`} onClick={open}>
+        {result ? 'Again' : 'Solve'}
+      </button>
     </section>
   );
 }

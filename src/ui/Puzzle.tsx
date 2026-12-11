@@ -21,7 +21,7 @@ export function PuzzleScreen({ day, profile, update, onExit }: { day: string; pr
       <button class="icon" aria-label="Back to the lobby" onClick={onExit}>
         <IconChevronLeft size={22} />
       </button>
-      <div class="ctx ls-title">Puzzle of the day</div>
+      <div class="ctx ls-title">Daily puzzle</div>
     </header>
   );
   return (
@@ -32,7 +32,7 @@ export function PuzzleScreen({ day, profile, update, onExit }: { day: string; pr
       header={header}
       count={`${pz.theme} · ${difficultyText(pz)}${answered || round > 0 ? ' · practice' : ''}`}
       nextText="Done"
-      panelName="Puzzle of the day"
+      panelName="Daily puzzle"
       onAnswer={(r) => update((p) => (p.daily?.[day] ? p : { ...p, daily: recordDay(p.daily ?? {}, day, r === 'right' ? 'solved' : 'missed') }))}
       onNext={onExit}
       onRetry={() => setRound(round + 1)}
