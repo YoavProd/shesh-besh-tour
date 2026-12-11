@@ -1,0 +1,62 @@
+/* Motion and polish for the history area (Past games). Loaded after styles.css.
+   Win/loss reads from the word, the glyph and the fill together, never colour alone. Only transform and opacity animate. */
+
+/* Rows arrive in order once each time the list opens (--k is set per row in PastGames.tsx). Total stagger stays under 300ms. */
+.pg-list > li { animation: rise-sm 0.26s var(--ease-out) backwards; animation-delay: min(calc(var(--k, 0) * 36ms), 288ms); }
+
+/* Row: the opponent's monogram leads, the result and the name sit on one line, the score reads as the number first. */
+.pg-row {
+  gap: 12px; min-height: 64px; padding: 10px 12px 10px 10px; align-items: center;
+  transition: background-color 0.18s, border-color 0.2s, transform 0.15s var(--ease-out);
+}
+.pg-row:active { background: var(--surface-3); transform: scale(0.985); }
+.pg-row:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pg-row > svg.icon { color: var(--muted); flex: none; transition: transform 0.2s var(--ease-out); }
+.pg-row:active > svg.icon { transform: translateX(2px); }
+
+.pg-av { width: 40px; height: 40px; font-size: calc(22px * var(--fs, 1)); }
+
+.pg-main { gap: 2px; }
+.pg-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pg-head strong { min-width: 0; }
+.pg-main small { line-height: 16px; }
+
+/* Result pill: a won game is filled gold with a tick, a lost one is hairline-outlined with a cross. */
+.pg-res {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; min-width: 0; padding: 2px 8px 2px 6px;
+  font-size: calc(11px * var(--fs, 1)); line-height: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: transparent; color: var(--muted);
+}
+.pg-res.won { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.pg-res.lost { background: transparent; border-color: var(--line-strong); color: var(--muted); }
+.pg-glyph { flex: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Score: accuracy is the figure to read, PR sits under it. Tabular so the column lines up down the list. */
+.pg-score { display: grid; justify-items: end; align-content: center; min-width: 52px; text-align: right; }
+.pg-score strong { font-size: calc(20px * var(--fs, 1)); line-height: 24px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pg-score small { font-size: calc(12px * var(--fs, 1)); line-height: 16px; }
+
+/* Clear history: a quiet destructive text button at the foot of the list; armed state gets a danger outline. */
+.pg-clear {
+  align-self: center; flex: none; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-pill);
+  background: transparent; color: var(--danger); font: inherit; font-size: calc(14px * var(--fs, 1)); font-weight: 600; letter-spacing: 0; text-transform: none;
+  transition: background-color 0.18s, border-color 0.18s;
+}
+.pg-clear:active { background: var(--surface-3); }
+.pg-clear.on { border-color: var(--danger); }
+.pg-clear:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Empty state: a gold crest, then the copy and one clear next action, rising in order. */
+.pg-empty { gap: 12px; }
+.pg-empty .pg-crest { animation: pop-spring 0.42s var(--ease-spring) backwards; }
+.pg-crest {
+  display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%;
+  color: var(--gold); background: var(--surface-2); border: 1px solid var(--gold);
+  box-shadow: inset 0 0 0 4px var(--surface-1), inset 0 0 0 5px var(--hairline-gold);
+}
+.pg-empty .primary { margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-list > li, .pg-empty .pg-crest, .pg-row, .pg-row > svg.icon { animation: none !important; transition: none !important; }
+  .pg-row:active > svg.icon { transform: none; }
+}

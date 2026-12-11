@@ -2,7 +2,7 @@ import { Fragment } from 'preact';
 import { SPEEDS, toSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { Tween } from './Tween';
-import { AccountGroup } from './Account';
+import { AccountGroup, Ask } from './Account';
 import type { Cloud } from './useCloud';
 import { useState } from 'preact/hooks';
 import {
@@ -36,6 +36,7 @@ import { LessonList } from './Lessons';
 import pkg from '../../package.json';
 import {
   Glyph,
+  IconAlert,
   IconBag,
   IconBook,
   IconChart,
@@ -319,6 +320,10 @@ function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<Lo
 
 const ROUND_NAMES = ['Quarter-finals', 'Semi-finals', 'Final'];
 
+/** Where you stand in each round: won, now, out, or still ahead. */
+type StepState = 'won' | 'now' | 'out' | 'ahead';
+const STEP_WORD: Record<StepState, string> = { won: 'Won', now: 'Now', out: 'Out', ahead: 'Ahead' };
+
 function TourTab(props: LobbyProps) {
   const { profile, update, startChampMatch } = props;
   const c = profile.champ;
@@ -326,8 +331,23 @@ function TourTab(props: LobbyProps) {
 
   if (c) {
     const tier = tierById(c.tier);
-    const roundNo = c.rounds.length - 1;
+    const finished = c.result !== 'playing';
     const blocked = !!profile.game && profile.game.ctx.type !== 'champ';
+    const nextTier = TIERS[TIERS.indexOf(tier) + 1];
+    // rounds[0] is the field; each later entry is the winners of a round. So while playing, the current round is the last
+    // entry; once finished, the last round you played is the one before the final entry.
+    const yourRound = finished ? c.rounds.length - 2 : c.rounds.length - 1;
+    const stepState = (ri: number): StepState =>
+      ri < yourRound ? 'won' : ri > yourRound ? 'ahead' : !finished ? 'now' : c.result === 'champion' ? 'won' : 'out';
+    const roundNo = c.rounds.length - 1;
+    const prizeLine =
+      c.result === 'champion'
+        ? `Prize ${fmt(prizes(tier).first)} coins${nextTier && profile.unlocked.includes(nextTier.id) ? ` · ${nextTier.name} unlocked` : ''}`
+        : c.result === 'runnerUp'
+          ? `Prize ${fmt(prizes(tier).second)} coins`
+          : c.result === 'out'
+            ? 'No prize this time.'
+            : '';
     return (
       <>
         <div class="champ-head">
@@ -335,11 +355,11 @@ function TourTab(props: LobbyProps) {
           <div>
             <strong>{tier.name}</strong>
             <small>
-              First to {tier.length} · prize {fmt(prizes(tier).first)}
+              First to {tier.length} per match · prize {fmt(prizes(tier).first)}
             </small>
           </div>
         </div>
-        {c.result === 'playing' ? (
+        {!finished ? (
           <>
             <button class="primary block" disabled={blocked} onClick={startChampMatch}>
               {profile.game?.ctx.type === 'champ' ? 'Resume match' : `Play ${ROUND_NAMES[roundNo]} vs ${name(champOpponent(c))}`}
@@ -363,45 +383,103 @@ function TourTab(props: LobbyProps) {
                 </>
               )}
             </h2>
+            <p class="result-prize">{prizeLine}</p>
             <button class="primary" onClick={() => update((p) => ({ ...p, champ: null }))}>
               Leave championship
             </button>
           </div>
         )}
+        <ol class="rounds" aria-label="Rounds">
+          {ROUND_NAMES.map((rn, ri) => {
+            const s = stepState(ri);
+            return (
+              <li class={`round-step ${s}`} aria-current={s === 'now' ? 'step' : undefined}>
+                <strong>{rn}</strong>
+                <small>{STEP_WORD[s]}</small>
+              </li>
+            );
+          })}
+        </ol>
         <div class="bracket">
-          {c.rounds.slice(0, 3).map((r, ri) => (
-            <section>
-              <h4>{ROUND_NAMES[ri]}</h4>
-              {pairs(r).map(([a, b]) => {
-                const w = c.rounds[ri + 1];
-                const cls = (id: string) => `${id === 'you' ? 'me ' : ''}${w ? (w.includes(id) ? 'won' : 'lost') : ''}`;
-                return (
-                  <div class="match">
-                    <span class={cls(a)}>{name(a)}</span>
-                    <span class="vs">vs</span>
-                    <span class={cls(b)}>{name(b)}</span>
-                  </div>
-                );
-              })}
-            </section>
-          ))}
+          {ROUND_NAMES.map((rn, ri) => {
+            const lineup = c.rounds[ri]; // who plays this round, once it is set
+            const winners = c.rounds[ri + 1]; // who came through it, once it is played
+            const s = stepState(ri);
+            return (
+              <section class={`round-block ${s}`} key={rn}>
+                <h4>
+                  {rn}
+                  {s === 'now' && <span class="round-tag">Now</span>}
+                </h4>
+                {lineup
+                  ? pairs(lineup).map(([a, b]) => {
+                      const cls = (id: string) => `${id === 'you' ? 'me ' : ''}${winners ? (winners.includes(id) ? 'won' : 'lost') : ''}`;
+                      return (
+                        <div class={`match${a === 'you' || b === 'you' ? ' mine' : ''}`}>
+                          <span class={cls(a)}>{name(a)}</span>
+                          <span class="vs">vs</span>
+                          <span class={cls(b)}>{name(b)}</span>
+                        </div>
+                      );
+                    })
+                  : Array.from({ length: 4 >> ri }, () => (
+                      <div class="match tbd">
+                        <span>TBD</span>
+                        <span class="vs">vs</span>
+                        <span>TBD</span>
+                      </div>
+                    ))}
+              </section>
+            );
+          })}
         </div>
       </>
     );
   }
 
+  const won = (id: string) => profile.stats.titles[id] ?? 0;
+  const isOpen = (id: string) => profile.unlocked.includes(id);
+  // The cup you are working toward: the first one open that you have not won yet.
+  const current = TIERS.find((t) => isOpen(t.id) && !won(t.id));
+  const cupsWon = TIERS.filter((t) => won(t.id) > 0).length;
+  const titleCount = Object.values(profile.stats.titles).reduce((a, b) => a + b, 0);
+  const nextLine = !current
+    ? 'Every cup won. Enter any of them again for the prize.'
+    : profile.coins >= current.fee
+      ? `Next: enter the ${current.name} for ${fmt(current.fee)} coins.`
+      : `Next: ${fmt(current.fee - profile.coins)} more coins to enter the ${current.name}.`;
+
   return (
     <>
       <ResumeBanner {...props} />
       <h3>Championships</h3>
-      <p class="fine">8 players, knockout. Win the cup to unlock the next one. The winner takes 70% of the entry fees, the runner-up 30%.</p>
+      <section class="career" aria-label="Your championships">
+        <div class="career-stats">
+          <div>
+            <small>Cups won</small>
+            <strong>
+              {cupsWon} of {TIERS.length}
+            </strong>
+          </div>
+          <div>
+            <small>Titles</small>
+            <strong>{titleCount}</strong>
+          </div>
+        </div>
+        <div class="meter-track career-track" aria-hidden="true">
+          <span class="meter-fill" style={{ transform: `scaleX(${cupsWon / TIERS.length})` }} />
+        </div>
+        <p class="career-next">{nextLine}</p>
+      </section>
       {TIERS.map((t, i) => {
-        const open = profile.unlocked.includes(t.id);
+        const n = won(t.id);
+        const open = isOpen(t.id);
         const afford = profile.coins >= t.fee;
-        const next = !open && t.id === TIERS.find((x) => !profile.unlocked.includes(x.id))?.id;
+        const state = n ? 'done' : open && t === current ? 'current' : open ? 'open' : 'locked';
         return (
           <button
-            class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`}
+            key={t.id}
+            class={`tile venue tier ${state}${open ? '' : ' locked'}`}
             disabled={!open || !afford}
             onClick={() => {
               sfx('coin');
@@ -411,18 +489,34 @@ function TourTab(props: LobbyProps) {
           >
             <TileIcon icon={tierIcon(t.id)} />
             <span class="tile-main">
-              <strong>{t.name}</strong>
-              <small>
-                Entry {fmt(t.fee)} · first to {t.length} · win {fmt(prizes(t).first)}
+              <span class="tier-title">
+                <strong>{t.name}</strong>
+                {n > 0 && <span class="tier-badge done">{n > 1 ? `Champion ×${n}` : 'Champion'}</span>}
+                {state === 'current' && <span class="tier-badge">Next</span>}
+              </span>
+              <span class="tier-prize">
+                <small>Prize</small>
+                <b>{fmt(prizes(t).first)}</b>
+              </span>
+              <small class="tier-facts">
+                Entry {fmt(t.fee)} · first to {t.length}
               </small>
-              <small>{open ? `${t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field` : `Win the ${TIERS[i - 1].name} to unlock`}</small>
+              {open ? (
+                <small>{t.levels.map((l) => LEVEL_NAMES[l]).join(' & ')} field</small>
+              ) : (
+                <small>Win the {TIERS[i - 1]?.name} to unlock</small>
+              )}
               {open && !afford && <Meter ratio={profile.coins / t.fee} label={`${fmt(t.fee - profile.coins)} more to enter`} />}
             </span>
             <span class="tile-side">
               {!open ? (
                 <IconLock size={16} />
               ) : afford ? (
-                'Enter ›'
+                n ? (
+                  'Play again ›'
+                ) : (
+                  'Enter ›'
+                )
               ) : (
                 'Need coins'
               )}
@@ -430,6 +524,7 @@ function TourTab(props: LobbyProps) {
           </button>
         );
       })}
+      <p class="fine">8 players, knockout. Win the cup to unlock the next one. The winner takes 70% of the entry fees, the runner-up 30%.</p>
     </>
   );
 }
@@ -545,11 +640,18 @@ function ShopTab({ profile, update }: LobbyProps) {
     ['checkers', 'Checkers'],
     ['dice', 'Dice'],
   ];
-  const [confirming, setConfirming] = useState<string | null>(null); // the item waiting for "Confirm"
+  const [confirming, setConfirming] = useState<string | null>(null); // the item waiting for the buy dialog's answer
   const [fresh, setFresh] = useState<string | null>(null); // the item just bought or used: its card acknowledges it once
   const equip = (kind: ItemKind, id: string) => {
     setFresh(id);
     update((p) => ({ ...p, equip: { ...p.equip, [kind]: id } }));
+  };
+  const pending = confirming ? ITEMS.find((i) => i.id === confirming) : undefined;
+  const buy = (item: Item, kind: ItemKind) => {
+    sfx('coin');
+    setConfirming(null);
+    setFresh(item.id);
+    update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
   };
   return (
     <>
@@ -576,23 +678,6 @@ function ShopTab({ profile, update }: LobbyProps) {
                       <button class="secondary small" onClick={() => equip(kind, item.id)}>
                         Use
                       </button>
-                    ) : confirming === item.id ? (
-                      <div class="shop-confirm" role="group" aria-label={`Confirm buying ${item.name}`}>
-                        <button
-                          class="price small"
-                          onClick={() => {
-                            sfx('coin');
-                            setConfirming(null);
-                            setFresh(item.id);
-                            update((p) => ({ ...p, coins: p.coins - item.price, owned: [...p.owned, item.id], equip: { ...p.equip, [kind]: item.id } }));
-                          }}
-                        >
-                          Confirm · {fmt(item.price)}
-                        </button>
-                        <button class="secondary small" onClick={() => setConfirming(null)}>
-                          Cancel
-                        </button>
-                      </div>
                     ) : (
                       <button class="price small" disabled={!afford} aria-label={`Buy ${item.name} for ${fmt(item.price)} coins`} onClick={() => setConfirming(item.id)}>
                         {afford ? <IconCoin size={14} /> : <IconLock size={14} />} {fmt(item.price)}
@@ -608,6 +693,27 @@ function ShopTab({ profile, update }: LobbyProps) {
           </div>
         </Fragment>
       ))}
+      {pending && (
+        <div class="overlay" onClick={() => setConfirming(null)}>
+          <div class="card buy-card" role="alertdialog" aria-modal="true" aria-label={`Buy ${pending.name}`} onClick={(e) => e.stopPropagation()}>
+            <div class="buy-stage">
+              <Swatch item={pending} />
+            </div>
+            <h2>Buy {pending.name}?</h2>
+            <p>
+              {fmt(pending.price)} coins. You will have {fmt(profile.coins - pending.price)} left.
+            </p>
+            <div class="row">
+              <button class="secondary" onClick={() => setConfirming(null)}>
+                Cancel
+              </button>
+              <button class="primary" onClick={() => buy(pending, pending.kind)}>
+                Buy for {fmt(pending.price)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -617,6 +723,8 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
   const [share, setShare] = useState(getConsent() === 'on');
+  const [pendingRestore, setPendingRestore] = useState<Profile | null>(null); // a backup waiting for the player's yes
+  const [resetAsk, setResetAsk] = useState(false);
   const records = Object.entries(s.vsBot).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1]));
 
   const copy = async () => {
@@ -633,15 +741,18 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
   const restore = () => {
     const p = importCode(code);
     if (!p) return setMsg("That backup code isn't valid. Make sure you copied all of it.");
-    if (confirm(`Replace your progress with this backup (${fmt(p.coins)} coins)?`)) {
-      update((cur) => ({ ...p, history: carryHistory(cur, p) })); // a backup has no past games: keep this device's
-      setCode('');
-      setMsg('Progress restored.');
-    }
+    setPendingRestore(p);
+  };
+  const applyRestore = (p: Profile) => {
+    update((cur) => ({ ...p, history: carryHistory(cur, p) })); // a backup has no past games: keep this device's
+    setPendingRestore(null);
+    setCode('');
+    setMsg('Progress restored.');
   };
 
   const pct = s.games ? Math.round((100 * s.wins) / s.games) : 0;
   const tours = Object.values(s.titles).reduce((a, b) => a + b, 0);
+  const speedIndex = SPEEDS.findIndex((x) => x.id === toSpeed(profile.gameSpeed));
 
   return (
     <>
@@ -744,7 +855,7 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
             ))}
           </div>
         </Row>
-        <Row title="Text size" hint="Makes text larger across the whole app." as="div">
+        <Row title="Text size" hint="Makes text larger across the whole app." as="div" stack>
           <div class="set-seg" role="radiogroup" aria-label="Text size" style="--n:3" data-i={Math.max(0, [100, 118, 136].indexOf(profile.textSize))}>
             {([[100, 'Normal'], [118, 'Large'], [136, 'Larger']] as const).map(([v, name]) => (
               <button role="radio" aria-checked={profile.textSize === v} class={profile.textSize === v ? 'on' : ''} onClick={() => update((p) => ({ ...p, textSize: v }))}>
@@ -753,8 +864,8 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
             ))}
           </div>
         </Row>
-        <Row title="Game speed" hint="How fast the bot plays and the dice and checkers move." as="div">
-          <div class="set-seg" role="radiogroup" aria-label="Game speed">
+        <Row title="Game speed" hint="How fast the bot plays and the dice and checkers move." as="div" stack>
+          <div class="set-seg" role="radiogroup" aria-label="Game speed" style={`--n:${SPEEDS.length}`} data-i={speedIndex}>
             {SPEEDS.map((s) => (
               <button role="radio" aria-checked={toSpeed(profile.gameSpeed) === s.id} class={toSpeed(profile.gameSpeed) === s.id ? 'on' : ''} onClick={() => update((p) => ({ ...p, gameSpeed: s.id }))}>
                 {s.name}
@@ -811,26 +922,52 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
         </Row>
       </Group>
 
-      <h3>Backup</h3>
-      <p class="fine">Progress lives on this phone. A backup code lets you restore it if the app's data gets cleared.</p>
-      <div class="row">
-        <button class="secondary" onClick={copy}>
-          Copy backup code
-        </button>
-        <button class="secondary" onClick={restore} disabled={!code.trim()}>
-          Restore
-        </button>
-      </div>
-      <textarea placeholder="Paste a backup code to restore" value={code} onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)} />
-      {msg && <p class="fine">{msg}</p>}
-      <button
-        class="danger"
-        onClick={() => {
-          if (confirm('Erase all progress and start over with 1,000 coins? This cannot be undone.')) update(() => newProfile());
-        }}
-      >
-        Reset progress
-      </button>
+      <Group title="Backup">
+        <Row title="Backup code" hint="Progress lives on this phone. A backup code lets you restore it if the app's data gets cleared." as="div" stack>
+          <button class="secondary small" onClick={copy}>
+            Copy backup code
+          </button>
+        </Row>
+        <Row title="Restore" hint="Paste a backup code to replace the progress on this phone." as="div" stack>
+          <textarea placeholder="Paste a backup code to restore" aria-label="Backup code" value={code} onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)} />
+          <button class="secondary small" onClick={restore} disabled={!code.trim()}>
+            Restore
+          </button>
+        </Row>
+      </Group>
+      {msg && <p class="fine" role="status">{msg}</p>}
+
+      <Group title="Danger zone" tone="danger">
+        <Row title="Reset progress" hint="Erases everything on this phone and starts over with 1,000 coins. This cannot be undone." as="div" stack>
+          <button class="danger small" onClick={() => setResetAsk(true)}>
+            Reset progress
+          </button>
+        </Row>
+      </Group>
+      {pendingRestore && (
+        <Ask
+          icon={IconClipboard}
+          title="Restore backup?"
+          body={`Replace your progress with this backup (${fmt(pendingRestore.coins)} coins)?`}
+          ok="Restore"
+          onOk={() => applyRestore(pendingRestore)}
+          onCancel={() => setPendingRestore(null)}
+        />
+      )}
+      {resetAsk && (
+        <Ask
+          icon={IconAlert}
+          title="Reset progress?"
+          body="Erase all progress and start over with 1,000 coins? This cannot be undone."
+          ok="Erase and start over"
+          danger
+          onOk={() => {
+            setResetAsk(false);
+            update(() => newProfile());
+          }}
+          onCancel={() => setResetAsk(false)}
+        />
+      )}
 
       <h3>About</h3>
       <p class="fine">
@@ -847,20 +984,20 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
 }
 
 /** A titled card of settings rows. */
-function Group({ title, children }: { title?: string; children: ComponentChildren }) {
+function Group({ title, tone, children }: { title?: string; tone?: 'danger'; children: ComponentChildren }) {
   return (
     <>
-      {title && <h3>{title}</h3>}
-      <div class="set-group">{children}</div>
+      {title && <h3 class={tone === 'danger' ? 'danger-title' : undefined}>{title}</h3>}
+      <div class={`set-group${tone ? ` ${tone}` : ''}`}>{children}</div>
     </>
   );
 }
 
 /** One setting: a title, an optional line of explanation, and its control on the right. A label, so tapping anywhere on the row flips its switch. */
-function Row({ title, hint, sub, as, children }: { title: string; hint?: string; sub?: boolean; as?: 'div'; children: ComponentChildren }) {
+function Row({ title, hint, sub, as, stack, children }: { title: string; hint?: string; sub?: boolean; as?: 'div'; stack?: boolean; children: ComponentChildren }) {
   const Tag = as ?? 'label';
   return (
-    <Tag class={`set-row${sub ? ' sub' : ''}`}>
+    <Tag class={`set-row${sub ? ' sub' : ''}${stack ? ' stack' : ''}`}>
       <span class="set-text">
         <strong>{title}</strong>
         {hint && <small>{hint}</small>}

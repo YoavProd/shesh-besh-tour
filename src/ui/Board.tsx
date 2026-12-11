@@ -183,7 +183,9 @@ function Die({ x, y, value, used, size, spin = false, idle = false }: { x: numbe
   return (
     <g class={`die${used ? ' used' : ''}${idle ? ' idle' : ''}`} transform={`translate(${x},${y})`}>
       <g class={spin ? 'die-roll' : ''}>
+        <rect class="die-under" x={-size / 2} y={-size / 2 + size * 0.07} width={size} height={size} rx={size * 0.2} />
         <rect x={-size / 2} y={-size / 2} width={size} height={size} rx={size * 0.2} />
+        <rect class="die-bevel" x={-size / 2 + 0.5} y={-size / 2 + 0.5} width={size - 1} height={size - 1} rx={size * 0.2} />
         {DOTS[shown].map(([dx, dy]) => (
           <circle cx={dx * size * 0.26} cy={dy * size * 0.26} r={size * 0.09} />
         ))}
@@ -195,7 +197,10 @@ function Die({ x, y, value, used, size, spin = false, idle = false }: { x: numbe
 function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner: Player; cls?: string; label?: number }) {
   return (
     <g class={`checker p${owner} ${cls}`} transform={`translate(${x},${y})`}>
+      {!cls.includes('ghost') && <circle r={R * 1.28} cx={R * 0.1} cy={R * 0.2} class="shadow" />}
+      {cls.includes('selected') && <circle r={R * 1.9} class="halo" />}
       <circle r={R} class="body" />
+      <circle r={R * 0.5} cx={-R * 0.3} cy={-R * 0.34} class="spec" />
       <circle r={R * 0.62} class="ring" />
       {label !== undefined && (
         <text y={4.5} text-anchor="middle">
@@ -307,7 +312,7 @@ export function Board(props: BoardProps) {
       <polygon
         key={`pt${i}`}
         points={`${x + 1},${base} ${x + CW - 1},${base} ${x + CW / 2},${tip}`}
-        class={`point ${i % 2 ? 'a' : 'b'}${dests.includes(pip) ? ' target' : ''}${marks.includes(pip) ? ' marked' : ''}`}
+        class={`point ${top ? 'up' : 'dn'} ${i % 2 ? 'a' : 'b'}${dests.includes(pip) ? ' target' : ''}${marks.includes(pip) ? ' marked' : ''}`}
       />,
     );
   }
@@ -331,7 +336,7 @@ export function Board(props: BoardProps) {
   const ghosts = dests.map((pip) => {
     const [gx, gy] = topSpot(pos, 0, pip, pip === OFF ? 1 : own(pos, 0, pip) > 0 ? 1 : 0);
     return pip === OFF ? (
-      <rect key={`g${pip}`} x={X(trayX + 3, TW - 6)} y={gy - 4} width={TW - 6} height={8} rx={2} class="slab p0 ghost" />
+      <rect key={`g${pip}`} x={X(trayX + 3, TW - 6)} y={gy - 4.6} width={TW - 6} height={9.2} rx={2.5} class="slab p0 ghost" />
     ) : (
       <Checker key={`g${pip}`} x={gx} y={gy} owner={0} cls="ghost" />
     );
@@ -341,7 +346,7 @@ export function Board(props: BoardProps) {
   for (const owner of [0, 1] as Player[]) {
     for (let k = 0; k < pos.off[owner]; k++) {
       const [, y] = spotXY(owner, OFF, k, 0);
-      slabs.push(<rect key={`o${owner}-${k}`} x={X(trayX + 3, TW - 6)} y={y - 4} width={TW - 6} height={8} rx={2} class={`slab p${owner}`} />);
+      slabs.push(<rect key={`o${owner}-${k}`} x={X(trayX + 3, TW - 6)} y={y - 4.6} width={TW - 6} height={9.2} rx={2.5} class={`slab p${owner}`} />);
     }
   }
 
@@ -390,6 +395,75 @@ export function Board(props: BoardProps) {
           <stop offset="45%" class="die-a" />
           <stop offset="100%" class="die-b" />
         </linearGradient>
+        <linearGradient id="frame-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="fr-a" />
+          <stop offset="100%" class="fr-b" />
+        </linearGradient>
+        <linearGradient id="bar-grad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" class="bar-a" />
+          <stop offset="50%" class="bar-b" />
+          <stop offset="100%" class="bar-a" />
+        </linearGradient>
+        <linearGradient id="tray-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="tray-a" />
+          <stop offset="100%" class="tray-b" />
+        </linearGradient>
+        <linearGradient id="pt-up" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="pt-a" />
+          <stop offset="100%" class="pt-z" />
+        </linearGradient>
+        <linearGradient id="pt-dn" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" class="pt-a" />
+          <stop offset="100%" class="pt-z" />
+        </linearGradient>
+        <linearGradient id="pt-tg-up" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="tg-a" />
+          <stop offset="100%" class="tg-z" />
+        </linearGradient>
+        <linearGradient id="pt-tg-dn" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" class="tg-a" />
+          <stop offset="100%" class="tg-z" />
+        </linearGradient>
+        <linearGradient id="sl0" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="g0a" />
+          <stop offset="100%" class="g0b" />
+        </linearGradient>
+        <linearGradient id="sl1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="g1a" />
+          <stop offset="100%" class="g1b" />
+        </linearGradient>
+        <linearGradient id="cube-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="cb-a" />
+          <stop offset="100%" class="cb-b" />
+        </linearGradient>
+        <radialGradient id="vig" cx="50%" cy="50%" r="72%">
+          <stop offset="55%" class="vig-a" />
+          <stop offset="100%" class="vig-b" />
+        </radialGradient>
+        <radialGradient id="csh" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" class="sh-a" />
+          <stop offset="60%" class="sh-b" />
+          <stop offset="100%" class="sh-z" />
+        </radialGradient>
+        <radialGradient id="spec" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" class="sp-a" />
+          <stop offset="100%" class="sp-z" />
+        </radialGradient>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" class="ha-a" />
+          <stop offset="58%" class="ha-b" />
+          <stop offset="100%" class="ha-z" />
+        </radialGradient>
+        <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle class="grain-dot" cx="1" cy="1.4" r="0.45" />
+          <circle class="grain-dot" cx="4.1" cy="3.8" r="0.5" />
+          <circle class="grain-dot" cx="2.7" cy="5.1" r="0.35" />
+          <circle class="grain-dot" cx="5.3" cy="0.7" r="0.3" />
+        </pattern>
+        <pattern id="wood" width="96" height="14" patternUnits="userSpaceOnUse">
+          <path class="wood-line" d="M0,4 C20,1.5 44,6.5 68,3.5 S96,4 96,4" />
+          <path class="wood-line" d="M0,11 C22,8.5 40,12.5 64,10 S96,11 96,11" />
+        </pattern>
         <radialGradient id="g0" cx="35%" cy="30%" r="75%">
           <stop offset="0%" class="g0a" />
           <stop offset="100%" class="g0b" />
@@ -406,8 +480,13 @@ export function Board(props: BoardProps) {
         </marker>
       </defs>
       <rect width={VIEW_W} height={VIEW_H} rx={14} class="frame" />
+      <rect width={VIEW_W} height={VIEW_H} rx={14} class="wood" />
       <rect x={X(M, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
       <rect x={X(barX + BW, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt" />
+      <rect x={X(M, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt-shade" />
+      <rect x={X(barX + BW, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="felt-shade" />
+      <rect x={X(M, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="grain" />
+      <rect x={X(barX + BW, 6 * CW)} y={M} width={6 * CW} height={VIEW_H - 2 * M} rx={3} class="grain" />
       <rect x={X(barX + BW, 6 * CW)} y={MID + 4} width={6 * CW} height={PH + MIDH / 2 - 4} class="home" />
       <rect x={X(barX, BW)} y={M} width={BW} height={VIEW_H - 2 * M} class="bar" />
       <rect x={X(trayX, TW)} y={M} width={TW} height={VIEW_H - 2 * M} rx={4} class={`tray${offTarget ? ' target' : ''}`} />
@@ -426,6 +505,7 @@ export function Board(props: BoardProps) {
       {diceEls}
       <g class={`cube${canDouble ? ' can' : ''}${cubeOff ? ' off' : ''}`} transform={`translate(${X(trayX + TW / 2)},${cubeY})`}>
         <g class="cube-face" key={cube.value}>
+          <rect class="cube-under" x={-13} y={-11} width={26} height={26} rx={5} />
           <rect x={-13} y={-13} width={26} height={26} rx={5} />
           <text y={5.5} text-anchor="middle">
             {cube.value === 1 ? 64 : cube.value}

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Summary } from '../cloud/sync';
 import type { Cloud } from './useCloud';
+import { Glyph, IconAlert, IconClipboard, IconComponent, IconUser } from './icons';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, one: string) => `${fmt(n)} ${one}${n === 1 ? '' : 's'}`;
@@ -23,10 +24,53 @@ function statusLine(c: Cloud): string {
   return '';
 }
 
+/**
+ * An in-app confirmation in the card system: a crest, a title, one line of explanation, Cancel and one action.
+ * Replaces the browser's confirm(), which looks nothing like the rest of the app. Danger actions get the red fill.
+ */
+export function Ask({
+  icon,
+  title,
+  body,
+  ok,
+  danger,
+  onOk,
+  onCancel,
+}: {
+  icon: IconComponent;
+  title: string;
+  body: string;
+  ok: string;
+  danger?: boolean;
+  onOk: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div class="overlay" onClick={onCancel}>
+      <div class={`card ask-card${danger ? ' danger' : ''}`} role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div class="card-icon crest" aria-hidden="true">
+          <Glyph icon={icon} size={26} />
+        </div>
+        <h2>{title}</h2>
+        <p>{body}</p>
+        <div class="row">
+          <button class="secondary" onClick={onCancel}>
+            Cancel
+          </button>
+          <button class={danger ? 'danger-solid' : 'primary'} onClick={onOk}>
+            {ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Me tab: who you are and where your progress lives. */
 export function AccountGroup({ cloud }: { cloud: Cloud }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<'out' | 'del' | null>(null);
   if (!cloud.enabled) return null;
   const a = cloud.account;
 
@@ -52,13 +96,13 @@ export function AccountGroup({ cloud }: { cloud: Cloud }) {
     );
 
   const out = async () => {
-    if (!confirm('Sign out? Your progress stays in your account, and this device starts over as a guest.')) return;
+    setAsk(null);
     setBusy(true);
     setMsg((await cloud.signOut()) ?? '');
     setBusy(false);
   };
   const del = async () => {
-    if (!confirm('Delete your account and the progress saved in it? This cannot be undone. Progress on this device stays, as a guest.')) return;
+    setAsk(null);
     setBusy(true);
     const e = await cloud.deleteAccount();
     setBusy(false);
@@ -87,10 +131,10 @@ export function AccountGroup({ cloud }: { cloud: Cloud }) {
           )}
         </div>
         <div class="acct-actions">
-          <button class="secondary small" disabled={busy} onClick={out}>
+          <button class="secondary small" disabled={busy} onClick={() => setAsk('out')}>
             Sign out
           </button>
-          <button class="ghost small danger-text" disabled={busy} onClick={del}>
+          <button class="ghost small danger-text" disabled={busy} onClick={() => setAsk('del')}>
             Delete account
           </button>
         </div>
@@ -99,6 +143,27 @@ export function AccountGroup({ cloud }: { cloud: Cloud }) {
         <p class="fine" role="status">
           {msg}
         </p>
+      )}
+      {ask === 'out' && (
+        <Ask
+          icon={IconUser}
+          title="Sign out?"
+          body="Your progress stays in your account, and this device starts over as a guest."
+          ok="Sign out"
+          onOk={out}
+          onCancel={() => setAsk(null)}
+        />
+      )}
+      {ask === 'del' && (
+        <Ask
+          icon={IconAlert}
+          title="Delete your account?"
+          body="Delete your account and the progress saved in it? This cannot be undone. Progress on this device stays, as a guest."
+          ok="Delete account"
+          danger
+          onOk={del}
+          onCancel={() => setAsk(null)}
+        />
       )}
     </>
   );
@@ -132,6 +197,9 @@ export function SyncChoice({ cloud }: { cloud: Cloud }) {
   return (
     <div class="overlay">
       <div class="card sync-choice" aria-busy={busy}>
+        <div class="card-icon crest" aria-hidden="true">
+          <Glyph icon={IconClipboard} size={26} />
+        </div>
         <h2>Which progress?</h2>
         <p>This device and your account both have progress. Pick the one to keep; the other is replaced.</p>
         <Copy title="Your account" s={c.cloud} onPick={() => pick('cloud')} primary />

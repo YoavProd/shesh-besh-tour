@@ -14,6 +14,11 @@ import './motion/lobby.css';
 import './motion/learn.css';
 import './motion/review.css';
 import './motion/game.css';
+import './motion/board.css';
+import './motion/history.css';
+import './motion/settings.css';
+import './motion/desktop.css';
+import './motion/mobile.css';
 
 // Check for a new version on every launch/return to the app, and reload once it takes over,
 // so players never keep seeing a stale offline copy.

@@ -1,0 +1,150 @@
+/* Motion and polish for the settings area, the Tour tab's career ladder, and the app's dialogs.
+   Loaded after lobby.css. Mobile portrait first (375 to 430 wide); landscape only has to not break. */
+
+/* ---------- dialogs: the card system (crest, title, one line, two buttons) ---------- */
+/* Dialogs rendered inside a tab pane use a plain fade; the pane's staggered rise is for its content only. */
+.tab-pane > .overlay { animation: fade 0.2s ease; }
+.card.ask-card, .card.buy-card { width: min(340px, 100%); }
+.card.ask-card .card-icon.crest, .card.sync-choice .card-icon.crest {
+  width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--gold); color: var(--gold); background: var(--surface-1);
+  box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px var(--hairline-gold);
+}
+.card.ask-card.danger .card-icon.crest {
+  border-color: var(--danger); color: var(--danger);
+  box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px color-mix(in srgb, var(--danger) 40%, transparent);
+}
+/* Buttons stack full width, the action above Cancel so both sit in thumb reach. */
+.card.ask-card .row, .card.buy-card .row { flex-direction: column-reverse; gap: 8px; margin-top: 16px; }
+.card.ask-card .row > button, .card.buy-card .row > button { width: 100%; min-height: 44px; }
+button.danger-solid {
+  background: var(--danger); color: var(--surface-0); border: 1px solid var(--danger);
+  font-size: calc(11px * var(--fs, 1)); line-height: 14px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+  border-radius: var(--radius-pill); padding: 12px 16px;
+}
+.buy-stage { display: grid; place-items: center; width: min(164px, 60%); margin: 0 auto 12px; }
+.buy-stage > svg, .buy-stage .swatch { display: block; width: 100%; height: auto; }
+.card.buy-card p { font-variant-numeric: tabular-nums; }
+
+/* ---------- Tour: the career ladder ---------- */
+.pane-tour .career {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l);
+  box-shadow: var(--elevation-1); padding: 14px 16px 14px; margin: 4px 0 14px;
+}
+.pane-tour .career-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pane-tour .career-stats > div { min-width: 0; }
+.pane-tour .career-stats small {
+  display: block; font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+}
+.pane-tour .career-stats strong {
+  display: block; margin-top: 4px; font-family: var(--font-display); font-weight: 500; font-size: calc(28px * var(--fs, 1)); line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pane-tour .career-track { margin-top: 14px; }
+.pane-tour .career-next { margin: 10px 0 0; font-size: calc(14px * var(--fs, 1)); line-height: 1.4; color: var(--muted); }
+
+/* Each cup is a step: a gold spine links the crests; a won cup fills its crest. */
+.pane-tour .tile.tier { position: relative; }
+.pane-tour .tile.tier:has(+ .tile.tier)::after {
+  content: ''; position: absolute; left: 38px; top: 100%; width: 2px; height: 10px; background: var(--line-strong);
+}
+.pane-tour .tile.tier.done:has(+ .tile.tier)::after { background: var(--gold); }
+.pane-tour .tile.tier.done .tile-icon { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); border-color: var(--gold-lo); color: var(--on-gold); }
+.pane-tour .tile.tier.current { border-color: var(--line-strong); box-shadow: inset 0 0 0 1px var(--hairline-gold), var(--elevation-1); }
+.pane-tour .tile.tier.current .tile-icon { box-shadow: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4px var(--hairline-gold); }
+.pane-tour .tile.tier .tier-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.pane-tour .tile.tier .tier-badge {
+  display: inline-flex; align-items: center; min-height: 20px; padding: 3px 8px; border-radius: var(--radius-pill);
+  border: 1px solid var(--gold); color: var(--ink); background: var(--surface-1);
+  font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1; white-space: nowrap;
+}
+.pane-tour .tile.tier .tier-badge.done { background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); border-color: var(--gold-lo); color: var(--on-gold); }
+.pane-tour .tile.tier .tier-prize { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+.pane-tour .tile.tier .tier-prize small {
+  font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+}
+.pane-tour .tile.tier .tier-prize b { font-size: calc(22px * var(--fs, 1)); line-height: 1; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pane-tour .tile.tier.locked .tier-prize b { color: var(--muted); }
+.pane-tour .tile.tier .tier-facts { overflow-wrap: anywhere; }
+.pane-tour .tile.tier .meter { margin-top: 4px; }
+
+/* Rounds: the three steps to the cup, with where you stand in each. */
+.pane-tour .rounds { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pane-tour .round-step {
+  min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px 8px; border-top: 3px solid var(--line);
+}
+.pane-tour .round-step strong { font-size: calc(13px * var(--fs, 1)); line-height: 1.2; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.pane-tour .round-step small { font-size: calc(10px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.pane-tour .round-step.won { border-top-color: var(--gold); }
+.pane-tour .round-step.won strong { color: var(--ink); }
+.pane-tour .round-step.won small { color: var(--ink-muted); }
+.pane-tour .round-step.now { border-top-color: var(--gold-hi); }
+.pane-tour .round-step.now strong { color: var(--ink); }
+.pane-tour .round-step.now small { color: var(--gold); }
+.pane-tour .round-step.out { border-top-color: var(--danger); }
+.pane-tour .round-step.out small { color: var(--danger); }
+.pane-tour .round-block.ahead h4 { color: var(--muted); opacity: 0.8; }
+.round-tag {
+  display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-pill);
+  border: 1px solid var(--gold); color: var(--ink); font-size: calc(10px * var(--fs, 1)); letter-spacing: 0.14em; line-height: 1.2;
+}
+.pane-tour .match.mine { background: var(--surface-2); border-color: var(--line-strong); box-shadow: inset 0 0 0 1px var(--hairline-gold); }
+.pane-tour .match.tbd { border-style: dashed; }
+.pane-tour .match.tbd span:not(.vs) { color: var(--muted); font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.14em; }
+.result-prize { margin: 0 0 12px; color: var(--ink-muted); font-size: calc(14px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+
+/* ---------- Me: settings as a grouped page ---------- */
+/* Rows: at least 52px tall; a stacked row puts its label above a full-width control. */
+.pane-me .set-row { min-height: 52px; }
+.pane-me label.set-row:active { background: var(--surface-2); }
+.pane-me .set-row.stack { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px; }
+.pane-me .set-row.stack .set-text { flex: none; }
+.pane-me .set-row.stack > button { width: 100%; min-height: 44px; margin: 0; }
+.pane-me .set-row.stack > button.danger { width: 100%; }
+.pane-me .set-row.stack > textarea {
+  width: 100%; min-height: 96px; padding: 10px 12px; resize: vertical;
+  background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+  font-size: calc(14px * var(--fs, 1)); line-height: 1.4;
+}
+.pane-me .set-row.stack > .set-seg { width: 100%; margin: 0; }
+.pane-me .set-select { min-height: 44px; }
+
+/* Segmented controls: equal columns, so the gold thumb lands exactly on each option. */
+.pane-me .set-seg { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); position: relative; isolation: isolate; }
+.pane-me .set-seg button { min-width: 0; min-height: 44px; padding: 8px 6px; white-space: nowrap; }
+.pane-me .set-seg::before {
+  content: ''; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px;
+  width: calc((100% - 4px) / var(--n, 2)); border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  transition: transform 0.36s var(--ease-out);
+}
+.pane-me .set-seg[data-i="0"]::before { transform: translateX(0); }
+.pane-me .set-seg[data-i="1"]::before { transform: translateX(100%); }
+.pane-me .set-seg[data-i="2"]::before { transform: translateX(200%); }
+.pane-me .set-seg[data-i="3"]::before { transform: translateX(300%); }
+
+/* Switches: the thumb glides, and presses swell it a little before it settles. */
+.switch::after { transform: translateX(0); transition: transform 0.32s var(--ease-out), background 0.2s; }
+.switch:checked::after { transform: translateX(18px); }
+.switch:active::after { transform: scale(1.12); }
+.switch:checked:active::after { transform: translateX(18px) scale(1.12); }
+
+/* Danger zone: a red-edged group and a heading in danger ink. The reset is an outlined button; its confirm is solid. */
+.tab-body h3.danger-title { color: var(--danger); }
+.pane-me .set-group.danger { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+
+/* The guest disc and account actions keep their own look; these are the only tweaks to them. */
+.pane-me .acct-actions button { min-height: 44px; }
+
+/* ---------- landscape: the spine has no room; the tour grid carries the ladder ---------- */
+@media (orientation: landscape) and (max-height: 600px) {
+  .pane-tour .tile.tier::after { display: none; }
+  .pane-tour .career { margin-top: 0; }
+}
+
+/* ---------- reduced motion: every transition and animation added here ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch::after, .pane-me .set-seg::before, .tab-pane > .overlay { transition: none !important; animation: none !important; }
+  .pane-me label.set-row:active { background: none; }
+}
