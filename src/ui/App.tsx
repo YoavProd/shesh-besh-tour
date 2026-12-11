@@ -16,6 +16,9 @@ import { SignIn } from './SignIn';
 import { SyncChoice } from './Account';
 import { clearSharedFromUrl, loadShared, sharedIdFromUrl } from '../cloud/share';
 import type { LastReview } from '../review';
+import { carryHistory } from '../history';
+import { isFresh } from '../cloud/sync';
+import { PastGames } from './PastGames';
 
 const BUSY = 'Finish your current game first.';
 
@@ -36,7 +39,7 @@ export function App() {
   // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
   const [sharedId] = useState(sharedIdFromUrl);
   const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared' | 'history'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
@@ -48,9 +51,9 @@ export function App() {
   /** The cloud copy replaces this device's profile (never mid-game: it waits for the next pull). */
   const applyCloud = (p: Profile): boolean => {
     if (screenRef.current === 'game') return false;
-    ref.current = p;
-    saveProfile(p);
-    setProfile(p);
+    ref.current = { ...p, history: isFresh(p) ? [] : carryHistory(ref.current, p) }; // the cloud copy has no past games: keep this device's (a blank profile, as after signing out, starts clean)
+    saveProfile(ref.current);
+    setProfile(ref.current);
     return true;
   };
   const cloud = useCloud(() => ref.current, applyCloud);
@@ -103,7 +106,9 @@ export function App() {
     setScreen('game');
   };
 
+  const [picked, setPicked] = useState<LastReview | null>(null); // a game opened from Past games
   const openReview = () => {
+    setPicked(null);
     track('review_opened');
     setScreen('review');
   };
@@ -186,8 +191,19 @@ export function App() {
         <Drill profile={profile} update={update} onExit={() => setScreen('lobby')} />
       ) : screen === 'blunders' ? (
         <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
-      ) : screen === 'review' && profile.lastReview ? (
-        <Review lr={profile.lastReview} mirror={profile.bearOff === 'left'} onExit={() => setScreen('lobby')} />
+      ) : screen === 'history' ? (
+        <PastGames
+          history={profile.history}
+          onExit={() => setScreen('lobby')}
+          onOpen={(lr) => {
+            track('review_opened', { source: 'history' });
+            setPicked(lr);
+            setScreen('review');
+          }}
+          onClear={() => update((p) => ({ ...p, history: [] }))}
+        />
+      ) : screen === 'review' && (picked ?? profile.lastReview) ? (
+        <Review lr={(picked ?? profile.lastReview)!} mirror={profile.bearOff === 'left'} onExit={() => setScreen(picked ? 'history' : 'lobby')} />
       ) : screen === 'shared' ? (
         shared && shared !== 'offline' ? (
           <Review lr={shared} mirror={profile.bearOff === 'left'} onExit={closeShared} shared />
@@ -241,6 +257,7 @@ export function App() {
           startFromIds={startFromIds}
           reviewLast={openReview}
           openLog={() => setScreen('blunders')}
+          openHistory={() => setScreen('history')}
           openDrill={() => setScreen('drill')}
           openLesson={(id) => {
             setLessonId(id);

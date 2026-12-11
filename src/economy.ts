@@ -7,6 +7,7 @@ import { DICE_VERSION, makeSeed } from './engine/dice';
 import type { RollEntry } from './dice-stats';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
+import { migrateHistory, withoutHistory } from './history';
 import { LogEntry, logGame } from './blunderLog';
 import type { LessonProgress } from './lessons/types';
 
@@ -218,6 +219,8 @@ export interface Profile {
   champ: Champ | null;
   /** The most recent finished game with rated moves (any mode), kept for review. */
   lastReview: LastReview | null;
+  /** The last 10 finished, reviewable games, newest first. Device-local: not part of the cloud copy or backup codes. */
+  history: LastReview[];
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
@@ -250,6 +253,7 @@ export const newProfile = (): Profile => ({
   game: null,
   champ: null,
   lastReview: null,
+  history: [],
   blunders: [],
   drill: {},
   lessons: {},
@@ -371,7 +375,7 @@ export function loadProfile(): Profile {
     if (raw) {
       const saved = JSON.parse(raw);
       const migrated = saved.autoFinishDefaulted ? saved : { ...saved, autoFinish: true, autoFinishDefaulted: true }; // auto-finish is now on by default: switch it on once, it can still be turned off
-      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated })); // saves from before the log: pick up the last review
+      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated, history: migrateHistory(saved.history, saved.lastReview) })); // saves from before the log: pick up the last review
     }
   } catch {
     /* corrupted or unavailable storage: start fresh */
@@ -380,14 +384,19 @@ export function loadProfile(): Profile {
 }
 
 export function saveProfile(p: Profile) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(p));
-  } catch {
-    /* storage unavailable: keep playing in memory */
+  // Out of space (quota): shed the past games, oldest first, rather than lose the save.
+  for (const keep of [p.history.length, 3, 1, 0]) {
+    if (keep > p.history.length) continue;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(keep === p.history.length ? p : { ...p, history: p.history.slice(0, keep) }));
+      return;
+    } catch {
+      /* quota or unavailable storage: try smaller, else keep playing in memory */
+    }
   }
 }
 
-export const exportCode = (p: Profile) => btoa(unescape(encodeURIComponent(JSON.stringify(p))));
+export const exportCode = (p: Profile) => btoa(unescape(encodeURIComponent(JSON.stringify(withoutHistory(p)))));
 
 /** Parse a backup code; null if it isn't a valid save. */
 export function importCode(code: string): Profile | null {
@@ -402,5 +411,5 @@ export function importCode(code: string): Profile | null {
 export function fromSave(data: unknown): Profile | null {
   const d = data as Partial<Profile> | null;
   if (!d || d.v !== 1 || typeof d.coins !== 'number' || !Array.isArray(d.owned)) return null;
-  return withLoggedReview(withSeedIn({ ...newProfile(), ...d }));
+  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [] })); // a backup or cloud copy carries no past games (the caller keeps this device's)
 }
