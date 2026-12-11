@@ -177,7 +177,7 @@ function Die({ x, y, value, used, size, spin = false, idle = false }: { x: numbe
       n++;
       setShown(n >= 9 ? value : 1 + Math.floor(Math.random() * 6));
       if (n >= 9) clearInterval(id);
-    }, 60);
+    }, 60 * (Number(document.documentElement.style.getPropertyValue('--gspeed')) || 1));
     return () => clearInterval(id);
   }, []);
   return (

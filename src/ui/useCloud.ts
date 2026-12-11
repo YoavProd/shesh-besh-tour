@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { newProfile, Profile } from '../economy';
+import { withoutHistory } from '../history';
 import { setIdentity } from '../analytics';
 import { accountsEnabled, LINK_ANALYTICS } from '../cloud/config';
 import type { Account } from '../cloud/account';
@@ -47,7 +48,7 @@ export function useCloud(getLocal: () => Profile, apply: (p: Profile) => boolean
         storage: localStorage,
         now: () => Date.now(),
         device: '', // named per write, in putSave above
-        getLocal: () => fns.current.getLocal(),
+        getLocal: () => withoutHistory(fns.current.getLocal()), // past games stay on this device
         apply: (p) => fns.current.apply(p),
         onStatus: setStatus,
         setTimer: (fn, ms) => window.setTimeout(fn, ms),

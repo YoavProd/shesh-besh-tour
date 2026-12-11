@@ -1,4 +1,5 @@
 import { Fragment } from 'preact';
+import { SPEEDS, toSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { Tween } from './Tween';
 import { AccountGroup } from './Account';
@@ -24,6 +25,7 @@ import {
   tierById,
   TIERS,
 } from '../economy';
+import { carryHistory } from '../history';
 import type { Level } from '../bots';
 import { MET_NAMES, MetId } from '../engine/met';
 import { sfx } from '../sound';
@@ -89,6 +91,7 @@ interface LobbyProps {
   startFromIds: (text: string) => string | null;
   reviewLast: () => void;
   openLog: () => void;
+  openHistory: () => void;
   openDrill: () => void;
   openLesson: (id: string) => void;
   resume: () => void;
@@ -159,7 +162,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 function PlayTab(props: LobbyProps) {
   const drillable = drillCount(props.profile.blunders);
   const dueCount = dueNow(props.profile.blunders, props.profile.drill, Date.now()).length;
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openDrill } = props;
+  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openHistory, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
   const [training, setTraining] = useState(false);
   return (
@@ -179,6 +182,16 @@ function PlayTab(props: LobbyProps) {
             <span class="tile-main">
               <strong>Review last game</strong>
               <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
+            </span>
+            <span class="tile-side">Open ›</span>
+          </button>
+        )}
+        {profile.history.length > 0 && (
+          <button class="tile" onClick={openHistory}>
+            <TileIcon icon={IconChart} />
+            <span class="tile-main">
+              <strong>Past games</strong>
+              <small>{profile.history.length} {profile.history.length === 1 ? 'game' : 'games'}</small>
             </span>
             <span class="tile-side">Open ›</span>
           </button>
@@ -621,7 +634,7 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
     const p = importCode(code);
     if (!p) return setMsg("That backup code isn't valid. Make sure you copied all of it.");
     if (confirm(`Replace your progress with this backup (${fmt(p.coins)} coins)?`)) {
-      update(() => p);
+      update((cur) => ({ ...p, history: carryHistory(cur, p) })); // a backup has no past games: keep this device's
       setCode('');
       setMsg('Progress restored.');
     }
@@ -736,6 +749,15 @@ function MeTab({ profile, update, cloud, setTab }: LobbyProps) {
             {([[100, 'Normal'], [118, 'Large'], [136, 'Larger']] as const).map(([v, name]) => (
               <button role="radio" aria-checked={profile.textSize === v} class={profile.textSize === v ? 'on' : ''} onClick={() => update((p) => ({ ...p, textSize: v }))}>
                 {name}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row title="Game speed" hint="How fast the bot plays and the dice and checkers move." as="div">
+          <div class="set-seg" role="radiogroup" aria-label="Game speed">
+            {SPEEDS.map((s) => (
+              <button role="radio" aria-checked={toSpeed(profile.gameSpeed) === s.id} class={toSpeed(profile.gameSpeed) === s.id ? 'on' : ''} onClick={() => update((p) => ({ ...p, gameSpeed: s.id }))}>
+                {s.name}
               </button>
             ))}
           </div>
