@@ -1,3 +1,4 @@
+import { Tween } from './Tween';
 import type { ComponentChildren } from 'preact';
 import { ReviewSummary } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -897,7 +898,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
         )}
         <div class="coins">
           <IconCoin size={18} />
-          {fmt(profile.coins)}
+          <Tween value={profile.coins} />
         </div>
       </header>
 
@@ -952,7 +953,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
 
       <div class="slot">
         {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
-        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status">{status}</p>}
+        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status" key={status}>{status}</p>}
         {phase === 'tutor' && tutorWarn && !note && (
           <div class="advice tutor">
             <b>Tutor:</b> this play loses {tutorWarn.loss.toFixed(2)}. Better: <span class="mv">{brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}</span>.{' '}
@@ -999,9 +1000,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           <strong>You</strong>
           <span class="coins-line">
             <IconCoin size={14} />
-            {fmt(profile.coins)}
+            <Tween value={profile.coins} />
           </span>
-          <span class="line status">{status}</span>
+          <span class="line status" key={status}>{status}</span>
         </div>
         <div class="stats">
           {match.length > 0 && (

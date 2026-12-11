@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Tween } from './Tween';
 import { AccountGroup } from './Account';
 import type { Cloud } from './useCloud';
 import { useState } from 'preact/hooks';
@@ -98,15 +99,17 @@ export function Lobby(props: LobbyProps) {
         </h1>
         <div class="coins big">
           <IconCoin size={22} />
-          {fmt(profile.coins)}
+          <Tween value={profile.coins} />
         </div>
       </header>
       <main class="tab-body">
-        {tab === 'play' && <PlayTab {...props} />}
-        {tab === 'learn' && <LessonList profile={profile} openLesson={props.openLesson} />}
-        {tab === 'tour' && <TourTab {...props} />}
-        {tab === 'shop' && <ShopTab {...props} />}
-        {tab === 'me' && <MeTab {...props} />}
+        <div class="tab-pane" key={tab}>
+          {tab === 'play' && <PlayTab {...props} />}
+          {tab === 'learn' && <LessonList profile={profile} openLesson={props.openLesson} />}
+          {tab === 'tour' && <TourTab {...props} />}
+          {tab === 'shop' && <ShopTab {...props} />}
+          {tab === 'me' && <MeTab {...props} />}
+        </div>
       </main>
       <nav class="tabbar">
         {tabs.map(([id, icon, name]) => (
