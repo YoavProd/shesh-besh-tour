@@ -101,9 +101,9 @@ export function PastGames({ history, onExit, onOpen, onClear }: { history: LastR
                     )}
                     {pr !== null && typeof lr.botPr !== 'number' && <small class="pg-note">bot PR n/a</small>}
                     {typeof lr.luck === 'number' && (
-                      <small class={`pg-luck ${lr.luck >= 0 ? 'up' : 'down'}`}>
-                        Luck {lr.luck >= 0 ? '+' : '−'}
-                        {Math.abs(lr.luck).toFixed(2)}
+                      <small class={`pg-luck ${lr.luck > 10 ? 'up' : lr.luck < -10 ? 'down' : ''}`}>
+                        Dice {lr.luck > 10 ? 'lucky' : lr.luck < -10 ? 'unlucky' : 'even'} {Math.round(lr.luck) > 0 ? '+' : Math.round(lr.luck) < 0 ? '−' : ''}
+                        {Math.abs(Math.round(lr.luck))}%
                       </small>
                     )}
                   </span>

@@ -73,7 +73,7 @@ export interface LastReview {
   length?: number;
   /** Bot's own PR for the game, when it was rated (not recorded yet). */
   botPr?: number;
-  /** Your luck for the game in equity, + lucky / − unlucky (only once luck is tracked). */
+  /** Net dice luck for the game as winning chances, in percentage points: your win-chance luck minus the bot's (+ lucky, − unlucky). Filled once SH-2 records it. */
   luck?: number;
 }
 
