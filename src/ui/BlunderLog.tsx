@@ -5,7 +5,7 @@ import { applyFilters, activeFilters, DEFAULT_FILTERS, Filters, kindOf, PHASE_LA
 import { BOTS, LEVEL_NAMES, Profile } from '../economy';
 import { brief, notate, pointsOf, TONE_LABEL, toneOf, type Tone } from '../review';
 import { Board } from './Board';
-import { IconChevronLeft, IconChevronRight } from './icons';
+import { IconBulb, IconChevronLeft, IconChevronRight } from './icons';
 import { ToneMark, WhyDetails } from './WhyCard';
 
 const noop = () => {};
@@ -20,7 +20,7 @@ const toggle = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter((y) => y 
 type Sheet = 'none' | 'filters' | 'list';
 
 /** The blunder log: the board is the screen; filters and the list are sheets over its lower half. */
-export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile; onExit: () => void; onReviewLast: () => void }) {
+export function BlunderLog({ profile, onExit, onReviewLast, onCoach }: { profile: Profile; onExit: () => void; onReviewLast: () => void; onCoach: () => void }) {
   const [f, setF] = useState<Filters>(DEFAULT_FILTERS);
   const [idx, setIdx] = useState(0);
   const [sheet, setSheet] = useState<Sheet>('none');
@@ -36,9 +36,21 @@ export function BlunderLog({ profile, onExit, onReviewLast }: { profile: Profile
       <button class="icon" aria-label="Close blunder log" onClick={onExit}>
         <IconChevronLeft size={22} />
       </button>
-      <div class="ctx">{l ? `Mistake ${i + 1} of ${list.length}` : 'Blunder log'}</div>
+      <div class="ctx">
+        {l ? (
+          <>
+            <span class="bl-ctx-w">Mistake </span>
+            {i + 1} of {list.length}
+          </>
+        ) : (
+          'Blunder log'
+        )}
+      </div>
       {all.length > 0 && (
         <>
+          <button class="icon bl-coach" aria-label="Coach's notes" title="Coach's notes" onClick={onCoach}>
+            <IconBulb size={20} />
+          </button>
           <button class="bl-tool" aria-expanded={sheet === 'list'} onClick={() => setSheet(sheet === 'list' ? 'none' : 'list')}>
             List
           </button>
