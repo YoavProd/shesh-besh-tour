@@ -215,3 +215,43 @@
 .setup-coin { color: var(--gold-hi); font-weight: 600; font-variant-numeric: tabular-nums; }
 .setup-start { width: 100%; min-height: 52px; font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .setup-sheet { animation: none; } }
+
+/* ---------- UX-12: Play tab with one Play again card ---------- */
+.setup-title { margin: 0; font-family: var(--font-display); color: var(--gold-hi); font-size: 26px; }
+.setup-modes, .setup-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.setup-mode, .setup-table { display: grid; gap: 2px; text-align: left; min-height: 44px; padding: 11px 12px; border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.setup-mode b { font: 600 19px var(--font-display); }
+.setup-table b { font-weight: 600; font-size: 14px; }
+.setup-mode small, .setup-table small { color: var(--ink-muted); font-size: 12px; }
+.setup-mode.on, .setup-table.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: linear-gradient(180deg, #2a2215, var(--surface-2)); }
+.setup-mode.on b { color: var(--gold-hi); }
+.setup-table:disabled { opacity: .45; cursor: default; }
+.setup-mode:focus-visible, .setup-table:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.setup-loan { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-muted); }
+
+.play-card { position: relative; text-align: center; padding: 18px 18px 14px; border-radius: var(--radius-l); border: 1px solid var(--hairline-gold); background: linear-gradient(180deg, #1d1912, #121009); box-shadow: inset 0 1px 0 #f0d48a1f; }
+.play-card::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
+.play-tag { display: inline-block; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--hairline-gold); border-radius: 99px; padding: 4px 11px; }
+.play-card.is-comp .play-tag { color: #1a1408; background: var(--gold); border-color: var(--gold); }
+.play-who { margin: 10px 0 0; font: 600 34px/1.1 var(--font-display); color: var(--text); }
+.play-specs { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--ink-muted); font-size: 13px; }
+.play-specs i { width: 3px; height: 3px; border-radius: 50%; background: var(--gold-lo); }
+.play-go { width: 100%; min-height: 52px; margin-top: 16px; font-size: 16px; }
+.play-change { margin-top: 6px; min-height: 40px; background: none; border: 0; color: var(--ink-muted); font: 500 13px var(--font-sans); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
+.play-change:hover { color: var(--gold-hi); }
+.play-next { margin-top: 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 0 4px; font-size: 12px; color: var(--ink-muted); }
+.play-next b { color: var(--text); font-weight: 500; }
+.play-bar { flex-basis: 100%; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.play-bar b { display: block; height: 100%; background: var(--gold); }
+.play-h { margin: 6px 0 -2px; font: 500 11px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); }
+.play-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.play-mini { display: grid; justify-items: start; gap: 2px; text-align: left; padding: 12px; border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.play-mini b { font-size: 14px; margin-top: 4px; }
+.play-mini small { color: var(--ink-muted); font-size: 12px; }
+.play-mini:disabled { opacity: .55; cursor: default; }
+.play-badge { font-size: 11px; color: var(--gold-hi); background: #d4af5a24; border-radius: 99px; padding: 1px 8px; }
+.play-games { display: flex; border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); overflow: hidden; }
+.play-games button { flex: 1; border-radius: 0; box-shadow: none; min-height: 52px; display: grid; place-content: center; background: none; border: 0; color: var(--text); font: 500 13px var(--font-sans); cursor: pointer; }
+.play-games button + button { border-left: 1px solid var(--line); }
+.play-games small { color: var(--ink-muted); font-size: 11px; }
+.play-games button:disabled { opacity: .5; cursor: default; }
