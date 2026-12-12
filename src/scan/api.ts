@@ -61,7 +61,7 @@ export async function readBoard(photo: string, signal?: AbortSignal): Promise<Sc
     });
     const body = await res.json().catch(() => null);
     if (res.status === 401) return { ok: false, error: 'Sign in again to scan a board.', needsSignIn: true };
-    if (res.status === 429) return { ok: false, error: "You've used today's scans. Set it up by hand, or try again tomorrow." };
+    if (res.status === 429) return { ok: false, error: "You've used your 10 scans for this week. Set the board up by hand, or try again later." };
     if (!res.ok) return { ok: false, error: typeof body?.error === 'string' ? body.error : "Couldn't read that photo." };
     const read = parseRead(body);
     return read ? { ok: true, read, ms: Math.round(performance.now() - t0) } : { ok: false, error: "That didn't look like a backgammon board." };

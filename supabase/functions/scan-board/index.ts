@@ -4,12 +4,12 @@
 // Secrets:  supabase secrets set ANTHROPIC_API_KEY=...   (SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided)
 // Needs the bg_scans table (migration 20261212120000_bg_scans.sql).
 //
-// Only signed-in players may call it, and each gets DAILY_LIMIT scans a day. A scan costs a fraction of a cent (see docs/scan-model.md),
+// Only signed-in players may call it, and each gets WEEKLY_LIMIT scans a week. A scan costs a fraction of a cent (see docs/scan-model.md),
 // the limit is there against abuse. The photo is sent to the Anthropic API for the read and is not stored.
 // The response carries `ms`, the time the model call took, so the app can log how long scans really take.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const DAILY_LIMIT = 20;
+const WEEKLY_LIMIT = 10;
 const MAX_IMAGE_CHARS = 6_000_000; // base64, about 4.5 MB
 const MODEL = 'claude-haiku-5-5';
 
@@ -63,9 +63,9 @@ Deno.serve(async (req) => {
   if (!image || image.length > MAX_IMAGE_CHARS) return json({ error: 'That photo is too large. Try again.' }, 413);
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from('bg_scans').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since);
-  if ((count ?? 0) >= DAILY_LIMIT) return json({ error: 'Daily scan limit reached.' }, 429);
+  if ((count ?? 0) >= WEEKLY_LIMIT) return json({ error: 'Weekly scan limit reached.' }, 429);
   await admin.from('bg_scans').insert({ user_id: user.id });
 
   const t0 = Date.now();

@@ -131,6 +131,19 @@ export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: bo
               <div class="scan-frame">
                 {photo && <img src={photo} alt="Your photo of the board" />}
                 <span class="scan-sweep" aria-hidden="true" />
+                <i class="scan-corner tl" aria-hidden="true" />
+                <i class="scan-corner tr" aria-hidden="true" />
+                <i class="scan-corner bl" aria-hidden="true" />
+                <i class="scan-corner br" aria-hidden="true" />
+              </div>
+              <div class="scan-stacks" aria-hidden="true">
+                {[0, 1, 2, 3, 4, 5, 6].map((c) => (
+                  <span key={c} style={{ '--c': c }}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ))}
               </div>
               <span class="scan-track" aria-hidden="true" />
               <b role="status" aria-live="polite">

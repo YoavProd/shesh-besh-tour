@@ -1,6 +1,6 @@
 # Scan a board: how the photo is read
 
-**Scan a board** (Play tab) sends a photo to the `scan-board` edge function, which asks **Claude Haiku 5.5** (medium effort, structured JSON output) where the checkers are. The player then checks and corrects the read on an editable board before playing on. Signed-in players only, 20 scans a day each; the photo is not stored.
+**Scan a board** (Play tab) sends a photo to the `scan-board` edge function, which asks **Claude Haiku 5.5** (medium effort, structured JSON output) where the checkers are. The player then checks and corrects the read on an editable board before playing on. Signed-in players only, 10 scans a week each (rolling 7 days); the photo is not stored.
 
 ## Why a vision model and not a detector
 
@@ -24,7 +24,7 @@ Haiku 5.5 is $0.10 per million input tokens and $0.50 per million output tokens 
 | answer, the JSON itself | about 130 | $0.00007 |
 | model thinking at medium effort (not measured, assumed up to 2,000) | 0 to 2,000 | up to $0.00100 |
 
-**About $0.0002 to $0.0012 per scan**, so 1,000 scans cost roughly 20 cents to 1.20 dollars, and the 20-a-day cap bounds one player at about 2.4 cents a day. These are estimates from the price list, not metered: the function logs `usage` (real token counts) and `ms` for every scan, so read the real figures off the function logs after the first scans.
+**About $0.0002 to $0.0012 per scan**, so 1,000 scans cost roughly 20 cents to 1.20 dollars, and the 10-a-week cap bounds one player at about 1.2 cents a week. These are estimates from the price list, not metered: the function logs `usage` (real token counts) and `ms` for every scan, so read the real figures off the function logs after the first scans.
 
 ## Time
 
@@ -45,7 +45,7 @@ For testing the screen without the server: in a dev build open `/?scan=demo&dela
 ## To deploy
 
 ```
-supabase db push                                  # bg_scans table (daily limit)
+supabase db push                                  # bg_scans table (weekly limit)
 supabase secrets set ANTHROPIC_API_KEY=...
 supabase functions deploy scan-board
 ```
