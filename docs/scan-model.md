@@ -32,9 +32,14 @@ What goes wrong: the detector finds roughly the right number of checkers (31 to 
 
 To measure your own photos: put photos and true positions in a folder and run `scripts/scan/eval.py` (see its header).
 
-## If it isn't good enough: fine-tune it
+## Fine-tune it
 
-1. Collect photos (the eval folder is a good start) and label them with the same four classes, e.g. in Roboflow. Public sets with matching classes exist: <https://universe.roboflow.com/ml-datasets/backgammon-i5zzw> (bar, board, dark_p, dice, light_p) and others; map the classes to ours.
-2. Fine-tune from his weights: `python train.py --weights model.pt --data board.yaml --imgsz 640 --epochs 100` in a YOLOv5 checkout.
-3. Export with `scripts/scan/export_onnx.py`, replace `public/models/board.onnx`, re-run `eval.py`.
-4. To shrink the download, try an int8 quantised model or a smaller backbone and compare accuracy.
+Roboflow Universe needs a (free) login to download, so the exports are fetched by hand:
+
+1. On each dataset page choose **Download Dataset**, format **YOLOv5 PyTorch**, and unzip it. Worth trying: [BgScan](https://universe.roboflow.com/bgscan/backgammon-board-scan) (classes leftbox, rightbox, player, opponent: the halves and the two colours), [ml-datasets](https://universe.roboflow.com/ml-datasets/backgammon-i5zzw) (bar, board, dark_p, light_p, dice), [boardgamedetection](https://universe.roboflow.com/boardgamedetection/backgammon-eofws). All list CC BY 4.0; check each page.
+2. Write one small JSON per dataset saying what its classes become (0 dark checker, 1 light checker, 2 half board, 3 bar; `"split"` cuts a whole-board box at the bar), then merge:
+   `python scripts/scan/prepare_dataset.py data/merged setA=mapA.json setB=mapB.json`.
+   Check the printed box counts: colours must not be swapped between datasets.
+3. In a YOLOv5 checkout, from the shipped weights: `python train.py --weights model.pt --data data/merged/data.yaml --imgsz 640 --epochs 100 --batch 8` (on an Apple-silicon Mac add `--device mps`).
+4. `python scripts/scan/export_onnx.py runs/train/exp/weights/best.pt`, replace `public/models/board.onnx`, and score it with `scripts/scan/eval.py` against photos that were **not** in the training data (the 5 benchmark photos above are a fair hold-out).
+5. To shrink the download, try an int8 quantised model or a smaller backbone and compare accuracy.
