@@ -30,6 +30,13 @@ A photo from **straight above**, the whole board in frame, the two halves side b
 
 What goes wrong: the detector finds roughly the right number of checkers (31 to 37 per photo against 30 in play, so a few false boxes) but **tall stacks are undercounted** (a stack of 5 read as 1 or 2) and the **half-board boxes do not line up with the points** on a board that looks unlike his (green felt, black frame, side trays), which shifts checkers one point over. Tuning thresholds and placement does not fix it; the model needs fine-tuning on boards like these. Five photos is a very small benchmark, so treat the numbers as a direction, not a score.
 
+**Comparison with Claude Haiku 5.5 (medium effort), same 5 photos.** One subagent per photo was shown the image and asked for the two rows, colours and bar as JSON. Result: **5 of 5 boards exactly right, 120 of 120 points** (including a light and a dark checker on the bar, stacks of 5, and the photo with the halves stacked top and bottom, which the YOLO model could not find a board in). On that rotated photo Haiku read the position cell by cell as photographed; the benchmark's truth is in the board's own frame, and the two are the same position once rotated, so the app still needs the player to say which way the board faces (the corner chips). One run per photo, five photos, one board family per photo: a strong signal, not a guarantee. Latency and cost per scan through a real API call were not measured.
+
+| reader | boards exactly right | points right |
+|---|---|---|
+| YOLO (Nitzan Koll), as shipped | 0 of 5 | about 50 to 60% |
+| Claude Haiku 5.5, medium | 5 of 5 | 100% |
+
 To measure your own photos: put photos and true positions in a folder and run `scripts/scan/eval.py` (see its header).
 
 ## Fine-tune it
