@@ -1,16 +1,20 @@
 import { Tween } from './Tween';
 import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
-import { ReviewTally } from './Review';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
 import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
+import { positionId } from '../engine/ids';
+import type { RollEntry } from '../dice-stats';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, resumeTurn, startTurn, Turn, turnComplete, undoSteps } from '../engine/moves';
 import type { RankedPlay } from '../engine/gnubg';
 import type { CubeDecision } from '../engine/gnubg';
-import { bestPlay, cubeAnalysis, playedEquity, positionProbs, rankedAlts, topAlts, winChance } from './hint';
+import { bestPlay, botPlayLoss, cubeAnalysis, playedEquity, positionProbs, rankedAlts, rollLuck as measureLuck, topAlts, winChance } from './hint';
+import { canMeasure, summarizeLuck } from '../luck';
+import { checkerLoss, missCount, prFrom, resultLine, worstMove } from '../resultCard';
+import { ResultStats, ResultStatsView } from './ResultStats';
 import { botAcceptsResign, botValueOfPlayingOn, Probs, ResignCtx, resignOffers } from '../resign';
 import { WinBar } from './WinBar';
 import { CubeAdvice, doublerAdvice, takerAdvice } from '../cubeHint';
@@ -19,9 +23,11 @@ import {
   addCoins,
   botById,
   finishChampMatch,
+  GameCtx,
   GameSave,
   hintPrice,
   LEVEL_NAMES,
+  MatchTally,
   Profile,
   recordGame,
   TABLES,
@@ -29,7 +35,7 @@ import {
   withLoggedReview,
 } from '../economy';
 import { pushHistory } from '../history';
-import { LastReview, accuracy, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
+import { LastReview, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
 import { explain, Explanation, playResult, Side } from '../explain';
 import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
@@ -70,6 +76,12 @@ interface Card {
   reward?: number;
   /** A short chip beside the coins (e.g. the points for a gammon). */
   badge?: string;
+  /** UX-17 result card: what was played (mode, opponent, length) above the headline. */
+  kicker?: string;
+  /** Your PR against the bot's, the luck meter and one sentence on why. */
+  stats?: ResultStatsView;
+  /** Quiet ways out under the buttons (lobby, same dice). */
+  links?: { label: string; run: () => void }[];
 }
 
 export interface GameProps {
@@ -79,6 +91,10 @@ export interface GameProps {
   /** `seed` (training only): start again with the same dice. */
   onAgain: (id: string | Level, seed?: string) => void;
   onReview: () => void;
+  /** Same bot, mode and length again; returns why it can't start (e.g. not enough coins), or null. */
+  onRematch: (ctx: GameCtx, botId: string, length: number) => string | null;
+  /** Drill the mistakes of these games (blunder-log game ids). */
+  onDrill: (games: number[]) => void;
 }
 
 /** Speed-aware pause: GameScreen sets this from the profile so every wait follows the Game speed setting. */
@@ -163,6 +179,22 @@ function Reward({ value, badge }: { value: number; badge?: string }) {
   );
 }
 
+/** UX-17: the coins in small type under the result (counted up, except under reduced motion). */
+function Coins({ value, badge }: { value: number; badge?: string }) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [shown, setShown] = useState(still ? value : 0);
+  useEffect(() => {
+    if (still) return;
+    const t = window.setTimeout(() => setShown(value), 450);
+    return () => window.clearTimeout(t);
+  }, [value]);
+  return (
+    <p class="rc-coins">
+      <Tween value={shown} format={signedCoins} /> coins
+      {badge && <span class="rc-badge"> · worth {badge.replace('×', '')} points</span>}
+    </p>
+  );
+}
 
 interface Coach {
   tone: Tone;
@@ -208,7 +240,7 @@ function explainPlay(start: Position, best: RankedPlay, alts: Alt[] | undefined,
   return explain(start, top, mine ? sideOf(mine) : { moves: madeMoves, result: played, equity: playedEquity }, opp, 'your move');
 }
 
-export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameProps) {
+export function GameScreen({ profile, update, onExit, onAgain, onReview, onRematch, onDrill }: GameProps) {
   speed = toSpeed(profile.gameSpeed);
   const g = useRef<GameSave>(profile.game!);
   const alive = useRef(true);
@@ -237,6 +269,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const [burst, setBurst] = useState<{ key: number; xy: [number, number] } | null>(null);
   const [note, setNote] = useState('');
   const [card, setCard] = useState<Card | null>(null);
+  const [cardNote, setCardNote] = useState('');
   const [hint, setHint] = useState<RankedPlay | null>(null);
   /** Why the hint is the best play, once the runner-up has been searched; and the open "numbers" card. */
   const [hintWhy, setHintWhy] = useState<Explanation | null>(null);
@@ -281,11 +314,15 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
   const src = useRef<DiceSource>(null as unknown as DiceSource);
   if (!src.current) src.current = new DiceSource(g.current.seed, g.current.used);
   /** Log a roll and save how far the generator has advanced, together, so a resume continues the same sequence. */
-  const logRoll = (by: Player, d: [number, number], extra: Partial<GameSave> = {}) =>
-    persist({ ...extra, used: src.current.used, rollLog: [...g.current.rollLog, { by, d }] });
-  const rollFor = (by: Player): [number, number] => {
+  // Each roll also keeps the position and cube it was rolled into, so its luck can be measured (from PR #24, SH-2).
+  const logRoll = (by: Player, d: [number, number], at: Position, extra: Partial<GameSave> = {}, open = false) => {
+    const { value: cv, owner: co } = g.current.cube;
+    const entry: RollEntry = { by, d, pid: positionId(at, by), cv, co, ...(open ? { open } : {}) };
+    persist({ ...extra, used: src.current.used, rollLog: [...g.current.rollLog, entry] });
+  };
+  const rollFor = (by: Player, at: Position): [number, number] => {
     const d = src.current.roll();
-    logRoll(by, d);
+    logRoll(by, d, at);
     return d;
   };
 
@@ -314,11 +351,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setCard(null);
     setPos(p0);
     setCube(c);
-    persist({ pos: p0, cube: c, toAct: 0, dice: null, fresh: false });
+    setCardNote('');
+    persist({ pos: p0, cube: c, toAct: 0, dice: null, fresh: false, rollFrom: g.current.rollLog.length, botLoss: [] });
     setPhase('busy');
     const { first, dice: d } = src.current.opening();
     // Saved with the dice, so quitting during the pause resumes this very opening roll.
-    logRoll(first, d, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] });
+    logRoll(first, d, p0, first === 0 ? { toAct: 0, dice: d } : { toAct: 1, dice: [d[1], d[0]] }, true);
     sfx('roll');
     setNote(`Opening roll: you ${d[0]}, ${bot.name} ${d[1]}. ${first === 0 ? 'You start.' : `${bot.name} starts.`}`);
     await waitRead(1600);
@@ -531,7 +569,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       persist({ cube: c });
       setPhase('bot');
     }
-    const d = opening ?? rollFor(1);
+    const d = opening ?? rollFor(1, p);
     persist({ pos: p, toAct: 1, dice: d }); // a resumed bot turn keeps these dice
     const remaining = diceToUse(d);
     sfx('roll');
@@ -540,6 +578,16 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     setDice(diceView(1, d, remaining));
     await wait(700);
     const play = choosePlay(bot.level, p, 1, d);
+    if (play.moves.length) {
+      // Rate the bot's play like yours, for its PR on the result card. Posted now so it runs while the checkers move.
+      const job = botPlayLoss(p, d, g.current.cube.owner, play.result);
+      rating.current = rating.current
+        .then(async () => {
+          const l = await job;
+          if (l !== null) persist({ botLoss: [...(g.current.botLoss ?? []), l] });
+        })
+        .catch(() => {});
+    }
     if (play.moves.length === 0) {
       setNote(`${bot.name} can't move.`);
       await waitRead(1200);
@@ -605,7 +653,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     // Every mode rates your moves: wait for the last rating, then keep the game for review and the blunder log.
     const saveReview = (clearGame: boolean) => {
       const entries = g.current.review ?? [];
-      const done: LastReview | null = entries.length ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog } : null;
+      const done: LastReview | null = entries.length
+        ? { botId: bot.id, won, entries, at: Date.now(), seed: g.current.seed, rollLog: g.current.rollLog.slice(g.current.rollFrom ?? 0), points: won ? points : -points }
+        : null;
       update((p) =>
         withLoggedReview(
           {
@@ -618,29 +668,57 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
           entries.length ? undefined : null,
         ),
       );
-      return entries;
+      return { entries, at: done?.at };
     };
-    const scoring = () => setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves.'], actions: [] });
-    const reviewAction = (entries: ReviewEntry[]) => (entries.length ? [{ label: 'Review game', run: onReview }] : []);
+    const scoring = () => setCard({ icon: IconChart, title: 'Reviewing your game…', lines: ['Scoring each of your moves and measuring the dice.'], actions: [] });
+
+    /** UX-17: this game's numbers for the card: rated checker loss per side, net luck, misses worth drilling. */
+    const measure = async (entries: ReviewEntry[], at: number | undefined): Promise<MatchTally> => {
+      const log = g.current.rollLog.slice(g.current.rollFrom ?? 0);
+      const per = canMeasure(log) ? await measureLuck(log) : null;
+      const bl = g.current.botLoss ?? [];
+      return {
+        me: checkerLoss(entries),
+        bot: [bl.reduce((a, b) => a + b, 0), bl.length],
+        luck: summarizeLuck(log, per ?? undefined)?.net ?? null,
+        games: at ? [at] : [],
+        misses: missCount(entries),
+      };
+    };
+    const statsOf = (t: MatchTally, worst: number | null): ResultStatsView => {
+      const myPr = prFrom(...t.me);
+      const botPr = prFrom(...t.bot);
+      return { myPr, botPr, luck: t.luck, bot: bot.name, line: resultLine({ won, myPr, botPr, luck: t.luck, worstMove: worst }) };
+    };
+    /** The learning steps: Review, and a drill of this game's (or match's) misses when there were any. */
+    const reviewAction = (entries: ReviewEntry[]) => (entries.length ? [{ label: 'Review', run: onReview }] : []);
+    const drillAction = (t: MatchTally) => (t.misses > 0 && t.games.length ? [{ label: 'Drill misses', run: () => onDrill(t.games) }] : []);
+    const rematch = (c: GameCtx) => ({
+      label: 'Rematch',
+      primary: true,
+      run: () => {
+        const err = onRematch(c, bot.id, g.current.match.length);
+        if (err) setCardNote(err);
+      },
+    });
+    const vs = `vs ${bot.name}`;
 
     if (training) {
       scoring();
-      rating.current.then(() => {
-        const entries = saveReview(true); // practice: no coins, no stats; mistakes go to the blunder log
-        const acc = accuracy(entries);
+      rating.current.then(async () => {
+        const { entries, at } = saveReview(true); // practice: no coins, no stats; mistakes go to the blunder log
+        const t = await measure(entries, at);
+        if (!alive.current) return;
         setCard({
           icon: won ? IconStar : IconChart,
           tone: won ? 'win' : 'neutral',
-          title: won ? 'You win (practice)' : `${bot.name} wins (practice)`,
-          lines: [
-            how,
-            acc === null ? 'No moves to rate this game.' : '',
-          ].filter(Boolean),
-          body: <ReviewTally entries={entries} />,
-          actions: [
-            ...(entries.length ? [{ label: 'Review game', primary: true, run: onReview }] : []),
-            { label: 'Replay with same dice', run: () => onAgain(training.level, g.current.seed) },
-            { label: 'New sequence', primary: !entries.length, run: () => onAgain(training.level) },
+          kicker: `Practice ${vs}${match.length ? ` · ${match.length}-point match` : ''}`,
+          title: won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'You won a gammon' : 'You won a backgammon') : `${bot.name} won`,
+          lines: [how, entries.length ? '' : 'No moves to rate this game.'].filter(Boolean),
+          stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
+          actions: [...reviewAction(entries), rematch(training), ...drillAction(t)],
+          links: [
+            { label: 'Same dice again', run: () => onAgain(training.level, g.current.seed) },
             { label: 'Lobby', run: () => onExit('play') },
           ],
         });
@@ -651,50 +729,65 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (table) {
       const delta = table.stake * points * (won ? 1 : -1);
       scoring();
-      rating.current.then(() => {
-        const entries = saveReview(true);
+      rating.current.then(async () => {
+        const { entries, at } = saveReview(true);
         update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
+        const t = await measure(entries, at);
+        if (!alive.current) return;
         setCard({
           // A loss gets the chart icon: the game is reviewed next, not scolded.
           icon: won ? IconStar : IconChart,
           tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'loss',
           reward: delta,
           badge: won && kind !== 'single' ? `×${points}` : undefined,
-          // The coin pill carries the amount; a gammon's title and chip say what it was, so the line below is not repeated.
-          title: won ? (kind === 'single' ? 'You win' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} wins`,
+          kicker: `${table.name} · money game ${vs}`,
+          title: won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} won`,
           lines: [won && kind !== 'single' && !dropped && !resigned ? '' : how, cubeLine].filter(Boolean),
-          body: entries.length ? <ReviewTally entries={entries} /> : undefined,
-          actions: [
-            ...reviewAction(entries),
-            { label: 'Lobby', run: () => onExit('play') },
-            { label: 'Play again', primary: true, run: () => onAgain(table.id) },
-          ],
+          stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
+          actions: [...reviewAction(entries), rematch({ type: 'table', id: table.id }), ...drillAction(t)],
+          links: [{ label: 'Lobby', run: () => onExit('play') }],
         });
       });
       return;
     }
 
-    // Championship match.
+    // Championship match: each game adds to the match's running totals.
+    const addUp = (a: MatchTally | undefined, b: MatchTally): MatchTally =>
+      a
+        ? {
+            me: [a.me[0] + b.me[0], a.me[1] + b.me[1]],
+            bot: [a.bot[0] + b.bot[0], a.bot[1] + b.bot[1]],
+            luck: a.luck === null || b.luck === null ? null : a.luck + b.luck,
+            games: [...a.games, ...b.games],
+            misses: a.misses + b.misses,
+          }
+        : b;
+    const kicker = `${m.length}-point match ${vs}`;
     if (matchWinner(m) === null) {
       scoring();
-      rating.current.then(() => {
-        const entries = saveReview(false); // the next game of the match starts with a fresh list
-        const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true, review: [] };
+      rating.current.then(async () => {
+        const { entries, at } = saveReview(false); // the next game of the match starts with a fresh list
+        const t = await measure(entries, at);
+        const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true, review: [], botLoss: [], tally: addUp(g.current.tally, t) };
         g.current = next;
         update((p) => ({ ...recordGame({ ...p, game: next }, bot.id, won, kind, 0), tutorialDone: true }));
+        if (!alive.current) return;
         setCard({
           icon: won ? IconCheck : IconMinus,
           tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'neutral',
+          kicker: `${kicker} · score ${m.score[0]}–${m.score[1]}`,
           title: won ? `Game to you (+${points})` : `Game to ${bot.name} (+${points})`,
-          lines: [how, `Score ${m.score[0]}–${m.score[1]} · first to ${m.length}`, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
-          actions: [...reviewAction(entries), { label: 'Next game', primary: true, run: startGame }],
+          lines: [how, m.crawford ? 'Crawford game next: no doubling.' : ''].filter(Boolean),
+          stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
+          actions: [...reviewAction(entries), { label: 'Next game', primary: true, run: startGame }, ...drillAction(t)],
         });
       });
       return;
     }
     scoring();
-    rating.current.then(() => {
-      const entries = saveReview(true);
+    rating.current.then(async () => {
+      const { entries, at } = saveReview(true);
+      const t = addUp(g.current.tally, await measure(entries, at));
       let prize = 0;
       const after = update((p) => {
         const r = finishChampMatch(recordGame({ ...p, game: null, tutorialDone: true }, bot.id, won, kind, 0), won);
@@ -703,14 +796,16 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
       });
       const result = after.champ?.result;
       if (prize > 0) setTimeout(() => sfx('coin'), 600);
+      if (!alive.current) return;
       setCard({
         icon: result === 'champion' ? IconTrophy : result === 'runnerUp' ? IconMedal : won ? IconCheckCircle : IconChart,
         tone: result === 'champion' ? 'bigwin' : won ? 'win' : 'neutral',
         reward: prize > 0 ? prize : undefined,
-        title:
-          result === 'champion' ? 'Champion' : result === 'runnerUp' ? 'Runner-up' : won ? `You beat ${bot.name}` : `${bot.name} knocks you out`,
-        lines: [`Match ${m.score[0]}–${m.score[1]}`, prize > 0 ? `Prize: ${fmt(prize)} coins` : '', won && !result?.match(/champion|runnerUp/) ? 'On to the next round.' : ''].filter(Boolean),
-        actions: [...reviewAction(entries), { label: 'Back to bracket', primary: true, run: () => onExit('tour') }],
+        kicker,
+        title: won ? `You won ${m.score[0]}–${m.score[1]}` : `You lost ${m.score[0]}–${m.score[1]}`,
+        lines: [result === 'champion' ? 'Champion!' : result === 'runnerUp' ? 'Runner-up.' : won ? 'On to the next round.' : `${bot.name} knocks you out.`],
+        stats: t.me[1] || t.bot[1] ? statsOf(t, null) : undefined,
+        actions: [...reviewAction(entries), { label: 'Bracket', primary: true, run: () => onExit('tour') }, ...drillAction(t)],
       });
     });
   };
@@ -887,7 +982,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
     if (phase !== 'roll') return;
     rateCube(cubeJob.current, 0, 'no double');
     sfx('roll');
-    beginHuman(pos, rollFor(0));
+    beginHuman(pos, rollFor(0, pos));
   };
 
   // Auto-finish: once the race is decided, the dice roll themselves; only the bear-off is left to watch.
@@ -1335,19 +1430,31 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview }: GameP
                 </span>
               )}
             </div>
+            {card.kicker && <p class="rc-kicker">{card.kicker}</p>}
             <h2>{card.title}</h2>
-            {card.reward !== undefined && card.reward !== 0 && <Reward value={card.reward} badge={card.badge} />}
+            {card.reward !== undefined && card.reward !== 0 && (card.kicker ? <Coins value={card.reward} badge={card.badge} /> : <Reward value={card.reward} badge={card.badge} />)}
             {card.lines.map((l) => (
               <p>{l}</p>
             ))}
+            {card.stats && <ResultStats {...card.stats} />}
             {card.body}
-            <div class="row">
+            {cardNote && <p class="rc-note" role="alert">{cardNote}</p>}
+            <div class={`row${card.kicker ? ' rc-actions' : ''}`}>
               {card.actions.map((a) => (
                 <button class={a.primary ? 'primary' : 'secondary'} onClick={a.run}>
                   {a.label}
                 </button>
               ))}
             </div>
+            {card.links && (
+              <div class="rc-links">
+                {card.links.map((a) => (
+                  <button class="link" onClick={a.run}>
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

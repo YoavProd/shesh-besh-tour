@@ -226,11 +226,12 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
   return (
     <Quiz
       key={qi}
-      lesson={lesson}
+      item={lesson.quiz[qi]}
       profile={profile}
       header={header}
       steps={steps}
-      index={qi}
+      count={`Question ${qi + 1} of ${total}`}
+      nextText={qi === total - 1 ? 'Finish lesson' : 'Next question'}
       onAnswer={(r) => change((cur) => recordAnswer(cur, qi, r, total))}
       onNext={() => (qi >= total - 1 ? setStage('summary') : setQi(qi + 1))}
     />
@@ -311,17 +312,25 @@ const ANSWER_TEXT: Record<string, string> = { double: 'Double', 'no double': 'No
 const label = (a: string) => ANSWER_TEXT[a] ?? readablePlay(a);
 
 interface QuizProps {
-  lesson: LessonData;
+  item: QuizItem;
   profile: Profile;
   header: JSX.Element;
-  steps: JSX.Element;
-  index: number;
+  /** The lesson's stage bar; none for a puzzle. */
+  steps?: JSX.Element;
+  /** The small line above the question: "Question 2 of 4", "Puzzle of the day · Priming". */
+  count: string;
+  /** Text of the gold button once answered. */
+  nextText: string;
+  /** Accessible name of the question panel: "Question" in a lesson; the puzzle names itself. */
+  panelName?: string;
   onAnswer: (r: 'right' | 'wrong') => void;
   onNext: () => void;
+  /** Offered once answered: try the same position again (a fresh copy, for fun). */
+  onRetry?: () => void;
 }
 
-function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizProps) {
-  const item: QuizItem = lesson.quiz[index];
+/** One quiz question, played on the board (checker) or picked (cube), graded by GNU Backgammon at 2-ply. Used by lessons and the puzzle of the day. */
+export function Quiz({ item, profile, header, steps, count, nextText, panelName = 'Question', onAnswer, onNext, onRetry }: QuizProps) {
   const s = useMemo(() => parseItem(item), [item]);
   const checker = item.kind === 'checker';
   const fresh = () => (checker ? startTurn(s.pos, s.onRoll, s.dice!) : null);
@@ -332,7 +341,6 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
   // Checker questions are played on the board: the turn in progress, and the checker whose destinations are lit.
   const [turn, setTurn] = useState<Turn | null>(fresh);
   const [selected, setSelected] = useState<number | null>(null);
-  const last = index === lesson.quiz.length - 1;
 
   useEffect(() => {
     let live = true;
@@ -412,11 +420,9 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
       {header}
       {steps}
       <LessonBoard profile={profile} pos={shown} dice={checker ? s.dice : null} used={used} cube={cubeOf(s)} best={bestMoves} marks={bestMoves ? touched(bestMoves) : []} input={input} />
-      <section class="bl-panel ls-text" aria-label="Question" aria-live="polite">
+      <section class="bl-panel ls-text" aria-label={panelName} aria-live="polite">
         <Speak text={done ? `${question} ${graded!.right ? 'Correct.' : 'Not this time.'} ${plain(item.why)}` : question} />
-        <p class="ls-count">
-          Question {index + 1} of {lesson.quiz.length}
-        </p>
+        <p class="ls-count">{count}</p>
         <p class="dr-q">{question}</p>
         {!done && (
           <>
@@ -479,8 +485,13 @@ function Quiz({ lesson, profile, header, steps, index, onAnswer, onNext }: QuizP
             Undo
           </button>
         )}
+        {onRetry && done && (
+          <button class="secondary" onClick={onRetry}>
+            Try again
+          </button>
+        )}
         <button class="primary" disabled={!done} onClick={onNext}>
-          {last ? 'Finish lesson' : 'Next question'}
+          {nextText}
           <IconChevronRight size={16} />
         </button>
       </nav>

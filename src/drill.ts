@@ -64,6 +64,10 @@ export function dueNow(log: LogEntry[], deck: Deck, now: number, include: (l: Lo
     .sort((a, b) => (deck[a.id]?.due ?? 0) - (deck[b.id]?.due ?? 0) || b.entry.loss - a.entry.loss);
 }
 
+/** UX-17 "Drill misses": every drillable mistake seen in these games, worst first, due or not. */
+export const gameMisses = (log: LogEntry[], games: number[]): LogEntry[] =>
+  log.filter((l) => drillable(l) && l.seenIn.some((g) => games.includes(g))).sort((a, b) => b.entry.loss - a.entry.loss);
+
 /** When the next card is due, or null when nothing is scheduled. */
 export function nextDue(log: LogEntry[], deck: Deck, include: (l: LogEntry) => boolean = (l) => l.entry.loss >= 0.08): number | null {
   const times = log.filter((l) => include(l) && deck[l.id]).map((l) => deck[l.id].due);

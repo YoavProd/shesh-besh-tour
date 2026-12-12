@@ -1,6 +1,6 @@
 import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { botById, BOTS, champOpponent, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
+import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
 import { parseIds } from '../engine/ids';
 import { setSoundEnabled } from '../sound';
@@ -10,7 +10,9 @@ import { Lobby, Tab } from './Lobby';
 import { Review } from './Review';
 import { Drill } from './Drill';
 import { BlunderLog } from './BlunderLog';
+import { Coach } from './Coach';
 import { Lesson } from './Lesson';
+import { PuzzleScreen } from './Puzzle';
 import { useCloud } from './useCloud';
 import { SignIn } from './SignIn';
 import { SyncChoice } from './Account';
@@ -39,10 +41,16 @@ export function App() {
   // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
   const [sharedId] = useState(sharedIdFromUrl);
   const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'shared' | 'history'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
+  const [puzzleDay, setPuzzleDay] = useState('');
+  // Coach's notes: where it was opened from (Back returns there), and the positions of a "Drill these N" in progress.
+  const [coachFrom, setCoachFrom] = useState<'lobby' | 'blunders'>('lobby');
+  const [drillIds, setDrillIds] = useState<string[] | null>(null);
+  const [lessonFromCoach, setLessonFromCoach] = useState(false);
+  const openCoach = (from: 'lobby' | 'blunders') => (setCoachFrom(from), setScreen('coach'));
   const [consent, setConsentState] = useState(getConsent());
   setSoundEnabled(profile.sound);
   const screenRef = useRef(screen);
@@ -154,6 +162,23 @@ export function App() {
     return null;
   };
 
+  /** Result card's Rematch: the same bot, mode and length as the game just played. */
+  const rematch = (ctx: GameCtx, botId: string, length: number): string | null => {
+    if (ref.current.game) return BUSY;
+    if (ctx.type === 'champ') return 'A championship match is played from the bracket.';
+    if (ctx.type === 'table') {
+      const t = TABLES.find((x) => x.id === ctx.id)!;
+      if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
+    }
+    update((p) => ({ ...p, game: newGame(ctx, botId, length) }));
+    track('game_start', { mode: ctx.type, level: botById(botId).level, rematch: true });
+    play();
+    return null;
+  };
+
+  // "Drill misses" on the result card: only that game's (or match's) mistakes.
+  const [drillGames, setDrillGames] = useState<number[] | undefined>();
+
   const startChampMatch = () => {
     const c = ref.current.champ!;
     if (!ref.current.game) {
@@ -182,15 +207,41 @@ export function App() {
           profile={profile}
           update={update}
           onExit={() => {
+            if (lessonFromCoach) return (setLessonFromCoach(false), setScreen('coach'));
             setTab('learn');
             setScreen('lobby');
           }}
           onOpen={setLessonId}
         />
+      ) : screen === 'puzzle' ? (
+        <PuzzleScreen
+          key={puzzleDay}
+          day={puzzleDay}
+          profile={profile}
+          update={update}
+          onExit={() => {
+            setTab('play');
+            setScreen('lobby');
+          }}
+        />
       ) : screen === 'drill' ? (
-        <Drill profile={profile} update={update} onExit={() => setScreen('lobby')} />
+        <Drill
+          key={drillIds ? drillIds.join() : drillGames ? drillGames.join() : 'due'}
+          profile={profile}
+          update={update}
+          games={drillGames}
+          only={drillIds ?? undefined}
+          onExit={() => (setScreen(drillIds ? 'coach' : 'lobby'), setDrillIds(null))}
+        />
       ) : screen === 'blunders' ? (
-        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} />
+        <BlunderLog profile={profile} onExit={() => setScreen('lobby')} onReviewLast={openReview} onCoach={() => openCoach('blunders')} />
+      ) : screen === 'coach' ? (
+        <Coach
+          profile={profile}
+          onExit={() => setScreen(coachFrom)}
+          onDrill={(ids) => (setDrillGames(undefined), setDrillIds(ids), setScreen('drill'))}
+          onLesson={(id) => (setLessonId(id), setLessonFromCoach(true), setScreen('lesson'))}
+        />
       ) : screen === 'history' ? (
         <PastGames
           history={profile.history}
@@ -237,6 +288,11 @@ export function App() {
             setScreen('lobby');
           }}
           onReview={openReview}
+          onRematch={rematch}
+          onDrill={(games) => {
+            setDrillGames(games);
+            setScreen('drill');
+          }}
           onAgain={(id, seed) => {
             if (typeof id === 'number') return startTraining(id, seed);
             const err = startTable(id);
@@ -258,7 +314,15 @@ export function App() {
           reviewLast={openReview}
           openLog={() => setScreen('blunders')}
           openHistory={() => setScreen('history')}
-          openDrill={() => setScreen('drill')}
+          openDrill={() => {
+            setDrillGames(undefined);
+            setScreen('drill');
+          }}
+          openCoach={() => openCoach('lobby')}
+          openPuzzle={(day) => {
+            setPuzzleDay(day);
+            setScreen('puzzle');
+          }}
           openLesson={(id) => {
             setLessonId(id);
             setScreen('lesson');

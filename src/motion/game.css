@@ -360,3 +360,137 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
 .tally-nums span { display: inline-flex; align-items: center; gap: 4px; }
 .tally-nums .tm { width: 12px; height: 12px; }
 @media (orientation: landscape) and (max-height: 600px) { .tally { margin-top: 6px; } }
+
+/* ---------- UX-17 result card: the result, how you played against the bot, and the dice ----------
+   Headline first, coins in small type, then your PR against the bot's, a luck meter centred on zero and one
+   sentence on why. The next steps are learning ones: Review, Rematch, Drill misses. */
+.card.result:has(.rc-stats) { width: min(380px, 100%); }
+.rc-kicker {
+  margin: 0 0 2px !important;
+  color: var(--muted);
+  font-size: calc(13px * var(--fs, 1));
+  line-height: 18px;
+  letter-spacing: 0.02em;
+}
+.card.result .rc-kicker + h2 { margin-top: 0; }
+.rc-coins {
+  margin: -4px 0 4px !important;
+  color: var(--muted);
+  font-size: calc(13px * var(--fs, 1));
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  animation: rise-sm 0.4s var(--ease-out) 0.3s backwards;
+}
+.card.result.tone-win .rc-coins,
+.card.result.tone-bigwin .rc-coins { color: var(--gold); }
+.rc-badge { color: var(--muted); }
+.rc-stats {
+  margin: 14px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  animation: rise-sm 0.4s var(--ease-out) 0.36s backwards;
+}
+.rc-pr {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 8px;
+}
+.rc-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.rc-side b {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: calc(28px * var(--fs, 1));
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.rc-side span,
+.rc-mid {
+  color: var(--muted);
+  font-size: calc(13px * var(--fs, 1));
+  line-height: 17px;
+}
+.rc-side span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-mid { font-size: calc(12px * var(--fs, 1)); padding-bottom: 1px; }
+.rc-luck { margin: 14px 2px 0; }
+.rc-meter {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 22%, var(--surface-3)) 38%, var(--surface-3) 50%, color-mix(in srgb, var(--success) 22%, var(--surface-3)) 62%, var(--success));
+}
+.rc-zero {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.rc-mark {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 20px;
+  margin: -10px 0 0 -3px;
+  border-radius: 3px;
+  background: var(--ivory);
+  box-shadow: 0 0 0 2px var(--surface-1), 0 1px 4px #000000b3;
+  animation: rc-mark-in 0.5s var(--ease-out) 0.5s backwards;
+}
+.rc-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: calc(12px * var(--fs, 1));
+  line-height: 16px;
+}
+.rc-luckval { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rc-line {
+  margin: 12px 0 0 !important;
+  color: var(--ink) !important;
+  font-size: calc(14px * var(--fs, 1));
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rc-note { color: var(--danger) !important; font-size: calc(13px * var(--fs, 1)); margin-top: 10px !important; }
+.card .row.rc-actions { flex-wrap: nowrap; gap: 8px; }
+.card .row.rc-actions > button { flex: 1 1 0; min-width: 0; min-height: 48px; padding-left: 4px; padding-right: 4px; white-space: nowrap; letter-spacing: 0.1em; }
+.rc-links { display: flex; justify-content: center; gap: 4px 18px; margin-top: 2px; }
+.rc-links button.link {
+  min-height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 calc(13px * var(--fs, 1)) var(--font-sans);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.rc-links button.link:hover { color: var(--gold); }
+@keyframes rc-mark-in {
+  from { opacity: 0; transform: scaleY(0.4); }
+}
+
+/* Phone landscape: the crest shrinks further and the stats tighten so the buttons stay in view. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .card.result:has(.rc-stats) { width: min(560px, 100%); }
+  .card.result:has(.rc-stats) .crest,
+  .card.result.tone-win:has(.rc-stats) .crest,
+  .card.result.tone-bigwin:has(.rc-stats) .crest { width: 40px; height: 40px; margin: 0 auto 2px; }
+  .card.result:has(.rc-stats) .crest svg { width: 22px; height: 22px; }
+  .card.result:has(.rc-stats) .sparks i { --d: 28px; }
+  .rc-stats { margin-top: 8px; padding-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; align-items: center; }
+  .rc-stats .rc-luck { margin-top: 0; }
+  .rc-stats .rc-line { grid-column: 1 / -1; margin-top: 6px !important; }
+  .rc-side b { font-size: calc(24px * var(--fs, 1)); line-height: 28px; }
+  .card .row.rc-actions { margin-top: 6px; padding-bottom: 4px; }
+  .rc-links { position: sticky; bottom: 0; background: var(--surface-1); margin-top: 0; padding-bottom: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-coins, .rc-stats, .rc-mark { animation: none !important; }
+}
