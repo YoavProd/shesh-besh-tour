@@ -283,8 +283,9 @@
 .setup-mode b { font: 600 19px var(--font-display); }
 .setup-table b { font-weight: 600; font-size: 14px; }
 .setup-mode small, .setup-table small { color: var(--ink-muted); font-size: 12px; }
-.setup-mode.on, .setup-table.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: linear-gradient(180deg, #2a2215, var(--surface-2)); }
-.setup-mode.on b { color: var(--gold-hi); }
+.setup-mode.on, .setup-table.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--surface-2)); }
+.setup-mode.on b { color: var(--gold-lo); }
+@media (prefers-color-scheme: dark) { .setup-mode.on b { color: var(--gold-hi); } }
 .setup-table:disabled { opacity: .45; cursor: default; }
 .setup-mode:focus-visible, .setup-table:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .setup-loan { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-muted); }
@@ -292,7 +293,7 @@
 .play-card { position: relative; text-align: center; padding: 18px 18px 14px; border-radius: var(--radius-l); border: 1px solid var(--hairline-gold); background: linear-gradient(180deg, var(--surface-2), var(--surface-1)); box-shadow: inset 0 1px 0 #ffffff26; }
 .play-card::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
 .play-tag { display: inline-block; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--hairline-gold); border-radius: 99px; padding: 4px 11px; }
-.play-card.is-comp .play-tag { color: #1a1408; background: var(--gold); border-color: var(--gold); }
+.play-card.is-comp .play-tag { color: var(--surface-0); background: var(--gold); border-color: var(--gold); }
 .play-who { margin: 10px 0 0; font: 600 34px/1.1 var(--font-display); color: var(--text); }
 .play-specs { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0 0; color: var(--ink-muted); font-size: 13px; }
 .play-specs i { width: 3px; height: 3px; border-radius: 50%; background: var(--gold-lo); }
