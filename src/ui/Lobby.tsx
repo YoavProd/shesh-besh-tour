@@ -90,7 +90,8 @@ interface LobbyProps {
   setTab: (t: Tab) => void;
   startTable: (id: string) => string | null;
   startTraining: (level: Level) => void;
-  startFromIds: (text: string) => string | null;
+  /** Open the Scan a board screen (a photo of a real board). */
+  openScan: () => void;
   reviewLast: () => void;
   openLog: () => void;
   openHistory: () => void;
@@ -174,7 +175,7 @@ export function setupSummary(s: Setup, trainLength: number) {
 function PlayTab(props: LobbyProps) {
   const drillable = drillCount(props.profile.blunders);
   const dueCount = dueNow(props.profile.blunders, props.profile.drill, Date.now()).length;
-  const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openHistory, openDrill } = props;
+  const { profile, update, startTable, startTraining, openScan, reviewLast, openLog, openHistory, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const first = !profile.lastSetup;
@@ -261,17 +262,10 @@ function PlayTab(props: LobbyProps) {
           <b>Drill mistakes</b>
           <small>{drillable < DRILL_MIN ? unlockText(drillable) : dueCount ? 'From your games' : 'All caught up'}</small>
         </button>
-        <button
-          class="play-mini"
-          disabled={!!profile.game}
-          onClick={() => {
-            const text = prompt('Paste an XGID, or a gnubg Position ID:Match ID');
-            if (text) setErr(startFromIds(text));
-          }}
-        >
+        <button class="play-mini" disabled={!!profile.game} onClick={openScan}>
           <span class="play-badge">Study</span>
-          <b>Paste position</b>
-          <small>XGID or gnubg ID</small>
+          <b>Scan a board</b>
+          <small>Play on from a photo</small>
         </button>
       </div>
 
