@@ -164,8 +164,17 @@
 /* ---------- Play: "Puzzle of the day" card (TL-14) ----------
    One quiet row at the top of Play: a small board, the title and the question in a line each, the week as seven
    small dots, and Solve. Same layout in portrait, landscape and desktop. */
+/* Seven of these side by side, snapping one at a time: today at the end, the six days before to the left. */
+.pane-play .today-wrap { margin: 6px 0 14px; }
+.pane-play .today-track {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; border-radius: var(--radius-l);
+}
+.pane-play .today-track::-webkit-scrollbar { display: none; }
+.pane-play .today-track:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pane-play .today {
-  margin: 6px 0 14px; padding: 10px 12px;
+  flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always;
+  padding: 10px 12px;
   display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l);
 }
