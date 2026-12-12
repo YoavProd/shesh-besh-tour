@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Player, Position } from '../engine/board';
 import { Level } from '../bots';
 import { LEVEL_NAMES } from '../economy';
-import { readBoard, shrinkPhoto } from '../scan/api';
+import { readBoard } from '../scan/api';
 import { BoardRead, Colour, Corner, borneOff, counts, nudge, problems, slotPip, startingRead, toPosition } from '../scan/read';
 import { IconCamera, IconChevronLeft } from './icons';
 
@@ -20,10 +20,9 @@ const LEVELS: Level[] = [1, 2, 3, 4];
  * board you can correct (tap a point, add or remove checkers), say which side is yours and who rolls next, pick a bot
  * level and play on from there. Setting the board up by hand is always there if the photo can't be read.
  */
-export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: boolean; onSignIn: () => void; onExit: () => void; onPlay: (pos: Position, onRoll: Player, level: Level) => void }) {
+export function ScanBoard({ onExit, onPlay }: { onExit: () => void; onPlay: (pos: Position, onRoll: Player, level: Level) => void }) {
   const [step, setStep] = useState<'pick' | 'reading' | 'review'>('pick');
   const [err, setErr] = useState('');
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [photo, setPhoto] = useState('');
   const [read, setRead] = useState<BoardRead>(startingRead);
   const [sel, setSel] = useState<Pick | null>(null);
@@ -39,24 +38,17 @@ export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: bo
   const take = async (file: File | undefined) => {
     if (!file) return;
     setErr('');
-    setNeedsSignIn(false);
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = URL.createObjectURL(file);
     setPhoto(urlRef.current);
     setStep('reading');
-    let res;
-    try {
-      res = await readBoard(await shrinkPhoto(file));
-    } catch {
-      res = { ok: false as const, error: "Couldn't open that photo." };
-    }
+    const res = await readBoard(file);
     if (res.ok) {
       setRead(res.read);
       setSel(null);
       setStep('review');
     } else {
       setErr(res.error);
-      setNeedsSignIn(!!res.needsSignIn);
       setStep('pick');
     }
   };
@@ -106,7 +98,7 @@ export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: bo
               {photo && <img src={photo} alt="Your photo of the board" />}
               <span class="scan-spin" aria-hidden="true" />
               <b>Reading the board…</b>
-              <small>This takes a few seconds.</small>
+              <small>The first time it downloads the reader (27 MB), then it works offline.</small>
             </div>
           ) : (
             <>
@@ -115,29 +107,16 @@ export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: bo
                   {err}
                 </p>
               )}
-              {!signedIn && !import.meta.env.DEV ? (
-                <button class="primary scan-go" onClick={onSignIn}>
-                  Sign in to scan
-                </button>
-              ) : (
-                <>
-                  <button class="primary scan-go" onClick={() => cam.current?.click()}>
-                    <IconCamera size={20} /> Take a photo
-                  </button>
-                  <button class="secondary scan-go" onClick={() => lib.current?.click()}>
-                    Choose a photo
-                  </button>
-                </>
-              )}
-              {needsSignIn && signedIn && (
-                <button class="secondary scan-go" onClick={onSignIn}>
-                  Sign in again
-                </button>
-              )}
+              <button class="primary scan-go" onClick={() => cam.current?.click()}>
+                <IconCamera size={20} /> Take a photo
+              </button>
+              <button class="secondary scan-go" onClick={() => lib.current?.click()}>
+                Choose a photo
+              </button>
               <button class="scan-link" onClick={byHand}>
                 Set the board up by hand
               </button>
-              <small class="scan-tip">Shoot from above, with the whole board in the frame and the checkers in focus. Scans are read by an AI service; the photo isn't kept.</small>
+              <small class="scan-tip">Shoot from above, with the whole board in the frame and the checkers in focus. The photo is read on your phone and never uploaded.</small>
             </>
           )}
         </div>
