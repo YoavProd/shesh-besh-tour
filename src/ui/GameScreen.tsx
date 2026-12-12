@@ -3,7 +3,7 @@ import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
 import { positionId } from '../engine/ids';
@@ -41,7 +41,7 @@ import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
-import { Board, DiceView, Flight, topSpot } from './Board';
+import { Board, DiceView, Flight, lift, topSpot } from './Board';
 import {
   Glyph,
   IconBook,
@@ -103,14 +103,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, scaleMs(ms, speed)
 /** A pause while a message is on screen: Relaxed lengthens it, Quick keeps it long enough to read. */
 const waitRead = (ms: number) => new Promise((r) => setTimeout(r, scaleReadMs(ms, speed)));
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-
-/** The position with one checker picked up from `pip` (it is in the air while animating). */
-function lift(s: Position, owner: Player, pip: number): Position {
-  const n = clonePosition(s);
-  if (pip === BAR) n.bar[owner]--;
-  else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
-  return n;
-}
 
 /** A pip count that rolls to its new value, so each move reads as progress (no jump). */
 function PipNum({ value }: { value: number }) {
