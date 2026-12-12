@@ -19,7 +19,18 @@ A photo from **straight above**, the whole board in frame, the two halves side b
 
 ## How good is it?
 
-Not measured on real photos yet. To measure, put photos and their true positions in a folder and run `scripts/scan/eval.py` (see its header). Known weak spots to look at: stacks of five or more (the detector must see each checker), checkers on the bar, and borne-off checkers (never counted; the review screen derives them as 15 minus what is on the board).
+**Not good enough as shipped.** First benchmark (2026-12-12): the 5 labelled photos of [JvitorS23/backgammon-checker-detection-openCV](https://github.com/JvitorS23/backgammon-checker-detection-openCV) (`bgsamples/`, per-point counts in `bgsamples_truth.json`; the repo has no licence, so the photos are not copied here). Truth is counts per point, without colour or the bar, so only counts are compared.
+
+| setting | boards exactly right | points right |
+|---|---|---|
+| model as shipped (confidence 0.6, his placement) | 0 of 5 | 47 of 72 (one photo: no board found) |
+| confidence 0.25 to 0.4 | 0 of 5 | about 60% |
+| placing by checker width instead of half-box proportions | 0 of 5 | about 48% |
+| looser box merging (NMS 0.6 / 0.75) to keep stacks | 0 of 5 | worse (more duplicate boxes) |
+
+What goes wrong: the detector finds roughly the right number of checkers (31 to 37 per photo against 30 in play, so a few false boxes) but **tall stacks are undercounted** (a stack of 5 read as 1 or 2) and the **half-board boxes do not line up with the points** on a board that looks unlike his (green felt, black frame, side trays), which shifts checkers one point over. Tuning thresholds and placement does not fix it; the model needs fine-tuning on boards like these. Five photos is a very small benchmark, so treat the numbers as a direction, not a score.
+
+To measure your own photos: put photos and true positions in a folder and run `scripts/scan/eval.py` (see its header).
 
 ## If it isn't good enough: fine-tune it
 
