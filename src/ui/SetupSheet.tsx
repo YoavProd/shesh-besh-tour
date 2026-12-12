@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
 import { useState } from 'preact/hooks';
 import type { Level } from '../bots';
 import { LEVEL_NAMES, TABLES } from '../economy';
@@ -44,7 +45,8 @@ export function SetupSheet(props: Props) {
   const table = TABLES.find((t) => t.id === tableId)!;
   const train = mode === 'train';
   const length = train ? props.length : 0;
-  return (
+  // Portalled to the lobby root so the sheet sits above the tab bar and keeps the app theme.
+  return createPortal(
     <div class="overlay setup-overlay" onClick={props.onClose}>
       <div class="setup-sheet" role="dialog" aria-modal="true" aria-label="New game" onClick={(e) => e.stopPropagation()}>
         <div class="setup-grab" aria-hidden="true" />
@@ -153,6 +155,7 @@ export function SetupSheet(props: Props) {
           {startLabel(mode, length, table.stake)}
         </button>
       </div>
-    </div>
+    </div>,
+    document.querySelector(".lobby") ?? document.body,
   );
 }
