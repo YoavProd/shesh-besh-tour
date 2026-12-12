@@ -31,13 +31,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin,woff2}'],
-        // The board reader (model and runtime) is big and only needed for Scan a board: cached after its first use, not precached.
-        runtimeCaching: [{ urlPattern: /\.(onnx|wasm)$/, handler: 'CacheFirst', options: { cacheName: 'scan-reader', expiration: { maxEntries: 4 } } }],
-      },
+        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin,woff2}'] },
     }),
   ],
-  // onnxruntime-web: use the build that takes its wasm and loader as separate files (api.ts hands it their URLs).
-  resolve: { conditions: ['onnxruntime-web-use-extern-wasm', 'module', 'browser', 'development|production'] },
   test: { include: ['src/**/*.test.ts'] },
 }));

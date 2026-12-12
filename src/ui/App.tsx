@@ -213,6 +213,8 @@ export function App() {
         />
       ) : screen === 'scan' ? (
         <ScanBoard
+          signedIn={!!cloud.account}
+          onSignIn={cloud.openSignIn}
           onExit={() => {
             setTab('play');
             setScreen('lobby');

@@ -19,7 +19,6 @@
     "@fontsource/cormorant-garamond": "5.3.0",
     "@fontsource/inter": "5.3.0",
     "@supabase/supabase-js": "^2.120.0",
-    "onnxruntime-web": "1.22.0",
     "preact": "^10.24.3"
   },
   "devDependencies": {

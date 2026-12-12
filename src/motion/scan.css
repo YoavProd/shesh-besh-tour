@@ -8,9 +8,18 @@
 .scan-link { background: none; border: 0; min-height: 44px; color: var(--ink-muted); font: 500 calc(14px * var(--fs, 1)) var(--font-sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .scan-tip { max-width: 38ch; color: var(--ink-muted); font-size: calc(12px * var(--fs, 1)); line-height: 1.4; }
 .scan-err { color: var(--danger) !important; }
-.scan-reading { display: grid; justify-items: center; gap: 8px; padding-top: 8px; }
-.scan-reading img { max-width: min(100%, 320px); max-height: 200px; border-radius: var(--radius-m); border: 1px solid var(--line); object-fit: cover; }
-.scan-spin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
+.scan-reading { display: grid; justify-items: center; gap: 10px; padding-top: 8px; width: min(100%, 320px); }
+.scan-frame { position: relative; overflow: hidden; border-radius: var(--radius-m); border: 1px solid var(--line); width: 100%; }
+.scan-frame img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
+/* A soft gold band sweeps down the photo while it is being read. */
+.scan-sweep { position: absolute; inset: 0 0 auto 0; height: 38%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gold) 45%, transparent), transparent); animation: scan-sweep 1.8s ease-in-out infinite; will-change: transform; }
+@keyframes scan-sweep { 0% { transform: translateY(-100%); } 100% { transform: translateY(265%); } }
+/* An indeterminate bar: it says "working" without pretending to know how far along the read is. */
+.scan-track { position: relative; overflow: hidden; width: 100%; height: 3px; border-radius: 2px; background: var(--line-strong); }
+.scan-track::after { content: ''; position: absolute; inset: 0; width: 40%; background: var(--gold); border-radius: 2px; animation: scan-run 1.4s ease-in-out infinite; will-change: transform; }
+@keyframes scan-run { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.scan-reading b { color: var(--ink); font-weight: 600; }
+.scan-reading small { color: var(--ink-muted); font-size: calc(12px * var(--fs, 1)); }
 
 .scan-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 12px; padding: 4px 2px 16px; }
 .scan-photo { width: 100%; max-height: 150px; object-fit: contain; border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--line); }
@@ -51,7 +60,7 @@
 .scan-set legend { flex: 0 0 100%; margin-bottom: 6px; padding: 0; color: var(--ink-muted); font: 500 calc(11px * var(--fs, 1)) var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .scan-set .fchip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .scan-play { min-height: 54px; font-size: calc(15px * var(--fs, 1)); }
-@media (prefers-reduced-motion: reduce) { .scan-spin { animation-duration: 3s; } .scan-cell, .scan-step button { transition: none; } .scan-cell:active, .scan-step button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scan-sweep { animation: none; opacity: 0.35; transform: translateY(80%); } .scan-track::after { animation: none; width: 100%; opacity: 0.5; } .scan-cell, .scan-step button { transition: none; } .scan-cell:active, .scan-step button:active { transform: none; } }
 
 .scan-corners { display: grid; grid-template-columns: 1fr 1fr; }
 .scan-corners legend { grid-column: 1 / -1; }

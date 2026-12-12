@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Player, Position } from '../engine/board';
 import { Level } from '../bots';
 import { LEVEL_NAMES } from '../economy';
-import { readBoard } from '../scan/api';
+import { readBoard, shrinkPhoto } from '../scan/api';
 import { BoardRead, Colour, Corner, borneOff, counts, nudge, problems, slotPip, startingRead, toPosition } from '../scan/read';
 import { IconCamera, IconChevronLeft } from './icons';
 
@@ -16,13 +16,16 @@ const CORNERS: [Corner, string][] = [
 const LEVELS: Level[] = [1, 2, 3, 4];
 
 /**
- * Play from a photo of a real board. Take or choose a photo, it is read on the server, and you check the read on a
+ * Play from a photo of a real board. Take or choose a photo, it is read by a vision model on the server, and you check the read on a
  * board you can correct (tap a point, add or remove checkers), say which side is yours and who rolls next, pick a bot
  * level and play on from there. Setting the board up by hand is always there if the photo can't be read.
  */
-export function ScanBoard({ onExit, onPlay }: { onExit: () => void; onPlay: (pos: Position, onRoll: Player, level: Level) => void }) {
+export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: boolean; onSignIn: () => void; onExit: () => void; onPlay: (pos: Position, onRoll: Player, level: Level) => void }) {
   const [step, setStep] = useState<'pick' | 'reading' | 'review'>('pick');
   const [err, setErr] = useState('');
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const abort = useRef<AbortController | null>(null);
   const [photo, setPhoto] = useState('');
   const [read, setRead] = useState<BoardRead>(startingRead);
   const [sel, setSel] = useState<Pick | null>(null);
@@ -33,24 +36,54 @@ export function ScanBoard({ onExit, onPlay }: { onExit: () => void; onPlay: (pos
   const urlRef = useRef('');
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
-  useEffect(() => () => urlRef.current && URL.revokeObjectURL(urlRef.current), []);
+  useEffect(
+    () => () => {
+      abort.current?.abort();
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    },
+    [],
+  );
+  // How long the read has been going, so the wait can say what is happening and own up when it runs long.
+  useEffect(() => {
+    if (step !== 'reading') return;
+    const t0 = Date.now();
+    setSecs(0);
+    const id = setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [step]);
 
   const take = async (file: File | undefined) => {
     if (!file) return;
     setErr('');
+    setNeedsSignIn(false);
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = URL.createObjectURL(file);
     setPhoto(urlRef.current);
     setStep('reading');
-    const res = await readBoard(file);
+    const ctl = new AbortController();
+    abort.current = ctl;
+    let res;
+    try {
+      res = await readBoard(await shrinkPhoto(file), ctl.signal);
+    } catch {
+      res = { ok: false as const, error: "Couldn't open that photo." };
+    }
+    if (ctl.signal.aborted) return; // cancelled: the screen has already gone back to the picker
+    abort.current = null;
     if (res.ok) {
       setRead(res.read);
       setSel(null);
       setStep('review');
     } else {
       setErr(res.error);
+      setNeedsSignIn(!!res.needsSignIn);
       setStep('pick');
     }
+  };
+  const cancel = () => {
+    abort.current?.abort();
+    abort.current = null;
+    setStep('pick');
   };
   const byHand = () => {
     setRead(startingRead());
@@ -94,11 +127,19 @@ export function ScanBoard({ onExit, onPlay }: { onExit: () => void; onPlay: (pos
           <h2>Play on from a real board</h2>
           <p>Photograph a backgammon game in progress. The app reads where the checkers are, you check it, and you play on from there against a bot.</p>
           {step === 'reading' ? (
-            <div class="scan-reading" role="status">
-              {photo && <img src={photo} alt="Your photo of the board" />}
-              <span class="scan-spin" aria-hidden="true" />
-              <b>Reading the board…</b>
-              <small>The first time it downloads the reader (27 MB), then it works offline.</small>
+            <div class="scan-reading">
+              <div class="scan-frame">
+                {photo && <img src={photo} alt="Your photo of the board" />}
+                <span class="scan-sweep" aria-hidden="true" />
+              </div>
+              <span class="scan-track" aria-hidden="true" />
+              <b role="status" aria-live="polite">
+                {secs < 2 ? 'Sending your photo…' : secs < 6 ? 'Finding the checkers…' : secs < 12 ? 'Counting each stack…' : secs < 25 ? 'Still on it. Tall stacks take a little longer.' : 'Taking longer than usual…'}
+              </b>
+              <small>{secs < 25 ? 'This takes a few seconds.' : 'You can wait, or cancel and try again.'}</small>
+              <button class="scan-link" onClick={cancel}>
+                Cancel
+              </button>
             </div>
           ) : (
             <>
@@ -107,16 +148,29 @@ export function ScanBoard({ onExit, onPlay }: { onExit: () => void; onPlay: (pos
                   {err}
                 </p>
               )}
-              <button class="primary scan-go" onClick={() => cam.current?.click()}>
-                <IconCamera size={20} /> Take a photo
-              </button>
-              <button class="secondary scan-go" onClick={() => lib.current?.click()}>
-                Choose a photo
-              </button>
+              {!signedIn && !import.meta.env.DEV ? (
+                <button class="primary scan-go" onClick={onSignIn}>
+                  Sign in to scan
+                </button>
+              ) : (
+                <>
+                  <button class="primary scan-go" onClick={() => cam.current?.click()}>
+                    <IconCamera size={20} /> Take a photo
+                  </button>
+                  <button class="secondary scan-go" onClick={() => lib.current?.click()}>
+                    Choose a photo
+                  </button>
+                </>
+              )}
+              {needsSignIn && signedIn && (
+                <button class="secondary scan-go" onClick={onSignIn}>
+                  Sign in again
+                </button>
+              )}
               <button class="scan-link" onClick={byHand}>
                 Set the board up by hand
               </button>
-              <small class="scan-tip">Shoot from above, with the whole board in the frame and the checkers in focus. The photo is read on your phone and never uploaded.</small>
+              <small class="scan-tip">Shoot from above, with the whole board in the frame and the checkers in focus. Scans are read by an AI service; the photo isn't kept.</small>
             </>
           )}
         </div>
