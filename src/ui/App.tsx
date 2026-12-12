@@ -2,7 +2,7 @@ import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
 import type { Level } from '../bots';
-import { parseIds } from '../engine/ids';
+import type { Player, Position } from '../engine/board';
 import { setSoundEnabled } from '../sound';
 import { getConsent, setConsent, track } from '../analytics';
 import { GameScreen } from './GameScreen';
@@ -13,6 +13,7 @@ import { BlunderLog } from './BlunderLog';
 import { Coach } from './Coach';
 import { Lesson } from './Lesson';
 import { PuzzleScreen } from './Puzzle';
+import { ScanBoard } from './ScanBoard';
 import { useCloud } from './useCloud';
 import { SignIn } from './SignIn';
 import { SyncChoice } from './Account';
@@ -41,7 +42,7 @@ export function App() {
   // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
   const [sharedId] = useState(sharedIdFromUrl);
   const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach' | 'scan'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
@@ -148,18 +149,15 @@ export function App() {
     play();
   };
 
-  /** Training game from a pasted XGID or "PositionID:MatchID"; returns an error message, or null when started. */
-  const startFromIds = (text: string): string | null => {
-    if (ref.current.game) return BUSY;
-    const s = parseIds(text);
-    if (!s) return "Couldn't read that position. Paste an XGID or a Position ID:Match ID.";
-    if (s.doubled) return "Can't load a position with an open double offer."; // shortcut: no mid-double state in GameSave, upgrade if asked
-    const opp = BOTS.find((b) => b.level === 2)!; // shortcut: fixed Solid opponent, add a picker if wanted
-    const g = { ...newGame({ type: 'train', level: 2 }, opp.id, s.match.length), match: s.match, cube: s.cube, pos: s.pos, toAct: s.onRoll, dice: s.onRoll === 0 ? s.dice : null, fresh: false };
+  /** Training game from a scanned board: your position, who rolls next, and the bot level you picked. */
+  const startFromScan = (pos: Position, onRoll: Player, level: Level) => {
+    if (ref.current.game) return;
+    const pool = BOTS.filter((b) => b.level === level);
+    const opp = pool[Math.floor(Math.random() * pool.length)];
+    const g = { ...newGame({ type: 'train', level }, opp.id, ref.current.trainLength), pos, toAct: onRoll, dice: null, fresh: false };
     update((p) => ({ ...p, game: g }));
-    track('game_start', { mode: 'train', level: 2 });
+    track('game_start', { mode: 'train', level, scan: true });
     play();
-    return null;
   };
 
   /** Result card's Rematch: the same bot, mode and length as the game just played. */
@@ -212,6 +210,16 @@ export function App() {
             setScreen('lobby');
           }}
           onOpen={setLessonId}
+        />
+      ) : screen === 'scan' ? (
+        <ScanBoard
+          signedIn={!!cloud.account}
+          onSignIn={cloud.openSignIn}
+          onExit={() => {
+            setTab('play');
+            setScreen('lobby');
+          }}
+          onPlay={startFromScan}
         />
       ) : screen === 'puzzle' ? (
         <PuzzleScreen
@@ -310,7 +318,7 @@ export function App() {
           setTab={setTab}
           startTable={startTable}
           startTraining={startTraining}
-          startFromIds={startFromIds}
+          openScan={() => setScreen('scan')}
           reviewLast={openReview}
           openLog={() => setScreen('blunders')}
           openHistory={() => setScreen('history')}
