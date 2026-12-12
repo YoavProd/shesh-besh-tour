@@ -34,6 +34,7 @@ import { DRILL_MIN, drillCount, dueNow, unlockText } from '../drill';
 import { COACH_MIN } from '../coach';
 import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
+import { SetupSheet, lengthLabel, nextTable, type Setup } from './SetupSheet';
 import { TodayCard } from './TodayCard';
 import pkg from '../../package.json';
 import {
@@ -50,13 +51,10 @@ import {
   IconLock,
   IconMedal,
   IconPlay,
-  IconTarget,
   IconTrophy,
   IconXCircle,
   IconComponent,
-  levelIcon,
   tierIcon,
-  venueIcon,
 } from './icons';
 
 /** A thin gold bar that fills toward a goal, with its label. The fill moves by transform only. */
@@ -166,161 +164,129 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
   );
 }
 
+/** What the Play card says about a setup: the mode tag, the opponent, and the length and price. */
+export function setupSummary(s: Setup, trainLength: number) {
+  if (s.kind === 'train') return { tag: 'Training match', who: LEVEL_NAMES[s.level], specs: [lengthLabel(trainLength), 'Free'], go: 'Play again' };
+  const t = TABLES.find((x) => x.id === s.id)!;
+  return { tag: `Competitive · ${t.name}`, who: LEVEL_NAMES[t.level], specs: ['Single game', `${fmt(t.stake)} coins a point`], go: 'Sit down again' };
+}
+
 function PlayTab(props: LobbyProps) {
   const drillable = drillCount(props.profile.blunders);
   const dueCount = dueNow(props.profile.blunders, props.profile.drill, Date.now()).length;
   const { profile, update, startTable, startTraining, startFromIds, reviewLast, openLog, openHistory, openDrill } = props;
   const [err, setErr] = useState<string | null>(null);
-  const [training, setTraining] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const first = !profile.lastSetup;
+  const last: Setup = (profile.lastSetup as Setup | undefined) ?? { kind: 'train', level: 1 };
+  // A table you can no longer sit at (e.g. after a reset) falls back to training.
+  const usable: Setup = last.kind === 'table' && !profile.unlocked.includes(last.id) ? { kind: 'train', level: 1 } : last;
+  const sum = setupSummary(usable, profile.trainLength);
+  const nxt = nextTable(profile.unlocked);
+  const start = (s: Setup) => {
+    setSheet(false);
+    update((p) => ({ ...p, lastSetup: s }));
+    if (s.kind === 'train') {
+      setErr(null);
+      startTraining(s.level);
+    } else setErr(startTable(s.id));
+  };
   return (
     <>
-      <TodayCard profile={profile} onSolve={props.openPuzzle} />
-      <ResumeBanner {...props} />
-      <div class={`segmented${training ? ' is-training' : ''}`} role="tablist">
-        <button role="tab" aria-selected={!training} class={training ? '' : 'on'} onClick={() => setTraining(false)}>
-          <IconCoin size={16} /> Competitive
-        </button>
-        <button role="tab" aria-selected={training} class={training ? 'on' : ''} onClick={() => setTraining(true)}>
-          <IconBook size={16} /> Training
-        </button>
-      </div>
-        {profile.lastReview && (
-          <button class="tile" onClick={reviewLast}>
-            <TileIcon icon={IconChart} />
-            <span class="tile-main">
-              <strong>Review last game</strong>
-              <small>vs {botById(profile.lastReview.botId).name} · {profile.lastReview.entries.length} moves rated</small>
-            </span>
-            <span class="tile-side">Open ›</span>
-          </button>
-        )}
-        {profile.history.length > 0 && (
-          <button class="tile" onClick={openHistory}>
-            <TileIcon icon={IconChart} />
-            <span class="tile-main">
-              <strong>Past games</strong>
-              <small>{profile.history.length} {profile.history.length === 1 ? 'game' : 'games'}</small>
-            </span>
-            <span class="tile-side">Open ›</span>
-          </button>
-        )}
-        <button class="tile" onClick={openLog}>
-          <TileIcon icon={IconBook} />
-          <span class="tile-main">
-            <strong>Blunder log</strong>
-            <small>{profile.blunders.length ? `${profile.blunders.length} mistakes from your games` : 'Every mistake you make lands here'}</small>
-          </span>
-          <span class="tile-side">Open ›</span>
-        </button>
-      {training ? (
-        <>
-          <button class="tile" disabled={drillable < DRILL_MIN} onClick={openDrill}>
-            <TileIcon icon={IconTarget} />
-            <span class="tile-main">
-              <strong>Drill your mistakes</strong>
-              <small>{drillable < DRILL_MIN ? unlockText(drillable) : dueCount ? `${dueCount} due now` : 'All caught up'}</small>
-            </span>
-            <span class="tile-side">{drillable < DRILL_MIN ? <IconLock size={16} /> : 'Start ›'}</span>
-          </button>
-          <Group>
-            <Row title="Match length" hint="Money game, or first to 1 to 25 points.">
-              <select class="set-select" value={profile.trainLength} onChange={(e) => update((p) => ({ ...p, trainLength: Number((e.target as HTMLSelectElement).value) }))}>
-                <option value="0">Money</option>
-                {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
-                  <option value={n}>{n === 1 ? '1 point' : `${n} points`}</option>
-                ))}
-              </select>
-            </Row>
-          </Group>
-          <p class="fine">Practice against any level. No coins at stake, free hints, and after every move GNU Backgammon tells you how good it was.</p>
-          {([1, 2, 3, 4] as Level[]).map((lv) => (
-            <button class="tile" disabled={!!profile.game} onClick={() => startTraining(lv)}>
-              <TileIcon icon={levelIcon(lv)} />
-              <span class="tile-main">
-                <strong>{LEVEL_NAMES[lv]}</strong>
-                <small>{['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'][lv]}</small>
-              </span>
-              <span class="tile-side">Train ›</span>
-            </button>
-          ))}
-          <button
-            class="tile"
-            disabled={!!profile.game}
-            onClick={() => {
-              const text = prompt('Paste an XGID, or a gnubg Position ID:Match ID');
-              if (text) setErr(startFromIds(text));
-            }}
-          >
-            <TileIcon icon={IconClipboard} />
-            <span class="tile-main">
-              <strong>Paste position</strong>
-              <small>XGID or gnubg ID</small>
-            </span>
-            <span class="tile-side">Load ›</span>
-          </button>
-          {err && <p class="error">{err}</p>}
-        </>
-      ) : (
-        <CompetitiveTables profile={profile} update={update} startTable={startTable} err={err} setErr={setErr} />
+      {sheet && (
+        <SetupSheet
+          initial={usable}
+          coins={profile.coins}
+          unlocked={profile.unlocked}
+          length={profile.trainLength}
+          setLength={(n) => update((p) => ({ ...p, trainLength: n }))}
+          busy={!!profile.game}
+          onClose={() => setSheet(false)}
+          onStart={start}
+          extra={
+            canLoan(profile) && (
+              <div class="setup-loan">
+                <span>Out of coins? The house will spot you {LOAN}, once a day.</span>
+                <button
+                  class="ghost small"
+                  onClick={() => {
+                    sfx('coin');
+                    update((p) => takeLoan(p));
+                  }}
+                >
+                  Take {LOAN}
+                </button>
+              </div>
+            )
+          }
+        />
       )}
-    </>
-  );
-}
-
-function CompetitiveTables({ profile, update, startTable, err, setErr }: Pick<LobbyProps, 'profile' | 'update' | 'startTable'> & { err: string | null; setErr: (e: string | null) => void }) {
-  return (
-    <>
-      {canLoan(profile) && (
-        <div class="notice">
-          <span>Out of coins? The house will spot you {LOAN}. Once a day.</span>
-          <button
-            class="primary small"
-            onClick={() => {
-              sfx('coin');
-              update((p) => takeLoan(p));
-            }}
-          >
-            Take {LOAN}
-          </button>
+      <ResumeBanner {...props} />
+      <section class={`play-card${usable.kind === 'table' ? ' is-comp' : ''}`}>
+        <span class="play-tag">{first ? 'Training match' : sum.tag}</span>
+        <h2 class="play-who">{sum.who}</h2>
+        <p class="play-specs">
+          {sum.specs.map((x, i) => (
+            <>
+              {i > 0 && <i aria-hidden="true" />}
+              <span>{x}</span>
+            </>
+          ))}
+        </p>
+        <button class="primary play-go" disabled={!!profile.game} onClick={() => start(usable)}>
+          {first ? `Play ${sum.who}` : sum.go}
+        </button>
+        <button class="play-change" onClick={() => setSheet(true)}>
+          Change setup
+        </button>
+      </section>
+      {nxt && (
+        <div class="play-next">
+          <span>
+            Next table · <b>{nxt.name}</b>
+          </span>
+          <span>{fmt(Math.max(0, nxt.unlock - profile.coins))} coins to go</span>
+          <div class="play-bar">
+            <b style={`width:${Math.min(100, (profile.coins / nxt.unlock) * 100)}%`} />
+          </div>
         </div>
       )}
-      <h3>Tables</h3>
-      {TABLES.map((t) => {
-        const open = profile.unlocked.includes(t.id);
-        const next = !open && t.id === TABLES.find((x) => !profile.unlocked.includes(x.id))?.id;
-        return (
-          <button class={`tile venue${open ? '' : ' locked'}${next ? ' next' : ''}`} disabled={!open || !!profile.game} onClick={() => setErr(startTable(t.id))}>
-            <TileIcon icon={venueIcon(t.id)} />
-            <span class="tile-main">
-              <strong>{t.name}</strong>
-              <small>
-                {fmt(t.stake)} coins per point · {LEVEL_NAMES[t.level]} opponents
-              </small>
-              {!open && <Meter ratio={profile.coins / t.unlock} label={`${next ? 'Next unlock · ' : ''}${fmt(t.unlock - profile.coins)} to go`} />}
-            </span>
-            <span class="tile-side">
-              {open ? (
-                'Play ›'
-              ) : (
-                <>
-                  <IconLock size={16} />
-                  {fmt(t.unlock)}
-                </>
-              )}
-            </span>
-          </button>
-        );
-      })}
       {err && <p class="error">{err}</p>}
-      <details class="explain">
-        <summary>How stakes work</summary>
-        <ul>
-          <li>A win scores 1 point, a gammon 2, a backgammon 3.</li>
-          <li>The doubling cube multiplies those points.</li>
-          <li>You win or lose the table's stake for each point.</li>
-          <li>Reach the coin total shown to unlock a table.</li>
-        </ul>
-      </details>
+
+      <h3 class="play-h">Improve</h3>
+      <TodayCard profile={profile} onSolve={props.openPuzzle} />
+      <div class="play-cards">
+        <button class="play-mini" disabled={drillable < DRILL_MIN} onClick={openDrill}>
+          <span class="play-badge">{drillable < DRILL_MIN ? 'Locked' : dueCount ? `${dueCount} due` : 'Done'}</span>
+          <b>Drill mistakes</b>
+          <small>{drillable < DRILL_MIN ? unlockText(drillable) : dueCount ? 'From your games' : 'All caught up'}</small>
+        </button>
+        <button
+          class="play-mini"
+          disabled={!!profile.game}
+          onClick={() => {
+            const text = prompt('Paste an XGID, or a gnubg Position ID:Match ID');
+            if (text) setErr(startFromIds(text));
+          }}
+        >
+          <span class="play-badge">Study</span>
+          <b>Paste position</b>
+          <small>XGID or gnubg ID</small>
+        </button>
+      </div>
+
+      <h3 class="play-h">Your games</h3>
+      <div class="play-games">
+        <button disabled={!profile.lastReview} onClick={reviewLast}>
+          Last game<small>{profile.lastReview ? `vs ${botById(profile.lastReview.botId).name}` : 'None yet'}</small>
+        </button>
+        <button disabled={!profile.history.length} onClick={openHistory}>
+          Past games<small>{profile.history.length}</small>
+        </button>
+        <button onClick={openLog}>
+          Blunders<small>{profile.blunders.length}</small>
+        </button>
+      </div>
     </>
   );
 }

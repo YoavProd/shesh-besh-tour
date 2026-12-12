@@ -219,6 +219,8 @@ export interface Profile {
   hidePips: boolean;
   /** Training match length: 0 = a money game, otherwise first to this many points (1-25). */
   trainLength: number;
+  /** The last game set up from the lobby, repeated by its Play again button. Missing until the first one. */
+  lastSetup?: { kind: 'train'; level: 1 | 2 | 3 | 4 } | { kind: 'table'; id: string };
   /** Training tutor: warn before a play that loses at least this much equity (0 = off); on from doubtful plays by default. */
   tutor: number;
   /** Which side the bear-off tray is on. */
