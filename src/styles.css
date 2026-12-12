@@ -2521,9 +2521,8 @@ button.linkish {
   text-transform: none;
   box-shadow: none;
 }
-.signin-err { min-height: 1.4em; margin: 12px 0 0; color: var(--danger); font-size: calc(14px * var(--fs, 1)); text-align: center; }
-.signin-err { margin-top: 4px; min-height: 0; }
-.signin-err:empty { display: none; }
+/* Stays in the layout so screen readers still announce it; takes no space while empty. */
+.signin-err { min-height: 0; margin: 4px 0 0; color: var(--danger); font-size: calc(14px * var(--fs, 1)); text-align: center; }
 .signin-guest { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; }
 button.signin-guest-btn { width: 100%; min-height: 48px; }
 .signin-guest small { color: var(--muted); font-size: calc(12.5px * var(--fs, 1)); line-height: 1.4; }
@@ -2735,4 +2734,9 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
   .game .actions button, .game .actions .secondary { min-height: 48px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.1em; }
   .game .slot { padding-top: 14px; }
   .game .card button, .game .tag { font-size: calc(12px * var(--fs, 1)); }
+}
+
+/* Landscape phones: with just Hint and Play it, put them side by side so the hint text has room (it was cut off at 844x390). */
+@media (orientation: landscape) and (max-height: 600px) {
+  .game .actions:not(:has(> :nth-child(3))) button.big { flex: 1 1 0; }
 }
