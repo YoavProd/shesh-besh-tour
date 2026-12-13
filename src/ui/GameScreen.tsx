@@ -3,7 +3,7 @@ import { scaleMs, scaleReadMs, toSpeed, type GameSpeed } from '../gameSpeed';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { botDoubles, botTakes, choosePlay, Level } from '../bots';
-import { applyStep, BAR, clonePosition, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey, toIndex } from '../engine/board';
+import { applyStep, closedOut, initialPosition, Move, pipCount, Player, Position, positionKey } from '../engine/board';
 import { afterGame, canDouble, cubeOff, gameResult, matchWinner, newCube, ruleTag, WinKind } from '../engine/game';
 import { DiceSource } from '../engine/dice';
 import { positionId } from '../engine/ids';
@@ -15,7 +15,7 @@ import { bestPlay, botPlayLoss, cubeAnalysis, playedEquity, positionProbs, ranke
 import { canMeasure, summarizeLuck } from '../luck';
 import { checkerLoss, missCount, prFrom, resultLine, worstMove } from '../resultCard';
 import { ResultStats, ResultStatsView } from './ResultStats';
-import { botAcceptsResign, botValueOfPlayingOn, Probs, ResignCtx, resignOffers } from '../resign';
+import { botAcceptsResign, botResignOffer, botValueOfPlayingOn, Probs, ResignCtx, ResignOffer, resignOffers } from '../resign';
 import { WinBar } from './WinBar';
 import { CubeAdvice, doublerAdvice, takerAdvice } from '../cubeHint';
 import { CubeAdviceView } from './CubeAdviceView';
@@ -41,7 +41,7 @@ import { WhyCard } from './WhyCard';
 import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
-import { Board, DiceView, Flight, topSpot } from './Board';
+import { Board, DiceView, Flight, lift, topSpot } from './Board';
 import {
   Glyph,
   IconBook,
@@ -62,7 +62,7 @@ import {
   venueIcon,
 } from './icons';
 
-type Phase = 'busy' | 'roll' | 'move' | 'confirm' | 'tutor' | 'bot' | 'offer' | 'card';
+type Phase = 'busy' | 'roll' | 'move' | 'confirm' | 'tutor' | 'bot' | 'offer' | 'botResign' | 'card';
 
 interface Card {
   icon: IconComponent;
@@ -103,14 +103,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, scaleMs(ms, speed)
 /** A pause while a message is on screen: Relaxed lengthens it, Quick keeps it long enough to read. */
 const waitRead = (ms: number) => new Promise((r) => setTimeout(r, scaleReadMs(ms, speed)));
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-
-/** The position with one checker picked up from `pip` (it is in the air while animating). */
-function lift(s: Position, owner: Player, pip: number): Position {
-  const n = clonePosition(s);
-  if (pip === BAR) n.bar[owner]--;
-  else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
-  return n;
-}
 
 /** A pip count that rolls to its new value, so each move reads as progress (no jump). */
 function PipNum({ value }: { value: number }) {
@@ -246,6 +238,10 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
   const alive = useRef(true);
   const flightKey = useRef(0);
   const offerAnswer = useRef<((take: boolean) => void) | null>(null);
+  // The bot's own resignation: what it offers, your answer, and the levels you refused this game.
+  const [botOffer, setBotOffer] = useState<ResignOffer | null>(null);
+  const botResignAnswer = useRef<((accept: boolean) => void) | null>(null);
+  const botRefused = useRef<WinKind[]>([]);
   useEffect(() => () => void (alive.current = false), []);
 
   const ctx = g.current.ctx;
@@ -346,6 +342,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
   // ---- game flow -------------------------------------------------------
 
   const startGame = async () => {
+    botRefused.current = [];
     const p0 = initialPosition();
     const c = newCube();
     setCard(null);
@@ -556,6 +553,20 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     await wait(500);
     if (!alive.current) return;
     const cur = g.current;
+    // A lost game: the bot may resign before it rolls, and you choose whether to accept.
+    if (!opening) {
+      const offer = botResignOffer(await positionProbs(p, 1), { cube: cur.cube, match: cur.match, met: profile.met }, botRefused.current);
+      if (!alive.current) return;
+      if (offer) {
+        setBotOffer(offer);
+        setPhase('botResign');
+        const accept = await new Promise<boolean>((res) => (botResignAnswer.current = res));
+        setBotOffer(null);
+        if (accept) return endGame(0, offer.points, offer.kind, false, 'bot');
+        botRefused.current = [...botRefused.current, offer.kind];
+        setPhase('bot');
+      }
+    }
     if (!opening && canDouble(cur.cube, 1, cur.match) && botDoubles(bot.level, p, 1, { match: cur.match, cube: cur.cube, met: profile.met })) {
       sfx('coin');
       setPhase('offer');
@@ -627,7 +638,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     }
   };
 
-  const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned = false) => {
+  const endGame = (winner: Player, points: number, kind: WinKind, dropped = false, resigned: false | true | 'bot' = false) => {
     const won = winner === 0;
     track('game_end', { mode: ctx.type, level: bot.level, won, kind, ...(resigned ? { resigned: true } : {}), ...(dropped ? { dropped: true } : {}) });
     sfx(won ? 'win' : 'lose');
@@ -635,9 +646,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     setTurn(null);
     setDice(null);
     setNote('');
-    const m = afterGame(g.current.match, winner, points);
+    const before = g.current.match;
+    const m = afterGame(before, winner, points);
     setMatch(m);
-    const how = resigned
+    const how = resigned === 'bot'
+      ? `${bot.name} resigned ${kind === 'single' ? 'a single game' : `a ${kind}`}.`
+      : resigned
       ? `You resigned ${kind === 'single' ? 'a single game' : `a ${kind}`}.`
       : dropped
       ? won
@@ -727,25 +741,46 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     }
 
     if (table) {
-      const delta = table.stake * points * (won ? 1 : -1);
+      // A table match settles each game as it ends: the points actually scored (capped at what the winner needed) times the stake.
+      const inMatch = m.length > 0;
+      const over = !inMatch || matchWinner(m) !== null;
+      const scored = inMatch ? Math.min(points, m.length - before.score[winner]) : points;
+      const delta = table.stake * scored * (won ? 1 : -1);
+      const total = (g.current.matchCoins ?? 0) + delta;
       scoring();
       rating.current.then(async () => {
-        const { entries, at } = saveReview(true);
-        update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
+        const { entries, at } = saveReview(over);
         const t = await measure(entries, at);
+        if (!over) {
+          const next: GameSave = { ...g.current, match: m, cube: newCube(), pos: initialPosition(), toAct: 0, dice: null, fresh: true, review: [], botLoss: [], matchCoins: total };
+          g.current = next;
+          update((p) => ({ ...recordGame(addCoins({ ...p, game: next }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
+        } else update((p) => ({ ...recordGame(addCoins({ ...p, game: null }, delta), bot.id, won, kind, won ? delta : 0), tutorialDone: true }));
         if (!alive.current) return;
+        const matchWon = matchWinner(m) === 0;
         setCard({
           // A loss gets the chart icon: the game is reviewed next, not scolded.
           icon: won ? IconStar : IconChart,
           tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'loss',
           reward: delta,
-          badge: won && kind !== 'single' ? `×${points}` : undefined,
-          kicker: `${table.name} · money game ${vs}`,
-          title: won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} won`,
-          lines: [won && kind !== 'single' && !dropped && !resigned ? '' : how, cubeLine].filter(Boolean),
+          badge: won && scored > 1 ? `×${scored}` : undefined,
+          kicker: inMatch ? `${table.name} · ${m.length}-point match ${vs} · score ${m.score[0]}–${m.score[1]}` : `${table.name} · single game ${vs}`,
+          title: !inMatch
+            ? won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'Gammon!' : 'Backgammon!') : `${bot.name} won`
+            : !over
+              ? won ? `Game to you (+${scored})` : `Game to ${bot.name} (+${scored})`
+              : matchWon ? `You won the match ${m.score[0]}–${m.score[1]}` : `${bot.name} won the match ${m.score[1]}–${m.score[0]}`,
+          lines: [
+            won && kind !== 'single' && !dropped && !resigned ? '' : how,
+            cubeLine,
+            inMatch ? `${over ? 'Match total' : 'Match so far'}: ${total > 0 ? '+' : total < 0 ? '−' : ''}${fmt(Math.abs(total))} coins` : '',
+            !over && m.crawford ? 'Crawford game next: no doubling.' : '',
+          ].filter(Boolean),
           stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
-          actions: [...reviewAction(entries), rematch({ type: 'table', id: table.id }), ...drillAction(t)],
-          links: [{ label: 'Lobby', run: () => onExit('play') }],
+          actions: !over
+            ? [...reviewAction(entries), { label: 'Next game', primary: true, run: startGame }, ...drillAction(t)]
+            : [...reviewAction(entries), rematch({ type: 'table', id: table.id }), ...drillAction(t)],
+          links: over ? [{ label: 'Lobby', run: () => onExit('play') }] : undefined,
         });
       });
       return;
@@ -1377,6 +1412,25 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
               </button>
               <button class="primary" onClick={submitResign} disabled={resignBusy || refusedKinds.includes(resignPick)}>
                 {resignBusy ? '…' : 'Resign'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'botResign' && botOffer && (
+        <div class="overlay">
+          <div class="card result tone-cube">
+            <h2>{bot.name} resigns</h2>
+            <p>
+              {bot.name} offers you {botOffer.kind === 'single' ? 'a single game' : `a ${botOffer.kind}`}: {resignPrice(botOffer.points)}. Accept, or play on for more.
+            </p>
+            <div class="row">
+              <button class="secondary" onClick={() => botResignAnswer.current?.(false)}>
+                Play on
+              </button>
+              <button class="primary" onClick={() => botResignAnswer.current?.(true)}>
+                Accept
               </button>
             </div>
           </div>

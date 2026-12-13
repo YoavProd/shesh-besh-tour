@@ -58,3 +58,27 @@ describe('bot decision', () => {
     expect(botAcceptsResign(4, hopeless, only[0], ctx)).toBe(true);
   });
 });
+
+import { botResignOffer } from './resign';
+
+describe('bot resigns', () => {
+  const money = { cube: { value: 1, owner: null }, match: { length: 0, score: [0, 0], crawford: false, crawfordDone: false } } as unknown as Parameters<typeof botResignOffer>[1];
+  it('never resigns a game it can still win', () => {
+    expect(botResignOffer([0.02, 0, 0, 0, 0], money)).toBeNull();
+    expect(botResignOffer(null, money)).toBeNull();
+  });
+  it('resigns a plain lost game as a single', () => {
+    expect(botResignOffer([0, 0, 0, 0.01, 0], money)).toEqual({ kind: 'single', points: 1 });
+  });
+  it('resigns a gammon when a gammon is still possible', () => {
+    expect(botResignOffer([0, 0, 0, 0.4, 0], money)).toEqual({ kind: 'gammon', points: 2 });
+  });
+  it('moves up after you refuse, and stops once nothing is left', () => {
+    expect(botResignOffer([0, 0, 0, 0.01, 0], money, ['single'])).toEqual({ kind: 'gammon', points: 2 });
+    expect(botResignOffer([0, 0, 0, 0.01, 0], money, ['single', 'gammon', 'backgammon'])).toBeNull();
+  });
+  it('caps at what you still need in a match', () => {
+    const m = { ...money, match: { length: 5, score: [4, 0], crawford: false, crawfordDone: true } } as typeof money;
+    expect(botResignOffer([0, 0, 0, 0.4, 0], m)).toEqual({ kind: 'gammon', points: 1 });
+  });
+});

@@ -79,3 +79,25 @@ export function botAcceptsResign(level: Level, human: Probs, offer: ResignOffer,
   if (ctx.match.length === 0) return offer.points >= playOn - noise;
   return botMatchEquity(ctx, 1, offer.points) >= playOn - noise * POINT_AS_MATCH_EQUITY;
 }
+
+/** Below this chance of winning, a bot on roll considers resigning (it never resigns a game it can still win). */
+export const BOT_RESIGN_MAX_WIN = 0.005;
+/** A worse result counts as "still possible" above this chance, so the bot resigns at the level that covers it. */
+const STILL_POSSIBLE = 0.05;
+
+/**
+ * Whether the bot, on roll with chances `bot` (its own point of view), resigns, and at which level.
+ * It resigns only a lost game, at the cheapest level that covers what it will likely lose, and never repeats a level you refused.
+ * The points are what you would win, capped by what you still need in a match.
+ */
+export function botResignOffer(bot: Probs | null, ctx: ResignCtx, refused: WinKind[] = []): ResignOffer | null {
+  if (!bot || bot[0] >= BOT_RESIGN_MAX_WIN) return null;
+  const need: WinKind = bot[4] > STILL_POSSIBLE ? 'backgammon' : bot[3] > STILL_POSSIBLE ? 'gammon' : 'single';
+  const from = KINDS.indexOf(need);
+  for (const kind of KINDS.slice(from)) {
+    const points = gamePoints(kind, ctx, 0);
+    if (refused.some((k) => gamePoints(k, ctx, 0) >= points)) continue;
+    return { kind, points };
+  }
+  return null;
+}

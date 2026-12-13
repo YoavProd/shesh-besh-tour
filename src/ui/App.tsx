@@ -1,6 +1,6 @@
 import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tierById } from '../economy';
+import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tableBuyIn, tierById } from '../economy';
 import type { Level } from '../bots';
 import { parseIds } from '../engine/ids';
 import { setSoundEnabled } from '../sound';
@@ -130,10 +130,12 @@ export function App() {
   const startTable = (tableId: string): string | null => {
     const t = TABLES.find((x) => x.id === tableId)!;
     if (ref.current.game) return BUSY;
-    if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
+    const len = ref.current.tableLength ?? 0;
+    const need = tableBuyIn(t.stake, len);
+    if (ref.current.coins < need) return `You need ${need} coins to ${len ? `play a ${len}-point match` : 'sit'} at this table.`;
     const pool = BOTS.filter((b) => b.level === t.level);
     const opp = pool[Math.floor(Math.random() * pool.length)];
-    update((p) => ({ ...p, game: newGame({ type: 'table', id: t.id }, opp.id, 0) }));
+    update((p) => ({ ...p, game: newGame({ type: 'table', id: t.id }, opp.id, len) }));
     track('game_start', { mode: 'table', level: t.level });
     play();
     return null;
@@ -168,7 +170,8 @@ export function App() {
     if (ctx.type === 'champ') return 'A championship match is played from the bracket.';
     if (ctx.type === 'table') {
       const t = TABLES.find((x) => x.id === ctx.id)!;
-      if (ref.current.coins < t.stake) return `You need ${t.stake} coins to sit at this table.`;
+      const need = tableBuyIn(t.stake, length);
+      if (ref.current.coins < need) return `You need ${need} coins to sit at this table.`;
     }
     update((p) => ({ ...p, game: newGame(ctx, botId, length) }));
     track('game_start', { mode: ctx.type, level: botById(botId).level, rematch: true });

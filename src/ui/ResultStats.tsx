@@ -1,4 +1,4 @@
-import { luckPos, signed2 } from '../resultCard';
+import { luckChances, luckPos, prWord } from '../resultCard';
 import { luckWord } from '../luck';
 
 /** UX-17: what the result card shows under the headline. */
@@ -14,6 +14,7 @@ export interface ResultStatsView {
 }
 
 const pr = (x: number | null) => (x === null ? '–' : x.toFixed(1));
+const word = (x: number | null) => (x === null ? '' : ` · ${prWord(x)}`);
 
 /** Your PR against the bot's, a luck meter centred on zero, and one sentence: was it you or the dice? */
 export function ResultStats({ myPr, botPr, luck, bot, line }: ResultStatsView) {
@@ -24,7 +25,7 @@ export function ResultStats({ myPr, botPr, luck, bot, line }: ResultStatsView) {
         <div class="rc-pr" role="group" aria-label="Checker error rate, lower is better">
           <div class="rc-side">
             <b>{pr(myPr)}</b>
-            <span>your PR</span>
+            <span>your PR{word(myPr)}</span>
           </div>
           <div class="rc-mid" aria-hidden="true">
             error rate
@@ -33,7 +34,7 @@ export function ResultStats({ myPr, botPr, luck, bot, line }: ResultStatsView) {
           </div>
           <div class="rc-side">
             <b>{pr(botPr)}</b>
-            <span>{bot}'s PR</span>
+            <span>{bot}'s PR{word(botPr)}</span>
           </div>
         </div>
       )}
@@ -45,14 +46,16 @@ export function ResultStats({ myPr, botPr, luck, bot, line }: ResultStatsView) {
             aria-valuemin={-2}
             aria-valuemax={2}
             aria-valuenow={Math.round(luck * 100) / 100}
-            aria-valuetext={`Luck ${signed2(luck)} points, ${luckWord(luck)}`}
+            aria-valuetext={`Dice ${luckWord(luck)}: ${luckChances(luck)} winning chances`}
           >
             <i class="rc-zero" aria-hidden="true" />
             <i class="rc-mark" style={{ left: `${luckPos(luck) * 100}%` }} aria-hidden="true" />
           </div>
           <div class="rc-scale" aria-hidden="true">
             <span>unlucky</span>
-            <span class="rc-luckval">luck {signed2(luck)}</span>
+            <span class="rc-luckval">
+              dice gave you {luckChances(luck)} winning chances
+            </span>
             <span>lucky</span>
           </div>
         </div>

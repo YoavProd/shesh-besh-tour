@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { applyStep, BAR, Move, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
+import { applyStep, BAR, clonePosition, Move, OFF, own, Player, Position, toIndex, toPip } from '../engine/board';
 import type { Cube } from '../engine/game';
 
 // Geometry (SVG user units). Module-wide `let`s: fit() re-computes them to suit the box the board is in.
@@ -78,6 +78,14 @@ export function spotXY(owner: Player, pip: number, k: number, n: number): [numbe
 }
 
 /** Where the top checker of a stack sits (or where the next one would land with `extra` = 1). */
+/** The position with one checker picked up from `pip` (it is in the air while animating). */
+export function lift(s: Position, owner: Player, pip: number): Position {
+  const n = clonePosition(s);
+  if (pip === BAR) n.bar[owner]--;
+  else n.points[toIndex(owner, pip)] -= owner === 0 ? 1 : -1;
+  return n;
+}
+
 export function topSpot(pos: Position, owner: Player, pip: number, extra = 0): [number, number] {
   const n = (pip === OFF ? pos.off[owner] : own(pos, owner, pip)) + extra;
   return spotXY(owner, pip, Math.max(n - 1, 0), Math.max(n, 1));
