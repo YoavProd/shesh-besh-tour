@@ -691,10 +691,13 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
       const log = g.current.rollLog.slice(g.current.rollFrom ?? 0);
       const per = canMeasure(log) ? await measureLuck(log) : null;
       const bl = g.current.botLoss ?? [];
+      const sum = summarizeLuck(log, per ?? undefined);
       return {
         me: checkerLoss(entries),
         bot: [bl.reduce((a, b) => a + b, 0), bl.length],
-        luck: summarizeLuck(log, per ?? undefined)?.net ?? null,
+        luck: sum?.net ?? null,
+        rolls: sum ? [sum.sides[0].jokers, sum.sides[1].jokers] : null,
+        n: 1,
         games: at ? [at] : [],
         misses: missCount(entries),
       };
@@ -702,7 +705,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     const statsOf = (t: MatchTally, worst: number | null): ResultStatsView => {
       const myPr = prFrom(...t.me);
       const botPr = prFrom(...t.bot);
-      return { myPr, botPr, luck: t.luck, bot: bot.name, line: resultLine({ won, myPr, botPr, luck: t.luck, worstMove: worst }) };
+      // Over a match the luck is read per game, so the words and the meter mean the same as after one game.
+      const luck = t.luck === null ? null : t.luck / Math.max(1, t.n ?? 1);
+      return { myPr, botPr, luck, rolls: t.rolls ?? null, bot: bot.name, line: resultLine({ won, myPr, botPr, luck, worstMove: worst }) };
     };
     /** The learning steps: Review, and a drill of this game's (or match's) misses when there were any. */
     const reviewAction = (entries: ReviewEntry[]) => (entries.length ? [{ label: 'Review', run: onReview }] : []);
@@ -793,6 +798,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
             me: [a.me[0] + b.me[0], a.me[1] + b.me[1]],
             bot: [a.bot[0] + b.bot[0], a.bot[1] + b.bot[1]],
             luck: a.luck === null || b.luck === null ? null : a.luck + b.luck,
+            rolls: a.rolls && b.rolls ? [a.rolls[0] + b.rolls[0], a.rolls[1] + b.rolls[1]] : null,
+            n: (a.n ?? 1) + (b.n ?? 1),
             games: [...a.games, ...b.games],
             misses: a.misses + b.misses,
           }

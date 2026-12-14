@@ -164,6 +164,10 @@ export interface MatchTally {
   games: number[];
   /** Drillable misses so far. */
   misses: number;
+  /** Very lucky rolls (worth 0.6+ above average): [yours, the bot's]. Missing in saves from before it was kept. */
+  rolls?: [number, number] | null;
+  /** Games added up so far (1 when missing). */
+  n?: number;
 }
 
 /** `seed` is passed to replay an earlier game's dice; otherwise a fresh one is drawn. */
