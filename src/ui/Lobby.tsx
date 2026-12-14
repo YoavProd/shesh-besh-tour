@@ -36,6 +36,7 @@ import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
 import { SetupSheet, lengthLabel, nextTable, type Setup } from './SetupSheet';
 import { TodayCard } from './TodayCard';
+import { PrStats } from './PrStats';
 import pkg from '../../package.json';
 import {
   Glyph,
@@ -793,6 +794,7 @@ function MeTab({ profile, update, cloud, setTab, openCoach }: LobbyProps) {
           </button>
         )}
       </section>
+      <PrStats log={profile.prLog} />
       {records.length > 0 && (
         <>
           <h3>Head to head</h3>

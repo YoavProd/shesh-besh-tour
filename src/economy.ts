@@ -8,6 +8,7 @@ import type { RollEntry } from './dice-stats';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 import { migrateHistory, withoutHistory } from './history';
+import { seedPrLog, type GameSum } from './prStats';
 import { LogEntry, logGame } from './blunderLog';
 import type { LessonProgress } from './lessons/types';
 import type { Daily } from './puzzles/daily';
@@ -248,6 +249,8 @@ export interface Profile {
   lastReview: LastReview | null;
   /** The last 10 finished, reviewable games, newest first. Device-local: not part of the cloud copy or backup codes. */
   history: LastReview[];
+  /** SH-8: a small error-rate record of every finished game, newest first. Travels with backups and the cloud copy. */
+  prLog: GameSum[];
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
@@ -283,6 +286,7 @@ export const newProfile = (): Profile => ({
   champ: null,
   lastReview: null,
   history: [],
+  prLog: [],
   blunders: [],
   drill: {},
   lessons: {},
@@ -411,7 +415,8 @@ export function loadProfile(): Profile {
     if (raw) {
       const saved = JSON.parse(raw);
       const migrated = saved.autoFinishDefaulted ? saved : { ...saved, autoFinish: true, autoFinishDefaulted: true }; // auto-finish is now on by default: switch it on once, it can still be turned off
-      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated, history: migrateHistory(saved.history, saved.lastReview) })); // saves from before the log: pick up the last review
+      const history = migrateHistory(saved.history, saved.lastReview);
+      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated, history, prLog: seedPrLog(saved.prLog, history) })); // saves from before the log: pick up the last review
     }
   } catch {
     /* corrupted or unavailable storage: start fresh */
@@ -447,5 +452,5 @@ export function importCode(code: string): Profile | null {
 export function fromSave(data: unknown): Profile | null {
   const d = data as Partial<Profile> | null;
   if (!d || d.v !== 1 || typeof d.coins !== 'number' || !Array.isArray(d.owned)) return null;
-  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [] })); // a backup or cloud copy carries no past games (the caller keeps this device's)
+  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [], prLog: seedPrLog(d.prLog, []) })); // a backup or cloud copy carries no past games (the caller keeps this device's)
 }

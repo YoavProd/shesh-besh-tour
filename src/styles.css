@@ -2740,3 +2740,30 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 @media (orientation: landscape) and (max-height: 600px) {
   .game .actions:not(:has(> :nth-child(3))) button.big { flex: 1 1 0; }
 }
+
+/* ---------- SH-8: error-rate stats on the Me tab ---------- */
+.prs-win { margin-top: 0; }
+.prs-win button { padding: 7px 6px; min-height: 36px; font-size: calc(13px * var(--fs, 1)); }
+.prs-empty { color: var(--muted); font-size: calc(14px * var(--fs, 1)); margin: 10px 2px 0; }
+.prs-card {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 12px 14px;
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.prs-head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.prs-head > div { display: grid; gap: 2px; align-content: start; }
+.prs-head small, .prs-split dt { color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
+.prs-head strong { font-size: calc(26px * var(--fs, 1)); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.prs-head em { font-style: normal; color: var(--gold); font-size: calc(12px * var(--fs, 1)); }
+.prs-split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.prs-split div { display: grid; gap: 2px; min-width: 0; }
+.prs-split dd { margin: 0; font-variant-numeric: tabular-nums; font-size: calc(15px * var(--fs, 1)); }
+.prs-note { margin: 0; color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
+.prs-note.small { color: var(--text); border-left: 3px solid var(--gold); padding-left: 8px; }
+.prs-bots div { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; gap: 12px; align-items: center; }
+.prs-bots div > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.prs-bothead { color: var(--muted); font-size: calc(12px * var(--fs, 1)) !important; }

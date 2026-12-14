@@ -35,6 +35,7 @@ import {
   withLoggedReview,
 } from '../economy';
 import { pushHistory } from '../history';
+import { gameSum, pushSum } from '../prStats';
 import { LastReview, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
 import { explain, Explanation, playResult, Side } from '../explain';
 import { WhyCard } from './WhyCard';
@@ -678,6 +679,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
             tutorialDone: true,
             lastReview: done ?? p.lastReview,
             history: done ? pushHistory(p.history, done) : p.history,
+            prLog: done ? pushSum(p.prLog, gameSum(done, { mode: ctx.type, length: g.current.match.length })) : p.prLog,
           },
           entries.length ? undefined : null,
         ),
