@@ -84,7 +84,7 @@ export const countTones = (entries: ReviewEntry[]) => {
 };
 
 /** XG-style error rate: 500 × equity lost per rated decision. Forced checker plays (a single ranked alt) don't count; old saves without `alts` do. */
-const rated = (e: ReviewEntry) => e.kind === 'cube' || !e.alts || e.alts.length > 1;
+export const rated = (e: ReviewEntry) => e.kind === 'cube' || !e.alts || e.alts.length > 1;
 const rate = (es: ReviewEntry[]) => (es.length ? (500 * es.reduce((t, e) => t + e.loss, 0)) / es.length : null);
 
 /** Overall PR plus checker and cube error rates (null when there were no such decisions). */
