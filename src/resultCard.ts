@@ -85,14 +85,5 @@ export const signed2 = (n: number) => {
   return t === '0.00' ? t : `${n > 0 ? '+' : '−'}${t}`;
 };
 
-/**
- * Net luck in points as winning chances, e.g. "+11%". One point of cubeless money equity is about 50 percentage points
- * of winning chances (equity ≈ 2 × win − 1, ignoring gammons), so this is a plain-language reading, not an exact figure.
- */
-export const luckChances = (luck: number) => {
-  const n = Math.round(luck * 50);
-  return n === 0 ? '0%' : `${n > 0 ? '+' : '−'}${Math.abs(n)}%`;
-};
-
 /** A word for a PR (lower is better), on the usual gnubg-style scale. */
 export const prWord = (pr: number) => (pr < 5 ? 'expert' : pr < 10 ? 'strong' : pr < 15 ? 'good' : pr < 25 ? 'fair' : 'learning');

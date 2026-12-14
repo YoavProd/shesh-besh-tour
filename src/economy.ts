@@ -164,6 +164,8 @@ export interface MatchTally {
   games: number[];
   /** Drillable misses so far. */
   misses: number;
+  /** Games added up so far (1 when missing). */
+  n?: number;
 }
 
 /** `seed` is passed to replay an earlier game's dice; otherwise a fresh one is drawn. */
