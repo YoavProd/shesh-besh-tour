@@ -467,13 +467,6 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   animation: rc-mark-in 0.5s var(--ease-out) 0.5s backwards;
 }
 .rc-luckval { color: var(--ink); font-weight: 500; }
-.rc-rolls {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: calc(12px * var(--fs, 1));
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-}
 .rc-line {
   margin: 12px 0 0 !important;
   color: var(--ink) !important;

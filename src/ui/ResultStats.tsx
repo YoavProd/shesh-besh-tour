@@ -8,8 +8,6 @@ export interface ResultStatsView {
   botPr: number | null;
   /** Your luck minus the bot's, in points per game; null when it couldn't be measured (no meter then). */
   luck: number | null;
-  /** Very lucky rolls: [yours, the bot's]; null when they weren't counted. */
-  rolls?: [number, number] | null;
   bot: string;
   /** resultLine's sentence. */
   line: string;
@@ -24,7 +22,7 @@ const diceWords = (luck: number) => {
 };
 
 /** Your PR against the bot's, a luck meter centred on zero, and one sentence: was it you or the dice? */
-export function ResultStats({ myPr, botPr, luck, rolls, bot, line }: ResultStatsView) {
+export function ResultStats({ myPr, botPr, luck, bot, line }: ResultStatsView) {
   const showPr = myPr !== null || botPr !== null;
   return (
     <div class="rc-stats">
@@ -66,11 +64,6 @@ export function ResultStats({ myPr, botPr, luck, rolls, bot, line }: ResultStats
             </div>
             <span aria-hidden="true">lucky</span>
           </div>
-          {rolls && (
-            <div class="rc-rolls" title="Rolls far better than an average roll in that position">
-              Big rolls: you {rolls[0]} · {bot} {rolls[1]}
-            </div>
-          )}
         </div>
       )}
       <p class="rc-line">{line}</p>
