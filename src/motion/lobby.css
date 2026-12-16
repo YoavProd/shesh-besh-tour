@@ -274,6 +274,8 @@
 .setup-cost .free { color: var(--success); }
 .setup-coin { color: var(--gold-hi); font-weight: 600; font-variant-numeric: tabular-nums; }
 .setup-start { width: 100%; min-height: 52px; font-size: 17px; }
+/* On short screens (landscape phones) the sheet scrolls: Start stays pinned at its bottom edge instead of below the fold. */
+.setup-foot { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); z-index: 1; margin: -8px -18px calc(-18px - env(safe-area-inset-bottom)); padding: 8px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--surface-1); }
 @media (prefers-reduced-motion: reduce) { .setup-sheet { animation: none; } }
 
 /* ---------- UX-12: Play tab with one Play again card ---------- */

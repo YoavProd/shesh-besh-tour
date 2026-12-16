@@ -174,9 +174,11 @@ export function SetupSheet(props: Props) {
           )}
         </div>
         {!train && props.extra}
-        <button class="primary setup-start" disabled={props.busy} onClick={() => props.onStart(train ? { kind: 'train', level } : { kind: 'table', id: tableId })}>
-          {startLabel(mode, length, table.stake)}
-        </button>
+        <div class="setup-foot">
+          <button class="primary setup-start" disabled={props.busy} onClick={() => props.onStart(train ? { kind: 'train', level } : { kind: 'table', id: tableId })}>
+            {startLabel(mode, length, table.stake)}
+          </button>
+        </div>
       </div>
     </div>,
     document.querySelector(".lobby") ?? document.body,

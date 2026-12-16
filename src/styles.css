@@ -2056,6 +2056,8 @@ textarea {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;
+    /* Rows size to their content: an auto row lets an overflow:hidden child (the Your games strip) shrink to 0px. */
+    grid-auto-rows: max-content;
     column-gap: 10px;
   }
   .tab-body > *, .tab-pane > * { grid-column: 1 / -1; }
@@ -2076,6 +2078,9 @@ textarea {
   .card .card-icon svg { width: 32px; height: 32px; }
   .avatar.card-avatar { width: 40px; height: 40px; font-size: calc(22px * var(--fs, 1)); margin: 0 auto 2px; }
   .resign-options { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+  /* Three narrow options: the name over the points, never a line that starts with the dot. */
+  .resign-options .ro-kind, .resign-options .ro-pts { display: block; }
+  .resign-options .ro-dot { display: none; }
   .card .row { position: sticky; bottom: 0; margin-top: 8px; padding: 8px 0 14px; background: var(--surface-1); }
 }
 
@@ -2611,6 +2616,16 @@ button.sync-copy.on { border-color: var(--gold); }
 .tabbar button.on::before { transform: scaleX(1); opacity: 1; }
 .tabbar button .icon { transition: transform 0.3s var(--ease-spring), color 0.2s; }
 .tabbar button.on .icon { transform: translateY(-2px) scale(1.12); }
+/* Landscape rail: the bar runs down the rail's inner edge beside the active tab, not across the gap above it
+   (where it read as belonging to the tab above). */
+@media (orientation: landscape) and (max-height: 600px) {
+  .tabbar button::before {
+    top: 22%; bottom: 22%; left: auto; right: -5px; width: 2px; height: auto;
+    background: linear-gradient(180deg, transparent, var(--gold), transparent);
+    transform: scaleY(0);
+  }
+  .tabbar button.on::before { transform: scaleY(1); }
+}
 
 /* coins */
 .tween { display: inline-block; font-variant-numeric: tabular-nums; }

@@ -1392,7 +1392,9 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
               {resignOpts.map((o) => (
                 <label class="toggle" key={o.kind}>
                   <span>
-                    {kindName(o.kind)} · {resignPrice(o.points)}
+                    <span class="ro-kind">{kindName(o.kind)}</span>
+                    <span class="ro-dot"> · </span>
+                    <span class="ro-pts">{resignPrice(o.points)}</span>
                   </span>
                   <input
                     type="radio"
@@ -1499,22 +1501,24 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
             {card.stats && <ResultStats {...card.stats} />}
             {card.body}
             {cardNote && <p class="rc-note" role="alert">{cardNote}</p>}
-            <div class={`row${card.kicker ? ' rc-actions' : ''}`}>
-              {card.actions.map((a) => (
-                <button class={a.primary ? 'primary' : 'secondary'} onClick={a.run}>
-                  {a.label}
-                </button>
-              ))}
-            </div>
-            {card.links && (
-              <div class="rc-links">
-                {card.links.map((a) => (
-                  <button class="link" onClick={a.run}>
+            <div class="rc-foot">
+              <div class={`row${card.kicker ? ' rc-actions' : ''}`}>
+                {card.actions.map((a) => (
+                  <button class={a.primary ? 'primary' : 'secondary'} onClick={a.run}>
                     {a.label}
                   </button>
                 ))}
               </div>
-            )}
+              {card.links && (
+                <div class="rc-links">
+                  {card.links.map((a) => (
+                    <button class="link" onClick={a.run}>
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
