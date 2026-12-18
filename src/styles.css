@@ -2825,9 +2825,6 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .verdict.played { --tone: var(--gold); }
 .sel-odds { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sel-play .why-line { margin: 6px 0 0; font-size: calc(13px * var(--fs, 1)); line-height: 1.35; }
-.sel-back { margin-left: auto; min-height: 30px; padding: 2px 10px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong);
-  background: var(--panel); color: var(--text); font: 600 calc(12px * var(--fs, 1)) var(--font-sans); letter-spacing: 0; text-transform: none; box-shadow: none; }
-.sel-back::before { content: '↩ '; }
 @media (orientation: landscape) and (max-height: 600px) { .sum-cta .band { display: none; } }
 .review .rv-nav button.secondary, .review .rv-nav button.primary { letter-spacing: 0.02em; padding: 0 4px; overflow: hidden; }
 
@@ -2838,3 +2835,37 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .review .why-more summary::after { content: '›'; font-size: 1.2em; line-height: 1; transition: transform 0.2s; }
 .review .why-more[open] summary::after { transform: rotate(90deg); }
 .sum-cta .sum-line b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- review layout: board on top at full size, plays and details right under it ---------- */
+.review .boardwrap { flex: none; display: block; }
+.review .boardwrap .board { height: auto; }
+.rv-below { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
+.rv-below > * { flex: none; }
+.rv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: calc(14px * var(--fs, 1)); }
+.plays { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+.plays li { display: flex; align-items: center; border-top: 1px solid var(--line); border-left: 3px solid transparent; }
+.plays li:first-child { border-top: 0; }
+.plays li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: var(--text); font: inherit; font-size: calc(14px * var(--fs, 1)); letter-spacing: 0; text-transform: none; text-align: left; font-variant-numeric: tabular-nums; }
+.plays .rk { flex: none; width: 16px; color: var(--muted); font-size: calc(12px * var(--fs, 1)); }
+.plays .pl { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plays .ls { flex: none; min-width: 36px; text-align: right; color: var(--muted); font-size: calc(13px * var(--fs, 1)); }
+.plays .tag { flex: none; }
+.plays li.best .pl { color: var(--good); font-weight: 600; }
+.plays li.played { border-left-color: var(--accent); }
+.plays li.best { border-left-color: var(--good); }
+.plays li.sel { background: var(--surface-3); }
+.plays .alt-play { flex: none; margin-right: 6px; }
+.rv-detail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 6px 10px 8px; }
+.rv-detail .verdict:first-child, .rv-detail .sel-play > .verdict:first-child { margin-top: 0; }
+.rv-detail .pips-line { margin: 6px 0 0; }
+.rv-below > .cube-review, .rv-below > div:not(.rv-head):not(.rv-detail) { min-width: 0; }
+
+.plays li { flex-wrap: wrap; }
+.plays li > .rv-detail { flex-basis: 100%; margin: 0 8px 8px; border: 0; padding: 4px 2px 2px; background: none; }
+.plays li.sel, .plays li:has(> .rv-detail) { background: var(--surface-3); }
+.sel-line { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: calc(13px * var(--fs, 1)); color: var(--text); }
+.sel-line .sel-odds { flex-basis: 100%; color: var(--muted); font-size: calc(12px * var(--fs, 1)); white-space: normal; }
+.sel-line.error, .sel-line.blunder { color: #c2602c; }
+.sel-line.doubtful { color: var(--accent); }
+.rv-detail .sel-line + .verdict { margin-top: 6px; }
