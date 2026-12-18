@@ -2803,3 +2803,38 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .prs-bots div { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; gap: 12px; align-items: center; }
 .prs-bots div > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .prs-bothead { color: var(--muted); font-size: calc(12px * var(--fs, 1)) !important; }
+
+/* ---------- review: one info panel and a stats CTA ---------- */
+/* The summary pill opens the game stats: a gold edge and a "Stats ›" label say it is tappable. */
+.sum-cta { width: 100%; text-align: left; color: var(--text); font: inherit; letter-spacing: 0; text-transform: none; cursor: pointer;
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel)); border: 1px solid var(--hairline-gold); border-radius: var(--radius-pill); box-shadow: none; }
+.sum-cta .sum-sub { color: var(--gold); }
+.sum-go { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 6px 8px 6px 12px; border-radius: var(--radius-pill);
+  background: var(--gold); color: var(--on-gold); font-weight: 600; font-size: calc(13px * var(--fs, 1)); }
+.sum-go .icon { width: 16px; height: 16px; }
+.sum-cta:active { transform: scale(0.98); }
+.rv-stats { max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; }
+.rv-stats h2 { margin: 0; }
+.rv-stats .summary { margin: 0; }
+
+/* The tapped play takes the top panel; no second box under the list. */
+.sel-play .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sel-play .verdict b { margin-right: 0; }
+.sel-play .verdict small { flex-basis: 100%; margin: 0; }
+.verdict.alt, .verdict.played { --tone: var(--muted); }
+.verdict.played { --tone: var(--gold); }
+.sel-odds { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sel-play .why-line { margin: 6px 0 0; font-size: calc(13px * var(--fs, 1)); line-height: 1.35; }
+.sel-back { margin-left: auto; min-height: 30px; padding: 2px 10px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong);
+  background: var(--panel); color: var(--text); font: 600 calc(12px * var(--fs, 1)) var(--font-sans); letter-spacing: 0; text-transform: none; box-shadow: none; }
+.sel-back::before { content: '↩ '; }
+@media (orientation: landscape) and (max-height: 600px) { .sum-cta .band { display: none; } }
+.review .rv-nav button.secondary, .review .rv-nav button.primary { letter-spacing: 0.02em; padding: 0 4px; overflow: hidden; }
+
+/* "The numbers" reads as a button, not a footnote. */
+.review .why-more summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px;
+  border: 1px solid var(--hairline-gold); border-radius: var(--radius-pill); color: var(--gold); font-weight: 600; }
+.review .why-more summary::-webkit-details-marker { display: none; }
+.review .why-more summary::after { content: '›'; font-size: 1.2em; line-height: 1; transition: transform 0.2s; }
+.review .why-more[open] summary::after { transform: rotate(90deg); }
+.sum-cta .sum-line b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
