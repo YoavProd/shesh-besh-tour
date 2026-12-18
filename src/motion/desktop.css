@@ -86,10 +86,10 @@
   .game { grid-template-columns: clamp(320px, 24vw, 400px) minmax(0, 1fr); }
   .game .topbar .ctx, .game .coins-line, .game .side-status, .game .coach-sub, .game .coach-sub .mv, .game .advice { font-size: calc(17px * var(--fs, 1)); line-height: 1.5; }
   .game .topbar .ctx { line-height: 1.3; }
-  .game .who strong { font-size: calc(21px * var(--fs, 1)); line-height: 26px; }
+  .game .who strong { font-size: calc(21px * var(--fs, 1)); line-height: calc(26px * var(--fs, 1)); }
   .game .avatar { width: 48px; height: 48px; font-size: calc(22px * var(--fs, 1)); }
   .game .player { padding-top: 14px; padding-bottom: 14px; }
-  .game .pip { font-size: calc(22px * var(--fs, 1)); line-height: 26px; }
+  .game .pip { font-size: calc(22px * var(--fs, 1)); line-height: calc(26px * var(--fs, 1)); }
   .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b { font-size: calc(13px * var(--fs, 1)); }
   .game .coach-title { font-size: calc(18px * var(--fs, 1)); }
   .game .slot { padding-top: 18px; padding-bottom: 18px; }

@@ -36,7 +36,7 @@
   animation: meter-in 0.6s var(--ease-out) backwards;
 }
 @keyframes meter-in { from { transform: scaleX(0); } }
-.meter small { font-size: calc(12px * var(--fs, 1)); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter small { font-size: calc(12px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
 /* The table or cup you are closest to: a hairline gold edge and a gold crest, so the eye lands on it. */
 .pane-play .tile.next,
 .pane-tour .tile.next { border-color: var(--line-strong); box-shadow: inset 0 0 0 1px var(--hairline-gold), var(--elevation-1); }
@@ -198,11 +198,11 @@
 .pane-play .today-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pane-play .today h2 {
   margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--gold-hi);
-  font-size: calc(18px * var(--fs, 1)); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: calc(18px * var(--fs, 1)); line-height: 1.15; overflow-wrap: anywhere;
 }
 .pane-play .today-q {
   margin: 0; display: flex; align-items: center; gap: 5px; color: var(--ink);
-  font-size: calc(13px * var(--fs, 1)); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: calc(13px * var(--fs, 1)); line-height: calc(18px * var(--fs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .pane-play .today-q.solved { color: var(--gold); }
 .pane-play .today-q.missed { color: var(--muted); }

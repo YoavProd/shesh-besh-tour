@@ -115,7 +115,7 @@
 .bl-nav button { flex: 1 1 0; min-width: 0; }
 
 /* Review footer: the app's standard button label (uppercase, tracked) instead of mixed case. */
-.review .rv-nav button { font-size: calc(11px * var(--fs, 1)); line-height: 14px; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; padding: 0 6px; }
+.review .rv-nav button { font-size: calc(11px * var(--fs, 1)); line-height: calc(14px * var(--fs, 1)); letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; padding: 0 6px; }
 .review .rv-nav button:first-child { flex: 0 1 auto; }
 .review .rv-nav button:nth-child(2) { flex: 1.5 1 0; }
 .review .rv-nav button.primary { flex: 1 1 0; }
@@ -126,7 +126,7 @@
 .bl-nav button .icon, .bl-nav button svg { flex: none; display: block; }
 
 /* Blunder log header tools: the same label and frame as the review footer and header buttons (uppercase, tracked, 44px). */
-.blog .bl-tool { height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-m); font-size: calc(11px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; line-height: 14px; }
+.blog .bl-tool { height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-m); font-size: calc(11px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; line-height: calc(14px * var(--fs, 1)); }
 
 /* Watch a play: a round play button at the end of each ranked row; the details open under both. */
 .alts li { display: grid; grid-template-columns: minmax(0, 1fr) 40px; column-gap: 6px; align-items: center; }
