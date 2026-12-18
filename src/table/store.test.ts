@@ -6,6 +6,7 @@ import {
   markPosted,
   newIdentity,
   newTableCode,
+  queuePlayed,
   recordPlayed,
   saveTableState,
   TABLE_KEY,
@@ -82,6 +83,15 @@ describe('table store', () => {
     s = markPosted(s, '2026-12-18', 'BBBBbbbb');
     expect(s.pending).toEqual({});
     expect(markPosted(s, '2026-12-17', 'X')).toEqual(s);
+  });
+
+  it('queues a game played before sitting down for the new table, once', () => {
+    const played = recordPlayed(empty, res('2026-12-18'));
+    expect(played.pending['2026-12-18']).toBeUndefined();
+    const s = queuePlayed(joinTable(played, { code: 'ABCDefgh', name: 'Benazar', joinedAt: 1 }), '2026-12-18', 'ABCDefgh');
+    expect(s.pending['2026-12-18']).toEqual(['ABCDefgh']);
+    expect(queuePlayed(s, '2026-12-18', 'ABCDefgh')).toBe(s);
+    expect(queuePlayed(empty, '2026-12-18', 'ABCDefgh')).toBe(empty);
   });
 
   it('keeps only the last 30 days', () => {

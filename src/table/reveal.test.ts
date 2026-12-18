@@ -96,6 +96,9 @@ describe('firstSplit', () => {
     const b = game([0, 0]);
     (a[1] as MoveEntry).loss = 0.003;
     expect(firstSplit({ id: yoav, result: result(a, 90) }, { id: abba, result: result(b, 90) })!.winner).toBe('even');
+    // A small equity gap (often only gammon value) is still a draw, so the verdict never contradicts near-equal win chances.
+    (a[1] as MoveEntry).loss = 0.015;
+    expect(firstSplit({ id: yoav, result: result(a, 90) }, { id: abba, result: result(b, 90) })!.winner).toBe('even');
   });
 
   it('does not count the same moves in a different order as a split', () => {
@@ -223,5 +226,30 @@ describe('shareText', () => {
     expect(t).toContain('Viktor');
     expect(t.endsWith(link)).toBe(true);
     expect(t.split('\n')).toHaveLength(3);
+  });
+});
+
+describe('the reveal speaks notation', () => {
+  // Real games store the review's sentence ("Move a checker from point 8 to point 5, then …."), not notation.
+  const prose = (es: ReviewEntry[]) => es.map((e) => (e.kind === 'cube' ? e : { ...e, playedText: 'Move a checker somewhere.', bestText: 'Move another checker.' }));
+
+  it('split sides, the engine line and the blunder caption come from the moves, not the stored sentence', () => {
+    const mine = prose(game([0, 0, 3, 0]));
+    const theirs = prose(game([0, 0, 1, 0]));
+    const r = buildReveal(yoav, result(mine, 80), [seat(abba, result(theirs, 90))]);
+    const s = r.headline!;
+    expect(s.a.playedText).toBe(notate((mine[2] as MoveEntry).played));
+    expect(s.b.playedText).toBe(notate((theirs[2] as MoveEntry).played));
+    expect(s.bestText).toBe(notate((mine[2] as MoveEntry).best));
+    expect(r.blunder!.caption).toBe(`Played ${notate((mine[2] as MoveEntry).played)} — a doubtful play`);
+    expect(shareText(r, 'Benazar family', 'https://x.test/')).not.toContain('Move a checker');
+  });
+});
+
+describe('shareText alone, at no table', () => {
+  it('leaves out the missing table name and ends with the link', () => {
+    const t = shareText(buildReveal({ playerId: 'me', name: 'You' }, result(game([0]), 87), []), '', 'https://x.test/');
+    expect(t.split('\n')[0]).toBe('The Table · Fri 18 Dec');
+    expect(t.endsWith('https://x.test/')).toBe(true);
   });
 });

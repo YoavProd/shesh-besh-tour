@@ -25,7 +25,7 @@ import type { TodayDice } from './Lobby';
 import { TableHome } from './table/TableHome';
 import { JoinTable } from './table/JoinTable';
 import { RevealShow } from './table/RevealShow';
-import { clearTableFromUrl, joinTable, loadTableState, markPosted, newIdentity, newTableCode, recordPlayed, saveTableState, tableFromUrl, tableLink } from '../table/store';
+import { appLink, clearTableFromUrl, joinTable, loadTableState, markPosted, queuePlayed, newIdentity, newTableCode, recordPlayed, saveTableState, tableFromUrl, tableLink } from '../table/store';
 import { dailySeed, dayKey, houseFor } from '../table/daily';
 import { getSeats, joinRemote, postResult } from '../table/api';
 import { buildReveal } from '../table/reveal';
@@ -331,8 +331,9 @@ export function App() {
     const me: TableIdentity = s.identity ? { ...s.identity, name: myName.trim().slice(0, 20) || s.identity.name } : newIdentity(myName);
     const code = join.mode === 'create' || !invite ? newTableCode() : invite.code;
     const create = join.mode === 'create' || !invite;
-    updateTables((x) => joinTable({ ...x, identity: me }, { code, name: tableName, joinedAt: Date.now() }));
-    joinRemote(code, me).catch(() => {}); // best effort: posting the day's game seats you too
+    updateTables((x) => queuePlayed(joinTable({ ...x, identity: me }, { code, name: tableName, joinedAt: Date.now() }), today, code));
+    if (tableRef.current.pending[today]?.includes(code)) void flushPending(); // already played today: post it here too (that seats you)
+    else joinRemote(code, me).catch(() => {}); // best effort: posting the day's game seats you too
     track(create ? 'table_created' : 'table_joined', { via: create ? 'create' : 'invite' });
     setInvite(null);
     setScreen('table');
@@ -494,7 +495,7 @@ export function App() {
           <RevealShow
             reveal={reveal}
             tableName={currentTable?.name ?? ''}
-            link={currentTable ? tableLink(currentTable.code, currentTable.name) : ''}
+            link={currentTable ? tableLink(currentTable.code, currentTable.name) : appLink()}
             mirror={profile.bearOff === 'left'}
             onReplaySplit={replaySplit}
             onShared={() => track('table_shared', { from: 'reveal' })}

@@ -116,6 +116,12 @@ export function recordPlayed(s: TableState, r: DailyResult): TableState {
   return { ...s, played, pending };
 }
 
+/** Queue the day's game (if you played it) for a table you just sat at: a game played before joining still reaches it. */
+export function queuePlayed(s: TableState, day: DayKey, code: string): TableState {
+  if (!s.played[day] || (s.pending[day] ?? []).includes(code)) return s;
+  return { ...s, pending: { ...s.pending, [day]: [...(s.pending[day] ?? []), code] } };
+}
+
 /** Drop a code from the day's pending posts once it went through. */
 export function markPosted(s: TableState, day: DayKey, code: string): TableState {
   const left = (s.pending[day] ?? []).filter((c) => c !== code);
@@ -125,9 +131,14 @@ export function markPosted(s: TableState, day: DayKey, code: string): TableState
   return { ...s, pending };
 }
 
+/** The web app's address (on the phone apps, the public web app). */
+export function appLink(): string {
+  return Capacitor.isNativePlatform() || typeof location === 'undefined' ? WEB_URL : location.origin + location.pathname;
+}
+
 /** The invite link: the web app with ?table=CODE&tn=<name>. */
 export function tableLink(code: string, name: string): string {
-  const base = Capacitor.isNativePlatform() || typeof location === 'undefined' ? WEB_URL : location.origin + location.pathname;
+  const base = appLink();
   const q = new URLSearchParams({ [P_TABLE]: code });
   const n = name.trim().slice(0, TABLE_NAME_MAX);
   if (n) q.set(P_NAME, n);
