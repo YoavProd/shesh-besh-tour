@@ -151,7 +151,7 @@
 }
 .card.result.tone-bigwin h2 {
   font-size: calc(34px * var(--fs, 1));
-  line-height: 36px;
+  line-height: calc(36px * var(--fs, 1));
   background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -197,7 +197,7 @@
   color: var(--on-gold);
   font-size: calc(13px * var(--fs, 1));
   font-weight: 700;
-  line-height: 16px;
+  line-height: calc(16px * var(--fs, 1));
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   box-shadow: var(--elevation-gold);
@@ -218,7 +218,7 @@
   color: var(--gold);
   font-size: calc(20px * var(--fs, 1));
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24px * var(--fs, 1));
   font-variant-numeric: tabular-nums;
 }
 .reward .icon {
@@ -240,7 +240,7 @@
   .cube-value { font-size: calc(30px * var(--fs, 1)); }
   .card.result .sparks i { --d: 38px; }
   .card.result .sparks.many i { --d: 46px; }
-  .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: 30px; }
+  .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: calc(30px * var(--fs, 1)); }
   .reward-row { margin: 4px 0 4px; }
 }
 
@@ -304,7 +304,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
 .card.result.tone-bigwin h2 {
   margin: 0 0 12px;
   font-size: calc(36px * var(--fs, 1));
-  line-height: 40px;
+  line-height: calc(40px * var(--fs, 1));
   letter-spacing: -0.01em;
   background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%);
   -webkit-background-clip: text;
@@ -335,7 +335,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   font-family: var(--font-display);
   font-weight: 600;
   font-size: calc(30px * var(--fs, 1));
-  line-height: 34px;
+  line-height: calc(34px * var(--fs, 1));
   font-variant-numeric: lining-nums tabular-nums;
 }
 .card.result.tone-win .reward .icon,
@@ -345,8 +345,8 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
 @media (orientation: landscape) and (max-height: 600px) {
   .card.result.tone-win .crest, .card.result.tone-bigwin .crest { width: 56px; height: 56px; margin: 0 auto 6px; }
   .card.result.tone-win .crest svg { width: 28px; height: 28px; }
-  .card.result.tone-win h2, .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: 30px; margin-bottom: 6px; }
-  .card.result.tone-win .reward, .card.result.tone-bigwin .reward { font-size: calc(22px * var(--fs, 1)); line-height: 26px; }
+  .card.result.tone-win h2, .card.result.tone-bigwin h2 { font-size: calc(26px * var(--fs, 1)); line-height: calc(30px * var(--fs, 1)); margin-bottom: 6px; }
+  .card.result.tone-win .reward, .card.result.tone-bigwin .reward { font-size: calc(22px * var(--fs, 1)); line-height: calc(26px * var(--fs, 1)); }
   .card.result .row { margin-top: 10px; }
 }
 
@@ -356,7 +356,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
 .tally-bar i { min-width: 0; }
 .tally-bar i.g { background: var(--good); }
 .tally-bar i.b { background: var(--danger); }
-.tally-nums { display: flex; justify-content: space-between; margin-top: 6px; font-size: calc(12px * var(--fs, 1)); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tally-nums { display: flex; justify-content: space-between; margin-top: 6px; font-size: calc(12px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .tally-nums span { display: inline-flex; align-items: center; gap: 4px; }
 .tally-nums .tm { width: 12px; height: 12px; }
 @media (orientation: landscape) and (max-height: 600px) { .tally { margin-top: 6px; } }
@@ -369,7 +369,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   margin: 0 0 2px !important;
   color: var(--muted);
   font-size: calc(13px * var(--fs, 1));
-  line-height: 18px;
+  line-height: calc(18px * var(--fs, 1));
   letter-spacing: 0.02em;
 }
 .card.result .rc-kicker + h2 { margin-top: 0; }
@@ -377,7 +377,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   margin: -4px 0 4px !important;
   color: var(--muted);
   font-size: calc(13px * var(--fs, 1));
-  line-height: 18px;
+  line-height: calc(18px * var(--fs, 1));
   font-variant-numeric: tabular-nums;
   animation: rise-sm 0.4s var(--ease-out) 0.3s backwards;
 }
@@ -393,7 +393,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
 .rc-cap {
   color: var(--muted);
   font-size: calc(12px * var(--fs, 1));
-  line-height: 16px;
+  line-height: calc(16px * var(--fs, 1));
   letter-spacing: 0.02em;
 }
 .rc-pr {
@@ -409,7 +409,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: calc(28px * var(--fs, 1));
-  line-height: 32px;
+  line-height: calc(32px * var(--fs, 1));
   font-variant-numeric: tabular-nums;
 }
 .rc-side span {
@@ -419,13 +419,13 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   white-space: nowrap;
   color: var(--ink);
   font-size: calc(13px * var(--fs, 1));
-  line-height: 17px;
+  line-height: calc(17px * var(--fs, 1));
 }
 .rc-side em {
   color: var(--gold);
   font-style: normal;
   font-size: calc(11px * var(--fs, 1));
-  line-height: 15px;
+  line-height: calc(15px * var(--fs, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -439,7 +439,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   margin-top: 10px;
   color: var(--muted);
   font-size: calc(12px * var(--fs, 1));
-  line-height: 16px;
+  line-height: calc(16px * var(--fs, 1));
 }
 .rc-meter {
   position: relative;
@@ -506,7 +506,7 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   .rc-stats .rc-luck { margin-top: 0; }
   .rc-stats .rc-meterrow { margin-top: 14px; }
   .rc-stats .rc-line { grid-column: 1 / -1; margin-top: 6px !important; }
-  .rc-side b { font-size: calc(24px * var(--fs, 1)); line-height: 28px; }
+  .rc-side b { font-size: calc(24px * var(--fs, 1)); line-height: calc(28px * var(--fs, 1)); }
   /* The buttons and the links stick together at the bottom (two separate sticky rows landed on top of each other,
      so the links hid the Review / Rematch row). */
   .rc-foot { position: sticky; bottom: 0; z-index: 1; background: var(--surface-1); padding-bottom: 6px; }

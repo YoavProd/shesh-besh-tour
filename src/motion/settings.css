@@ -20,7 +20,7 @@
 .card.ask-card .row > button, .card.buy-card .row > button { width: 100%; min-height: 44px; }
 button.danger-solid {
   background: var(--danger); color: var(--surface-0); border: 1px solid var(--danger);
-  font-size: calc(11px * var(--fs, 1)); line-height: 14px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+  font-size: calc(11px * var(--fs, 1)); line-height: calc(14px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
   border-radius: var(--radius-pill); padding: 12px 16px;
 }
 .buy-stage { display: grid; place-items: center; width: min(164px, 60%); margin: 0 auto 12px; }
