@@ -180,7 +180,7 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
     ctx.fillStyle = C.ink;
     ctx.font = `${r.you ? 600 : 400} 42px ${sans}`;
     ctx.textAlign = 'left';
-    ctx.fillText(fit(ctx, r.you ? `${r.name} (you)` : r.name, inner - 460), PAD + 150, cy + 14);
+    ctx.fillText(fit(ctx, r.you && !solo ? `${r.name} (you)` : r.name, inner - 460), PAD + 150, cy + 14);
     ctx.fillStyle = r.won ? C.success : C.danger;
     ctx.font = `500 28px ${sans}`;
     ctx.textAlign = 'right';

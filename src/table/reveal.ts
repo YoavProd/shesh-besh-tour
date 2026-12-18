@@ -1,11 +1,12 @@
 /** The reveal: rank the day's games, find where each pair split, and pick the blunder of the day. */
 import { BOTS } from '../economy';
 import { applyStep, canStep, type Move, type Position, positionKey } from '../engine/board';
-import { type CubeEntry, type MoveEntry, type ReviewEntry, toneOf } from '../review';
+import { type CubeEntry, type MoveEntry, notate, type ReviewEntry, toneOf } from '../review';
 import type { BlunderOfDay, DailyResult, RankRow, Reveal, Split, SplitSide, TableIdentity, TableSeat } from './types';
 
 /** Equity differences under this count as the same quality of choice. */
-const EVEN = 0.005;
+/** Losses closer than this are a draw: small equity gaps (often gammon value) read as nonsense next to near-equal win chances. */
+const EVEN = 0.02;
 
 /** The position after the human (player 0) plays `moves` from `start`; null when the moves don't apply there. */
 export function applyMoves(start: Position, moves: Move[]): Position | null {
@@ -47,7 +48,7 @@ function side(id: TableIdentity, e: ReviewEntry): SplitSide {
   const base = { playerId: id.playerId, name: id.name, loss: e.loss, tone: toneOf(e.loss) };
   return isCube(e)
     ? { ...base, played: [], playedText: e.action, action: e.action, win: cubeWin(e) }
-    : { ...base, played: e.played, playedText: e.playedText, win: moveWin(e) };
+    : { ...base, played: e.played, playedText: notate(e.played), win: moveWin(e) }; // the entry's own text is a sentence for the review; the reveal shows notation
 }
 
 /** The first decision where a and b faced the same position (and dice) and chose differently; null when they never did. */
@@ -78,7 +79,7 @@ export function firstSplit(a: { id: TableIdentity; result: DailyResult }, b: { i
       return { kind: 'cube', turn: i + 1, start: x.start, a: sa, b: sb, bestText: best, winner, why: x.why };
     }
     const m = x as MoveEntry;
-    return { kind: 'move', turn: i + 1, start: m.start, dice: m.dice, a: sa, b: sb, bestText: m.bestText, winner, why: m.why };
+    return { kind: 'move', turn: i + 1, start: m.start, dice: m.dice, a: sa, b: sb, bestText: notate(m.best), winner, why: m.why };
   }
   return null;
 }
@@ -99,7 +100,7 @@ export function blunderCaption(e: ReviewEntry): string {
   }
   const t = toneOf(e.loss);
   const what = t === 'blunder' ? 'a blunder' : t === 'error' ? 'an error' : t === 'doubtful' ? 'a doubtful play' : 'a small slip';
-  return `Played ${e.playedText} — ${what}`;
+  return `Played ${notate(e.played)} — ${what}`;
 }
 
 /** Build the day's reveal for `me` from the table's seats (seats may include me; those without a result are waiting). */
@@ -164,7 +165,7 @@ const sideText = (s: SplitSide) => `${s.name} ${s.action ? cubeVerb[s.action] : 
 
 /** The WhatsApp message: a few lines of results plus the invite link. */
 export function shareText(r: Reveal, tableName: string, link: string): string {
-  const lines = [`The Table · ${tableName} · ${dayLabel(r.day)}`];
+  const lines = [['The Table', tableName.trim(), dayLabel(r.day)].filter(Boolean).join(' · ')];
   const house = BOTS.find((b) => b.id === r.houseId)?.name ?? 'the House';
   if (r.ranking.length <= 1) {
     const me = r.ranking[0];

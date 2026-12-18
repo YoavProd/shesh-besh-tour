@@ -87,7 +87,7 @@ export interface Split {
   b: SplitSide;
   /** The engine's choice, as text. */
   bestText: string;
-  /** Which side chose better ('even' when the losses are within 0.005). */
+  /** Which side chose better ('even' when the losses are within 0.02). */
   winner: 'a' | 'b' | 'even';
   /** The engine's one-line reason for the best choice (review.ts `why`). */
   why: string;

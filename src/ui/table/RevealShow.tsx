@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Move, Position } from '../../engine/board';
 import { diceToUse } from '../../engine/moves';
-import { chancesCost } from '../../review';
+import { chancesCost, notate } from '../../review';
 import { shareOut } from '../../table/invite';
 import { shareText } from '../../table/reveal';
 import type { BlunderOfDay, Reveal, Split, SplitSide } from '../../table/types';
@@ -14,7 +14,7 @@ import { drawPoster, splitSentence } from './poster';
 export interface RevealShowProps {
   reveal: Reveal;
   tableName: string;
-  /** The table's invite link, for the share message ('' when solo). */
+  /** The table's invite link for the share message (solo: the app's own address). */
   link: string;
   /** Board orientation preference (profile.bearOff === 'left'). */
   mirror: boolean;
@@ -152,7 +152,7 @@ function Lineup({ reveal, houseName, houseInitial, headRef }: { reveal: Reveal; 
             <PlayerMark name={r.name} you={r.you} />
             <span class="tb-rank-name">
               {r.name}
-              {r.you && <em class="tb-you">You</em>}
+              {r.you && !solo && <em class="tb-you">You</em>}
             </span>
             <span class="tb-rank-acc" aria-label={`accuracy ${r.accuracy ?? 'not rated'}`}>
               {r.accuracy ?? '–'}
@@ -264,7 +264,7 @@ function BlunderStep({ b, you, mirror, headRef }: { b: BlunderOfDay; you: boolea
           {you ? 'You' : b.name}
         </h2>
         <p class="tb-cost">
-          Gave up {chancesCost(b.loss).replace('−', '')} winning chances{move ? ` · best was ${move.bestText}` : ''}
+          Gave up {chancesCost(b.loss).replace('−', '')} winning chances{move ? ` · best was ${notate(move.best)}` : ''}
         </p>
       </div>
       <div class={`tb-board-box${mirror ? ' mirror' : ''}`}>
@@ -351,7 +351,7 @@ function PosterStep({
           {reveal.ranking.map((r, i) => (
             <li class={r.you ? 'you' : ''}>
               <span class="n">{solo ? '' : i + 1}</span>
-              <span class="nm">{r.you ? `${r.name} (you)` : r.name}</span>
+              <span class="nm">{r.you && !solo ? `${r.name} (you)` : r.name}</span>
               <span class="acc">{r.accuracy ?? '–'}</span>
             </li>
           ))}
@@ -387,7 +387,7 @@ function PosterStep({
             </button>
           )}
           <button class="secondary" onClick={onDone}>
-            Back to the table
+            {solo ? 'Done' : 'Back to the table'}
           </button>
         </div>
         <p class="tb-share-note" role="status">
