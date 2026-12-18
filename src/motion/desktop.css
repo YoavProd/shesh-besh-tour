@@ -94,7 +94,11 @@
   .game .coach-title { font-size: calc(18px * var(--fs, 1)); }
   .game .slot { padding-top: 18px; padding-bottom: 18px; }
   .game .actions { padding-top: 12px; padding-bottom: 14px; gap: 10px; }
-  .game .actions button, .game .actions .secondary { min-height: 52px; font-size: calc(14px * var(--fs, 1)); letter-spacing: 0.08em; }
+  /* Capped: at the largest text size "Hint · Free" alone filled the panel and cut off "Double". */
+  .game .actions button, .game .actions .secondary { min-height: 52px; font-size: min(calc(14px * var(--fs, 1)), 16px); letter-spacing: 0.06em; }
+  .game .actions button, .game .actions .secondary { flex: 1 1 auto; }
+  .game .actions .primary.roll { flex: 2 1 auto; }
+  .game .actions button.big { flex: 1 1 0; } /* "Hint · Free" and "Play it" keep their equal halves */
   /* The hint shows its word again, so the button reads "Hint · 10" and "Hint" rather than an icon alone. */
   .hint-word { display: inline; }
   .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 auto; min-width: 96px; padding-left: 12px; padding-right: 12px; }

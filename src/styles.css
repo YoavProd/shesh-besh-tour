@@ -2812,8 +2812,7 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
   .game .player .stats { flex-shrink: 0; }
   /* Hint, Double and Roll share one narrow row: size each by its word (not equal thirds) with a
      size cap and tighter tracking, so "Double" never runs under "Roll" at large text. */
-  .game .actions button, .game .actions .secondary { flex: 1 1 auto; font-size: min(calc(10.5px * var(--fs, 1)), 12.5px); letter-spacing: 0.04em; }
-  .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 44px; }
+
   /* The hint text scrolls inside its slot; a minimum height here pushed it under the action row. */
   .game .slot:has(.advice), .game .slot:has(.cube-advice) { min-height: 0; }
   /* Pips are tabular already; the wide tracking only cost the name column its room. */
@@ -2845,3 +2844,13 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .tile { flex-wrap: wrap; }
 .tile-main { flex: 1 1 calc(130px * var(--fs, 1)); }
 .tile-side { margin-left: auto; }
+
+/* Landscape phones: Hint, Double and Roll share one narrow row. Size each by its word (not equal
+   thirds), Roll first, with a size cap and tighter tracking, so "Double" never runs under "Roll"
+   at large text. (The desktop panel's cap is in desktop.css, which loads after this file.) */
+@media (orientation: landscape) {
+  .game .actions button, .game .actions .secondary { flex: 1 1 auto; font-size: min(calc(10.5px * var(--fs, 1)), 12.5px); letter-spacing: 0.04em; }
+  .game .actions .primary.roll { flex: 2 1 auto; }
+  .game .actions button.big { flex: 1 1 0; } /* "Hint · Free" and "Play it" keep their equal halves */
+  .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 44px; }
+}
