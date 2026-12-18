@@ -322,3 +322,8 @@
 .setup-len { min-height: 44px; border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-muted); font: 500 13px var(--font-sans); cursor: pointer; }
 .setup-len.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); color: var(--text); background: color-mix(in srgb, var(--gold) 12%, var(--surface-2)); }
 .setup-len:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* The Table: lobby card */
+.daily-card { padding-top: 14px; }
+.daily-card .play-go { margin-top: 12px; }
+.daily-line { margin: 10px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.4; }
+.daily-line b { color: var(--text); font-weight: 600; }
