@@ -2803,3 +2803,26 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .prs-bots div { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; gap: 12px; align-items: center; }
 .prs-bots div > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .prs-bothead { color: var(--muted); font-size: calc(12px * var(--fs, 1)) !important; }
+
+/* Landscape game panel: the level tag ("Grandmaster" at the largest text size) must stay inside its
+   column instead of running under the pip count. Tighter tracking, a size cap, and a clean cut as a
+   last resort on the narrowest phones. */
+@media (orientation: landscape) {
+  .game .who strong { max-width: 100%; }
+  .game .player .stats { flex-shrink: 0; }
+  /* Pips are tabular already; the wide tracking only cost the name column its room. */
+  .game .player .pip, .game .player .pip small { letter-spacing: 0.04em; }
+  .game .who .tag {
+    display: inline-block;
+    max-width: 100%;
+    margin-left: 0;
+    padding: 1px 5px;
+    font-size: min(calc(12px * var(--fs, 1)), 13px);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}
