@@ -34,7 +34,7 @@ svg.board .vig-a {
 }
 svg.board .vig-b {
   stop-color: var(--felt-deep);
-  stop-opacity: 0.55;
+  stop-opacity: 0.35;
 }
 svg.board .felt-shade {
   fill: url(#vig);
@@ -88,13 +88,22 @@ svg.board .tray.target {
 svg.board .point {
   stroke-width: 0.9;
 }
+/* Both point colours are filled, strongest at the base where the checkers sit. */
 svg.board .pt-a {
   stop-color: var(--point-a);
-  stop-opacity: 0.26;
+  stop-opacity: 0.62;
 }
 svg.board .pt-z {
   stop-color: var(--point-a);
-  stop-opacity: 0.02;
+  stop-opacity: 0.22;
+}
+svg.board .pt-b {
+  stop-color: var(--point-b);
+  stop-opacity: 0.42;
+}
+svg.board .pt-bz {
+  stop-color: var(--point-b);
+  stop-opacity: 0.12;
 }
 svg.board .tg-a {
   stop-color: var(--gold);
@@ -110,6 +119,12 @@ svg.board .point.a.up {
 }
 svg.board .point.a.dn {
   fill: url(#pt-dn);
+}
+svg.board .point.b.up {
+  fill: url(#pt-up-b);
+}
+svg.board .point.b.dn {
+  fill: url(#pt-dn-b);
 }
 /* A legal destination: gold wash fading to the tip, gold edge. Static, unlike the marks (info blue). */
 svg.board .point.up.target {
@@ -183,8 +198,16 @@ svg.board .checker .spec {
   fill: url(#spec);
   pointer-events: none;
 }
+/* Matte: a soft top light, not a glossy hotspot (a bright dot on a dark piece reads as plastic). */
+svg.board .checker.p0 .spec {
+  opacity: 0.55;
+}
+svg.board .checker.p1 .spec {
+  opacity: 0.22;
+}
+/* The rim is the piece's edge: >= 1.3 units so it survives the ~0.8x phone board. */
 svg.board .checker .body {
-  stroke-width: 0.8;
+  stroke-width: 1.3;
 }
 svg.board .checker .halo {
   fill: url(#halo);
@@ -224,7 +247,7 @@ svg.board .slab.p0 {
 }
 svg.board .slab.p1 {
   fill: url(#sl1);
-  stroke: var(--ring);
+  stroke: var(--p1-rim);
 }
 svg.board .slab.ghost {
   opacity: 0.55;

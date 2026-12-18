@@ -50,8 +50,8 @@
   /* functional: hint arrows and the review's best-play marks (not part of the brand palette) */
   --info: #5bb8d4;
   /* board */
-  --felt: #0f3829;
-  --felt-deep: #08211a;
+  --felt: #164a37;
+  --felt-deep: #0d3024;
   --board-frame: #3b2415;
   /* elevation */
   --elevation-1: 0 1px 0 #ffffff0a inset, 0 1px 2px #00000066, 0 18px 40px -12px #000000b3;
@@ -71,9 +71,11 @@
   --frame: var(--board-frame);
   --frame-hi: var(--hairline-gold);
   --felt-home: #ffffff0d;
-  --point-a: var(--hairline-gold);
-  --point-b: var(--hairline-gold);
-  --point-wash: #c9a45c1c;
+  /* Points are two real tones (gold and bone), filled, so you can count them and see which
+     one a stack sits on. Both are lighter than the felt: dark pieces sit on a lighter base. */
+  --point-a: #c9a45c;
+  --point-b: #e8dcc0;
+  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --bar: var(--board-frame);
   --tray: var(--board-frame);
   --label: var(--gold);
@@ -81,9 +83,12 @@
   --p0b: var(--ivory-lo);
   --p0-edge: var(--rim);
   --p0-text: var(--ebony);
-  --p1a: var(--ebony-hi);
-  --p1b: var(--ebony);
-  --p1-edge: var(--rim);
+  /* Dark pieces: a charcoal body (not pure black) with a light rim, so the piece's edge holds
+     >= 3:1 against any dark felt or point, and its body against any light one. Matte, no gloss. */
+  --p1a: #4d4953;
+  --p1b: #1f1e23;
+  --p1-edge: #0c0b0d;
+  --p1-rim: #b3ab9d;
   --p1-text: var(--ivory);
   --die: var(--ivory);
   --die-hi: var(--ivory);
@@ -120,9 +125,8 @@
     --pipnum: #e6d3a8;
     /* info as text or an edge on light surfaces; the board keeps the brighter --info on felt */
     --info-ui: #2b8fb3;
-    --point-wash: #f6f1e71f;
-    --felt: #1f4d3a;
-    --felt-deep: #163829;
+    --felt: #1f5540;
+    --felt-deep: #153d2e;
     --board-frame: #5c3620;
     --elevation-1: 0 1px 0 #ffffffb3 inset, 0 1px 2px #3a2e1a1f, 0 14px 32px -12px #3a2e1a40;
     --elevation-gold: 0 0 0 1px #7d5d2280, 0 1px 0 #ffffff40 inset, 0 12px 28px -10px #7d5d2259;
@@ -139,22 +143,21 @@
 .board-classic {
   --frame: var(--board-frame);
   --frame-hi: var(--hairline-gold);
-  --felt: #0f3829;
-  --felt-deep: #08211a;
+  --felt: #164a37;
+  --felt-deep: #0d3024;
   --felt-home: #ffffff0d;
-  --point-a: var(--hairline-gold);
-  --point-b: var(--hairline-gold);
-  --point-wash: #c9a45c1c;
+  --point-a: #c9a45c;
+  --point-b: #e8dcc0;
+  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --bar: var(--board-frame);
   --tray: var(--board-frame);
   --label: var(--gold);
 }
 @media (prefers-color-scheme: light) {
   .board-classic {
-    --felt: #1f4d3a;
-    --felt-deep: #163829;
+    --felt: #1f5540;
+    --felt-deep: #153d2e;
     --label: var(--ivory);
-    --point-wash: #f6f1e71f;
   }
 }
 .checkers-classic {
@@ -162,9 +165,10 @@
   --p0b: var(--ivory-lo);
   --p0-edge: var(--rim);
   --p0-text: var(--ebony);
-  --p1a: var(--ebony-hi);
-  --p1b: var(--ebony);
-  --p1-edge: var(--rim);
+  --p1a: #4d4953;
+  --p1b: #1f1e23;
+  --p1-edge: #0c0b0d;
+  --p1-rim: #b3ab9d;
   --p1-text: var(--ivory);
 }
 .dice-classic {
@@ -179,8 +183,8 @@
   --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --frame: #1b1f2e;
   --frame-hi: #2a3048;
-  --felt: #232a40;
-  --felt-deep: #161b2b;
+  --felt: #2a3350;
+  --felt-deep: #1a2033;
   --point-a: #5560a8;
   --point-b: #9aa3c7;
   --bar: #151927;
@@ -232,15 +236,18 @@
   --p0a: #fff1b8;
   --p0b: #d4a537;
   --p0-edge: #8f6a12;
-  --p1a: #3a3a3a;
-  --p1b: #0a0a0a;
+  --p1a: #46443f;
+  --p1b: #141311;
+  --p1-edge: #000000;
+  --p1-rim: #b8a77e;
 }
 .checkers-ruby {
   --p0a: #ffffff;
   --p0b: #e2dcd2;
   --p1a: #d6455a;
-  --p1b: #6e0f1b;
+  --p1b: #7a1322;
   --p1-edge: #3d060e;
+  --p1-rim: #f2b0b8;
 }
 .checkers-neon {
   /* Sold as "Lapis & Bone". */
@@ -251,6 +258,7 @@
   --p1a: #4a6fc2;
   --p1b: #142a66;
   --p1-edge: #0a1640;
+  --p1-rim: #b3c5f2;
   --p1-text: #f4ecdc;
 }
 
@@ -622,10 +630,11 @@ button.icon {
 }
 .point.a {
   stroke: var(--point-a);
-  fill: var(--point-wash);
+  fill: color-mix(in srgb, var(--point-a) 50%, transparent);
 }
 .point.b {
   stroke: var(--point-b);
+  fill: color-mix(in srgb, var(--point-b) 40%, transparent);
 }
 .point.target {
   stroke: var(--gold);
@@ -667,7 +676,7 @@ button.icon {
 }
 .checker.p1 .body {
   fill: url(#g1);
-  stroke: var(--p1-edge);
+  stroke: var(--p1-rim);
 }
 .checker .ring {
   fill: none;
@@ -677,8 +686,16 @@ button.icon {
 .checker.p0 .ring {
   stroke: var(--p0-edge);
 }
+/* Dark pieces get a double edge: a light rim on the body and a thin dark line outside it, so
+   one of the two always stands out, on dark felt or on a light point. */
+.checker .edge {
+  fill: none;
+  stroke: var(--p1-edge);
+  stroke-width: 1.1;
+}
 .checker.p1 .ring {
-  stroke: var(--ring);
+  stroke: var(--p1-rim);
+  stroke-opacity: 0.45;
 }
 .checker text {
   font-size: calc(12px * var(--fs, 1));
@@ -738,7 +755,7 @@ button.icon {
 }
 .slab.p1 {
   fill: var(--p1b);
-  stroke: var(--ring);
+  stroke: var(--p1-rim);
   stroke-width: 0.5;
 }
 .slab.ghost {
@@ -1243,7 +1260,7 @@ button.icon {
   stroke-width: 0.8;
 }
 .swatch .sw-p1 {
-  stroke: var(--p1-edge);
+  stroke: var(--p1-rim);
   stroke-width: 0.8;
 }
 .swatch .sw-ring0 {
@@ -1253,7 +1270,8 @@ button.icon {
 }
 .swatch .sw-ring1 {
   fill: none;
-  stroke: var(--ring);
+  stroke: var(--p1-rim);
+  stroke-opacity: 0.45;
   stroke-width: 0.6;
 }
 .swatch .sw-die {

@@ -207,6 +207,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
     <g class={`checker p${owner} ${cls}`} transform={`translate(${x},${y})`}>
       {!cls.includes('ghost') && <circle r={R * 1.28} cx={R * 0.1} cy={R * 0.2} class="shadow" />}
       {cls.includes('selected') && <circle r={R * 1.9} class="halo" />}
+      {owner === 1 && <circle r={R + 1.05} class="edge" />}
       <circle r={R} class="body" />
       <circle r={R * 0.5} cx={-R * 0.3} cy={-R * 0.34} class="spec" />
       <circle r={R * 0.62} class="ring" />
@@ -423,6 +424,14 @@ export function Board(props: BoardProps) {
         <linearGradient id="pt-dn" x1="0" y1="1" x2="0" y2="0">
           <stop offset="0%" class="pt-a" />
           <stop offset="100%" class="pt-z" />
+        </linearGradient>
+        <linearGradient id="pt-up-b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" class="pt-b" />
+          <stop offset="100%" class="pt-bz" />
+        </linearGradient>
+        <linearGradient id="pt-dn-b" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" class="pt-b" />
+          <stop offset="100%" class="pt-bz" />
         </linearGradient>
         <linearGradient id="pt-tg-up" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" class="tg-a" />
