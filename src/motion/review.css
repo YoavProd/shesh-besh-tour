@@ -105,6 +105,8 @@
 .review .strip { padding: 8px 4px; margin: -8px -4px; }
 .review .strip .dot { position: relative; isolation: isolate; }
 .review .strip .dot::before { content: ''; position: absolute; inset: -8px; z-index: -1; }
+/* Landscape phones: the strip keeps its lower gutter, so the selected move's ring is not cut by the card under it. */
+@media (orientation: landscape) and (max-height: 600px) { .review .strip { margin-bottom: 0; } }
 
 /* Touch targets: the header tools and filter chips are at least 44px tall. */
 .bl-tool, .fchip { min-height: 44px; }

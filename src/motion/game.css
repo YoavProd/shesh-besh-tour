@@ -507,8 +507,12 @@ button.ls-speak { width: 44px; height: 44px; margin: -6px -6px 0 8px; }
   .rc-stats .rc-meterrow { margin-top: 14px; }
   .rc-stats .rc-line { grid-column: 1 / -1; margin-top: 6px !important; }
   .rc-side b { font-size: calc(24px * var(--fs, 1)); line-height: 28px; }
+  /* The buttons and the links stick together at the bottom (two separate sticky rows landed on top of each other,
+     so the links hid the Review / Rematch row). */
+  .rc-foot { position: sticky; bottom: 0; z-index: 1; background: var(--surface-1); padding-bottom: 6px; }
+  .rc-foot .row { position: static; padding-bottom: 0; }
   .card .row.rc-actions { margin-top: 6px; padding-bottom: 4px; }
-  .rc-links { position: sticky; bottom: 0; background: var(--surface-1); margin-top: 0; padding-bottom: 6px; }
+  .rc-links { position: static; margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
