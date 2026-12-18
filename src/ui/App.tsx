@@ -21,8 +21,22 @@ import type { LastReview } from '../review';
 import { carryHistory } from '../history';
 import { isFresh } from '../cloud/sync';
 import { PastGames } from './PastGames';
+import type { TodayDice } from './Lobby';
+import { TableHome } from './table/TableHome';
+import { JoinTable } from './table/JoinTable';
+import { RevealShow } from './table/RevealShow';
+import { clearTableFromUrl, joinTable, loadTableState, markPosted, newIdentity, newTableCode, recordPlayed, saveTableState, tableFromUrl, tableLink } from '../table/store';
+import { dailySeed, dayKey, houseFor } from '../table/daily';
+import { getSeats, joinRemote, postResult } from '../table/api';
+import { buildReveal } from '../table/reveal';
+import { shareOut } from '../table/invite';
+import { replayStart } from '../table/replay';
+import type { DailyResult, Reveal, Split, TableIdentity, TableSeat, TableState } from '../table/types';
 
 const BUSY = 'Finish your current game first.';
+/** Who you are in a reveal when you sit at no table yet. */
+const SOLO: TableIdentity = { playerId: 'me', name: 'You' };
+const INVITE_TEXT = "Sit at my table: same dice every day. Play today's game:";
 
 const WELCOMED = 'sbt.welcome';
 /** A brand-new install: nothing saved yet (checked before the first save). */
@@ -41,7 +55,16 @@ export function App() {
   // Opened from a shared-game link: show that game first (the player's own game, if any, waits in the lobby).
   const [sharedId] = useState(sharedIdFromUrl);
   const [shared, setShared] = useState<LastReview | null | undefined | 'offline'>(undefined); // undefined = loading
-  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach'>(sharedId ? 'shared' : ref.current.game ? 'game' : 'lobby');
+  // The Table: your tables and daily games on this device, and an invite link this page was opened from (handled once no game is in the way).
+  const tableRef = useRef<TableState>(null as unknown as TableState);
+  if (!tableRef.current) tableRef.current = loadTableState();
+  const [tables, setTables] = useState(tableRef.current);
+  const [invite, setInvite] = useState(() => tableFromUrl());
+  const sitsAt = (code: string) => tableRef.current.tables.find((t) => t.code === code);
+  const [join, setJoin] = useState<{ mode: 'invite' | 'create'; name: string }>(() => ({ mode: 'invite', name: invite?.name ?? '' }));
+  const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach' | 'table' | 'join' | 'reveal'>(
+    sharedId ? 'shared' : ref.current.game ? 'game' : invite ? (sitsAt(invite.code) ? 'table' : 'join') : tableRef.current.tables.length ? 'table' : 'lobby',
+  );
   const [tab, setTab] = useState<Tab>('play');
   const [gameKey, setGameKey] = useState(0);
   const [lessonId, setLessonId] = useState('');
@@ -65,7 +88,7 @@ export function App() {
     return true;
   };
   const cloud = useCloud(() => ref.current, applyCloud);
-  const [welcome, setWelcome] = useState(firstLaunch && cloud.enabled && !sharedId); // a friend's link opens straight to the game
+  const [welcome, setWelcome] = useState(firstLaunch && cloud.enabled && !sharedId && !invite); // a friend's link (a shared game or a table) opens straight to it
   const dismissWelcome = () => {
     try {
       localStorage.setItem(WELCOMED, '1');
@@ -90,7 +113,7 @@ export function App() {
   }, []);
   const closeShared = () => {
     clearSharedFromUrl();
-    setScreen(ref.current.game ? 'game' : 'lobby');
+    setScreen(ref.current.game ? 'game' : invite ? openInvite(invite) : 'lobby');
   };
   useEffect(() => {
     if (!cloud.account) return;
@@ -168,6 +191,7 @@ export function App() {
   const rematch = (ctx: GameCtx, botId: string, length: number): string | null => {
     if (ref.current.game) return BUSY;
     if (ctx.type === 'champ') return 'A championship match is played from the bracket.';
+    if (ctx.type === 'daily') return "Today's dice are played once a day.";
     if (ctx.type === 'table') {
       const t = TABLES.find((x) => x.id === ctx.id)!;
       const need = tableBuyIn(t.stake, length);
@@ -190,6 +214,179 @@ export function App() {
       track('game_start', { mode: 'champ', level: opp.level });
     }
     play();
+  };
+
+  // ---- The Table ------------------------------------------------------
+
+  /** Synchronous update of the table state: returns it and saves it. */
+  const updateTables = (fn: (s: TableState) => TableState): TableState => {
+    tableRef.current = fn(tableRef.current);
+    saveTableState(tableRef.current);
+    setTables(tableRef.current);
+    return tableRef.current;
+  };
+  const today = dayKey();
+  const house = houseFor(today);
+  const currentTable = tables.tables.find((t) => t.code === tables.current) ?? null;
+  const [notice, setNotice] = useState<string | null>(null);
+
+  /** Where an invite link leads: your table if you already sit there (made current), else the join screen. */
+  function openInvite(inv: { code: string; name: string }): 'table' | 'join' {
+    const t = sitsAt(inv.code);
+    if (t) {
+      updateTables((s) => joinTable(s, t));
+      setInvite(null);
+      return 'table';
+    }
+    setJoin({ mode: 'invite', name: inv.name });
+    return 'join';
+  }
+  useEffect(() => {
+    if (!invite) return;
+    clearTableFromUrl();
+    if (screen === 'table') openInvite(invite); // already sitting there: just make it current
+  }, []);
+
+  /** Post every finished daily game still waiting for a table (offline when it ended). One flush at a time. */
+  const flushing = useRef<Promise<void>>(Promise.resolve());
+  const flushPending = (): Promise<void> => {
+    flushing.current = flushing.current.then(async () => {
+      const me = tableRef.current.identity;
+      if (!me) return;
+      for (const [day, codes] of Object.entries(tableRef.current.pending)) {
+        const r = tableRef.current.played[day];
+        if (!r) continue;
+        for (const code of codes) {
+          try {
+            await postResult(code, me, r);
+            updateTables((s) => markPosted(s, day, code));
+          } catch {
+            /* offline: it stays pending for the next try */
+          }
+        }
+      }
+    });
+    return flushing.current;
+  };
+
+  /** Today's game ended: keep it (once) and post it to your tables in the background. */
+  const recordDaily = (r: DailyResult) => {
+    if (tableRef.current.played[r.day]) return;
+    updateTables((s) => recordPlayed(s, r));
+    track('daily_done', { won: r.won, solo: tableRef.current.tables.length === 0 });
+    void flushPending();
+  };
+
+  // The reveal: null while the table's games load.
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const revealing = useRef(false);
+  const openReveal = async (r: DailyResult) => {
+    if (revealing.current) return;
+    revealing.current = true;
+    setReveal(null);
+    setScreen('reveal');
+    await flushPending();
+    const s = tableRef.current;
+    const me = s.identity ?? SOLO;
+    let seats: TableSeat[] = [];
+    let offline = false;
+    if (s.current && s.identity) {
+      try {
+        seats = await getSeats(s.current, r.day, s.identity.playerId);
+      } catch {
+        offline = true; // still show your own game; the post waits in pending
+      }
+    }
+    revealing.current = false;
+    setReveal(buildReveal(me, r, seats));
+    track('reveal_viewed', { solo: !s.current, offline });
+  };
+
+  /** Play today's dice: resumes today's game, refuses while another game is on, opens the reveal once played. */
+  const startDaily = () => {
+    const g = ref.current.game;
+    if (g) {
+      if (g.ctx.type === 'daily' && g.ctx.day === today) return play();
+      return setNotice(BUSY);
+    }
+    const mine = tableRef.current.played[today];
+    if (mine) return void openReveal(mine);
+    update((p) => ({ ...p, game: newGame({ type: 'daily', day: today }, house.id, 0, dailySeed(today)) }));
+    track('game_start', { mode: 'daily', level: house.level });
+    play();
+  };
+
+  /** Share a table's invite link. Called straight from the tap: the share sheet needs it. */
+  const shareInvite = (code: string, name: string, from: 'create' | 'table') => {
+    shareOut({ title: name || 'Shesh Besh', text: INVITE_TEXT, url: tableLink(code, name) })
+      .then((how) => how !== 'cancelled' && track('table_shared', { from, how }))
+      .catch(() => {});
+  };
+  const openJoin = (mode: 'invite' | 'create', name = '') => {
+    setJoin({ mode, name });
+    setScreen('join');
+  };
+  const joined = (myName: string, tableName: string) => {
+    const s = tableRef.current;
+    const me: TableIdentity = s.identity ? { ...s.identity, name: myName.trim().slice(0, 20) || s.identity.name } : newIdentity(myName);
+    const code = join.mode === 'create' || !invite ? newTableCode() : invite.code;
+    const create = join.mode === 'create' || !invite;
+    updateTables((x) => joinTable({ ...x, identity: me }, { code, name: tableName, joinedAt: Date.now() }));
+    joinRemote(code, me).catch(() => {}); // best effort: posting the day's game seats you too
+    track(create ? 'table_created' : 'table_joined', { via: create ? 'create' : 'invite' });
+    setInvite(null);
+    setScreen('table');
+    if (create) shareInvite(code, tableName, 'create');
+  };
+
+  // Today's seats at the current table: pending posts go first, so your own game is in.
+  const [seats, setSeats] = useState<TableSeat[] | 'loading' | 'offline'>('loading');
+  const seatsReq = useRef(0);
+  const loadSeats = async () => {
+    const req = ++seatsReq.current;
+    const s = tableRef.current;
+    if (!s.current || !s.identity) return setSeats([]);
+    setSeats('loading');
+    await flushPending();
+    try {
+      const got = await getSeats(s.current, dayKey(), s.identity.playerId);
+      if (req === seatsReq.current) setSeats(got);
+    } catch {
+      if (req === seatsReq.current) setSeats('offline');
+    }
+  };
+  useEffect(() => {
+    if (screen !== 'table') return;
+    void loadSeats();
+    const onShow = () => document.visibilityState === 'visible' && void loadSeats();
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [screen, tables.current]);
+
+  /** Replay a split: a training game vs the day's House from the position after that side's choice. */
+  const replaySplit = (split: Split, side: 'a' | 'b') => {
+    if (ref.current.game) return setNotice(BUSY);
+    const r = reveal;
+    const opp = r ? houseFor(r.day) : house;
+    const { pos, toAct, cube } = replayStart(split, side);
+    const g = { ...newGame({ type: 'train', level: 3 }, opp.id, 0), pos, cube, toAct, dice: null, fresh: false };
+    update((p) => ({ ...p, game: g }));
+    track('game_start', { mode: 'train', level: 3, replay: true });
+    play();
+  };
+
+  /** Leaving a game: a waiting invite goes first; a daily game goes back to your table. */
+  const afterGame = (): 'lobby' | 'table' | 'join' => {
+    if (invite) return openInvite(invite);
+    return ref.current.game?.ctx.type === 'daily' && tableRef.current.tables.length ? 'table' : 'lobby';
+  };
+
+  const todayDice: TodayDice = {
+    house: house.name,
+    played: !!tables.played[today],
+    atTable: tables.tables.length > 0,
+    onPlay: startDaily,
+    onTable: () => (tables.tables.length ? setScreen('table') : openJoin('create')),
   };
 
   useEffect(() => {
@@ -283,6 +480,59 @@ export function App() {
             </div>
           </div>
         )
+      ) : screen === 'join' ? (
+        <JoinTable
+          mode={join.mode}
+          tableName={join.name}
+          myName={tables.identity?.name ?? ''}
+          onDone={joined}
+          onCancel={() => {
+            setInvite(null);
+            setScreen(tableRef.current.tables.length ? 'table' : 'lobby');
+          }}
+        />
+      ) : screen === 'reveal' ? (
+        reveal ? (
+          <RevealShow
+            reveal={reveal}
+            tableName={currentTable?.name ?? ''}
+            link={currentTable ? tableLink(currentTable.code, currentTable.name) : ''}
+            mirror={profile.bearOff === 'left'}
+            onReplaySplit={replaySplit}
+            onShared={() => track('table_shared', { from: 'reveal' })}
+            onDone={() => setScreen(invite ? openInvite(invite) : 'table')}
+          />
+        ) : (
+          <div class="blog">
+            <div class="bl-empty">
+              <h2>Opening the reveal…</h2>
+            </div>
+          </div>
+        )
+      ) : screen === 'table' ? (
+        <TableHome
+          table={currentTable}
+          tables={tables.tables}
+          myName={tables.identity?.name ?? ''}
+          myId={tables.identity?.playerId ?? ''}
+          today={today}
+          house={house}
+          seats={currentTable ? seats : []}
+          playedToday={tables.played[today] ?? null}
+          onPlay={startDaily}
+          onReveal={() => {
+            const mine = tableRef.current.played[today];
+            if (mine) void openReveal(mine);
+          }}
+          onInvite={() => (currentTable ? shareInvite(currentTable.code, currentTable.name, 'table') : openJoin('create'))}
+          onSwitchTable={(code) => updateTables((s) => ({ ...s, current: code }))}
+          onNewTable={() => openJoin('create')}
+          onMore={() => {
+            setTab('play');
+            setScreen('lobby');
+          }}
+          onRetry={() => void loadSeats()}
+        />
       ) : screen === 'game' ? (
         <GameScreen
           key={gameKey}
@@ -290,7 +540,12 @@ export function App() {
           update={update}
           onExit={(t) => {
             if (t) setTab(t);
-            setScreen('lobby');
+            setScreen(afterGame());
+          }}
+          onDailyEnd={recordDaily}
+          onDailyDone={(r) => {
+            recordDaily(r);
+            void openReveal(r);
           }}
           onReview={openReview}
           onRematch={rematch}
@@ -335,7 +590,25 @@ export function App() {
           resume={play}
           startChampMatch={startChampMatch}
           cloud={cloud}
+          today={todayDice}
         />
+      )}
+      {notice && (
+        <div class="overlay">
+          <div class="card">
+            <p>{notice}</p>
+            <div class="row">
+              <button class="secondary" onClick={() => setNotice(null)}>
+                Not now
+              </button>
+              {profile.game && (
+                <button class="primary" onClick={() => (setNotice(null), play())}>
+                  Resume game
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
       {cloud.enabled && !cloud.account && (welcome || cloud.signInOpen) && <SignIn first={welcome} onGuest={dismissWelcome} />}
       {cloud.enabled && screen !== 'game' && <SyncChoice cloud={cloud} />}

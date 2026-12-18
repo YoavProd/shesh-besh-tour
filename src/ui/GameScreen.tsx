@@ -39,6 +39,9 @@ import { gameSum, pushSum } from '../prStats';
 import { LastReview, Alt, CubeEntry, ReviewEntry, cubeEntry, describe, MoveEntry, brief, pointsOf, Tone, toneOf } from '../review';
 import { explain, Explanation, playResult, Side } from '../explain';
 import { WhyCard } from './WhyCard';
+import { HOUSE_LEVEL, houseRng } from '../table/daily';
+import { dailyResultFrom } from '../table/result';
+import type { DailyResult } from '../table/types';
 import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
@@ -52,6 +55,7 @@ import {
   IconCheckCircle,
   IconChevronLeft,
   IconCoin,
+  IconDice,
   IconComponent,
   IconFlag,
   IconMedal,
@@ -96,6 +100,10 @@ export interface GameProps {
   onRematch: (ctx: GameCtx, botId: string, length: number) => string | null;
   /** Drill the mistakes of these games (blunder-log game ids). */
   onDrill: (games: number[]) => void;
+  /** The Table: today's game is over and scored (fires once, before the card's button; record and post it here). */
+  onDailyEnd?: (r: DailyResult) => void;
+  /** The Table: the result card's "See how the table played". */
+  onDailyDone?: (r: DailyResult) => void;
 }
 
 /** Speed-aware pause: GameScreen sets this from the profile so every wait follows the Game speed setting. */
@@ -233,7 +241,7 @@ function explainPlay(start: Position, best: RankedPlay, alts: Alt[] | undefined,
   return explain(start, top, mine ? sideOf(mine) : { moves: madeMoves, result: played, equity: playedEquity }, opp, 'your move');
 }
 
-export function GameScreen({ profile, update, onExit, onAgain, onReview, onRematch, onDrill }: GameProps) {
+export function GameScreen({ profile, update, onExit, onAgain, onReview, onRematch, onDrill, onDailyEnd, onDailyDone }: GameProps) {
   speed = toSpeed(profile.gameSpeed);
   const g = useRef<GameSave>(profile.game!);
   const alive = useRef(true);
@@ -249,6 +257,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
   const bot = botById(g.current.botId);
   const table = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)! : null;
   const training = ctx.type === 'train' ? ctx : null;
+  /** The Table's daily game: a money game vs the day's House, no aids, no coins or stats. */
+  const daily = ctx.type === 'daily' ? ctx : null;
   const tier = ctx.type === 'champ' && profile.champ ? tierById(profile.champ.tier) : null;
 
   const [pos, setPos] = useState(g.current.pos);
@@ -299,8 +309,8 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
   const rateSeq = useRef(0);
   const price = hintPrice(ctx, profile.champ?.tier);
   /** Competition mode hides every aid while you play; the review afterwards shows it all. */
-  const aids = !profile.competition;
-  const showPips = aids || !profile.hidePips;
+  const aids = !profile.competition && !daily;
+  const showPips = aids || !!daily || !profile.hidePips;
 
   const persist = (patch: Partial<GameSave>) => {
     g.current = { ...g.current, ...patch };
@@ -606,7 +616,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     setLastRoll(d);
     setDice(diceView(1, d, remaining));
     await wait(700);
-    const play = choosePlay(bot.level, p, 1, d);
+    const play = daily ? choosePlay(HOUSE_LEVEL, p, 1, d, houseRng) : choosePlay(bot.level, p, 1, d); // the House answers identical positions identically
     if (play.moves.length) {
       // Rate the bot's play like yours, for its PR on the result card. Posted now so it runs while the checkers move.
       const job = botPlayLoss(p, d, g.current.cube.owner, play.result);
@@ -757,6 +767,28 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
             { label: 'Same dice again', run: () => onAgain(training.level, g.current.seed) },
             { label: 'Lobby', run: () => onExit('play') },
           ],
+        });
+      });
+      return;
+    }
+
+    if (daily) {
+      scoring();
+      rating.current.then(async () => {
+        const { entries, at } = saveReview(true); // like practice: no coins, no stats; the review, blunder log and PR log keep it
+        const lr: LastReview = { botId: bot.id, won, entries, at: at ?? Date.now(), seed: g.current.seed, points: won ? points : -points };
+        const r = dailyResultFrom(lr, daily.day, bot.id);
+        onDailyEnd?.(r);
+        const t = await measure(entries, at);
+        if (!alive.current) return;
+        setCard({
+          icon: won ? IconStar : IconChart,
+          tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'neutral',
+          kicker: `Today's dice ${vs}`,
+          title: won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'You won a gammon' : 'You won a backgammon') : `${bot.name} won`,
+          lines: [how, cubeLine].filter(Boolean),
+          stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
+          actions: [{ label: 'See how the table played', primary: true, run: () => onDailyDone?.(r) }],
         });
       });
       return;
@@ -1080,7 +1112,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
       setAskResign(false);
       return setNote("The hint engine hasn't downloaded yet. Open the app once while online.");
     }
-    if (bot.takesAll || botAcceptsResign(bot.level, probs!, offer, resignCtx)) {
+    if (bot.takesAll || botAcceptsResign(daily ? HOUSE_LEVEL : bot.level, probs!, offer, resignCtx, daily ? houseRng : undefined)) {
       setAskResign(false);
       return endGame(1, offer.points, offer.kind, false, true);
     }
@@ -1113,12 +1145,14 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
 
   const label = training
     ? `Training · ${LEVEL_NAMES[training.level]}`
-    : table
+    : daily
+      ? `Today's dice · ${bot.name}`
+      : table
       ? `${table.name} · ${fmt(table.stake)}/pt`
       : tier
         ? `${tier.name} · first to ${match.length}`
         : '';
-  const labelIcon = training ? IconBook : table ? venueIcon(table.id) : tier ? tierIcon(tier.id) : null;
+  const labelIcon = training ? IconBook : daily ? IconDice : table ? venueIcon(table.id) : tier ? tierIcon(tier.id) : null;
   const stakeNow = table ? table.stake * cube.value : cube.value;
 
   return (

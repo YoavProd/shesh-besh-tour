@@ -87,3 +87,12 @@ describe('analytics', () => {
     expect(calls.at(-1)!.headers!.Authorization).toBe('Bearer tok');
   });
 });
+
+describe('table events gate', () => {
+  it('holds the Table events back until the database accepts them', async () => {
+    const { sendable } = await import('./analytics');
+    expect(sendable('game_start')).toBe(true);
+    expect(sendable('daily_done')).toBe(false);
+    expect(sendable('table_shared', true)).toBe(true);
+  });
+});

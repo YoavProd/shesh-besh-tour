@@ -359,3 +359,9 @@
   .setup-table { padding: 6px 10px; gap: 0; }
   .setup-len { min-height: 40px; }
 }
+
+/* The Table: lobby card */
+.daily-card { padding-top: 14px; }
+.daily-card .play-go { margin-top: 12px; }
+.daily-line { margin: 10px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.4; }
+.daily-line b { color: var(--text); font-weight: 600; }
