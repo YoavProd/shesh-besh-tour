@@ -77,3 +77,13 @@ describe('errorRates', () => {
     expect(prBand(7.4)).toBe('Expert');
   });
 });
+
+import { chancesCost } from './review';
+
+describe('chancesCost', () => {
+  it('reads equity loss as winning chances', () => {
+    expect(chancesCost(0)).toBe('–');
+    expect(chancesCost(0.005)).toBe('<1%');
+    expect(chancesCost(0.123)).toBe('−6%');
+  });
+});

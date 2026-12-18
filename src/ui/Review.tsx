@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Move } from '../engine/board';
+import { applyStep, Move, Position } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById } from '../economy';
 import { explain } from '../explain';
-import { LastReview, accuracy, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
-import { Board } from './Board';
+import { LastReview, accuracy, chancesCost, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
+import { Board, Flight, lift, topSpot } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
 import { ToneMark, WhyDetails } from './WhyCard';
-import { IconChart, IconChevronLeft, IconChevronRight, IconShare } from './icons';
+import { IconChart, IconChevronLeft, IconChevronRight, IconPlay, IconShare } from './icons';
 import { shareReview } from '../cloud/share';
 
 const noop = () => {};
@@ -132,6 +132,17 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
   const bot = botById(lr.botId);
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
+  // Replaying one play on the board: the moving position, the checker in flight, and which row is playing.
+  const [playPos, setPlayPos] = useState<Position | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [playing, setPlaying] = useState<number | null>(null);
+  const playToken = useRef(0);
+  const stopPlay = () => {
+    playToken.current++;
+    setPlayPos(null);
+    setFlight(null);
+    setPlaying(null);
+  };
   const [showDice, setShowDice] = useState(false);
   const [link, setLink] = useState<string | null>(null); // made once per review, reused when shared again
   const [sharing, setSharing] = useState(false);
@@ -159,7 +170,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
   const e = lr.entries[i];
   const tone = toneOf(e.loss);
   const counts = countTones(lr.entries);
-  const go = (j: number) => (setI(j), setSel(null));
+  const go = (j: number) => (stopPlay(), setI(j), setSel(null));
   const nextMistake = () => {
     const n = lr.entries.length;
     for (let k = 1; k <= n; k++) {
@@ -180,6 +191,31 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       ? explain(e.start, alts[0], alts[1], bot.name, 'the runner-up')
       : explain(e.start, alts[0], alts[sel], bot.name, 'this play')
     : null;
+  /** Animate a play from the position before it, one checker at a time, then settle back to the arrows. */
+  const replay = async (k: number, moves: Move[]) => {
+    const token = ++playToken.current;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const live = () => playToken.current === token;
+    setSel(k);
+    setPlaying(k);
+    let p = e.start;
+    setPlayPos(p);
+    await wait(250);
+    for (const mv of moves) {
+      if (!live()) return;
+      const after = applyStep(p, 0, mv.from, mv.die).pos;
+      setPlayPos(lift(p, 0, mv.from));
+      setFlight({ key: token * 10 + moves.indexOf(mv), owner: 0, from: topSpot(p, 0, mv.from), to: topSpot(after, 0, mv.to), ms: 450 });
+      await wait(450);
+      if (!live()) return;
+      setFlight(null);
+      setPlayPos(after);
+      p = after;
+      await wait(180);
+    }
+    await wait(1100);
+    if (live()) stopPlay();
+  };
   const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
   const pct = (x: number) => Math.round(x * 100);
   const playedKey = m ? key(m.played) : '';
@@ -267,7 +303,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           ) : (
             <>
               <p class={`verdict ${tone}`}>
-                <ToneMark tone={tone} /> <b>You</b> <span class="mv">{show(m.played)}</span> <small>loses {m.loss.toFixed(3)}</small>
+                <ToneMark tone={tone} /> <b>You</b> <span class="mv">{show(m.played)}</span> <small>costs {chancesCost(m.loss).replace('−', '')} winning chances</small>
               </p>
               <p class="verdict best">
                 <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
@@ -288,15 +324,15 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       <div class="boardwrap">
         <Board
           mirror={mirror}
-          pos={e.start}
+          pos={playPos ?? e.start}
           movable={[]}
           selected={null}
           dests={[]}
           dice={m ? { owner: 0, values, used: values.map(() => false), still: true } : null}
           cube={e.kind === 'cube' ? e.cube : { value: 1, owner: null }}
-          flight={null}
-          plays={m ? (shown ? [{ start: e.start, moves: shown.moves, kind: 'best' as const }] : [{ start: e.start, moves: m.best, kind: 'best' as const }, ...(tone === 'best' ? [] : [{ start: e.start, moves: m.played, kind: 'played' as const }])]) : []}
-          marks={m ? pointsOf(shown ? shown.moves : m.best) : []}
+          flight={flight}
+          plays={playPos ? [] : m ? (shown ? [{ start: e.start, moves: shown.moves, kind: 'best' as const }] : [{ start: e.start, moves: m.best, kind: 'best' as const }, ...(tone === 'best' ? [] : [{ start: e.start, moves: m.played, kind: 'played' as const }])]) : []}
+          marks={playPos ? [] : m ? pointsOf(shown ? shown.moves : m.best) : []}
           onTap={noop}
           onDragStart={noop}
           onDrop={noop}
@@ -306,13 +342,15 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       {alts && m && (
         <div class="alts" key={`a${i}`}>
           <div class="alts-head">
-            GNU Backgammon 2-ply · tap a play to see it
+            GNU Backgammon 2-ply · tap a play to see it, ▶ to watch it
+            <small class="alts-legend">Cost: winning chances given up against #1, gammons included</small>
           </div>
           <div class="alts-cols" aria-hidden="true">
             <span class="rk">#</span>
             <span class="pl">Play</span>
             <span class="wn">Win</span>
-            <span class="ls">Loss</span>
+            <span class="ls">Cost</span>
+            <span class="go" />
           </div>
           <ol>
             {alts.map((a, k) => {
@@ -332,7 +370,10 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
                       )}
                     </span>
                     <span class="wn">{pct(a.probs[0])}%</span>
-                    <span class="ls">{a === ref ? '–' : (a.equity - ref.equity).toFixed(3).replace('-', '−')}</span>
+                    <span class="ls">{a === ref ? '–' : chancesCost(ref.equity - a.equity)}</span>
+                  </button>
+                  <button type="button" class={`alt-play${playing === k ? ' on' : ''}`} aria-label={`Watch play ${k + 1}`} onClick={() => (playing === k ? stopPlay() : replay(k, a.moves))}>
+                    <IconPlay size={14} />
                   </button>
                   {k === sel && (
                     <div class="alt-detail">

@@ -8,6 +8,7 @@ import type { RollEntry } from './dice-stats';
 import { Cube, MatchState, newCube, newMatch } from './engine/game';
 import type { LastReview, ReviewEntry } from './review';
 import { migrateHistory, withoutHistory } from './history';
+import { seedPrLog, type GameSum } from './prStats';
 import { LogEntry, logGame } from './blunderLog';
 import type { LessonProgress } from './lessons/types';
 import type { Daily } from './puzzles/daily';
@@ -146,6 +147,8 @@ export interface GameSave {
   rollLog: RollEntry[];
   /** UX-17: equity the bot gave up on each of its rated (unforced) checker plays this game. */
   botLoss?: number[];
+  /** In a table match: coins won (positive) or lost so far, settled game by game. */
+  matchCoins?: number;
   /** Index in `rollLog` where the current game began (a match keeps one log across its games). */
   rollFrom?: number;
   /** A match's running totals over its finished games, for the final result card. */
@@ -162,6 +165,8 @@ export interface MatchTally {
   games: number[];
   /** Drillable misses so far. */
   misses: number;
+  /** Games added up so far (1 when missing). */
+  n?: number;
 }
 
 /** `seed` is passed to replay an earlier game's dice; otherwise a fresh one is drawn. */
@@ -219,6 +224,8 @@ export interface Profile {
   hidePips: boolean;
   /** Training match length: 0 = a money game, otherwise first to this many points (1-25). */
   trainLength: number;
+  /** Competitive table length: 0 = a single game, otherwise a match to this many points, settled per game at the stake. */
+  tableLength?: number;
   /** The last game set up from the lobby, repeated by its Play again button. Missing until the first one. */
   lastSetup?: { kind: 'train'; level: 1 | 2 | 3 | 4 } | { kind: 'table'; id: string };
   /** Training tutor: warn before a play that loses at least this much equity (0 = off); on from doubtful plays by default. */
@@ -242,6 +249,8 @@ export interface Profile {
   lastReview: LastReview | null;
   /** The last 10 finished, reviewable games, newest first. Device-local: not part of the cloud copy or backup codes. */
   history: LastReview[];
+  /** SH-8: a small error-rate record of every finished game, newest first. Travels with backups and the cloud copy. */
+  prLog: GameSum[];
   /** Every mistake from every reviewed game (the blunder log). */
   blunders: LogEntry[];
   /** Spaced-repetition schedule of the blunder log, by log entry id. */
@@ -277,6 +286,7 @@ export const newProfile = (): Profile => ({
   champ: null,
   lastReview: null,
   history: [],
+  prLog: [],
   blunders: [],
   drill: {},
   lessons: {},
@@ -292,6 +302,12 @@ export function addCoins(p: Profile, delta: number): Profile {
 }
 
 export const LOAN = 500;
+
+/** Coins you need to sit down: one point's stake for a single game; a match can cost at most its length in points. */
+export const tableBuyIn = (stake: number, length: number) => stake * Math.max(1, length);
+
+/** Table match lengths offered in the setup sheet (0 = a single game). */
+export const TABLE_LENGTHS = [0, 3, 5, 7];
 export const canLoan = (p: Profile, now = Date.now()) => p.coins < 50 && !p.game && now - p.lastLoan > 24 * 3600 * 1000;
 export const takeLoan = (p: Profile, now = Date.now()): Profile => ({ ...addCoins(p, LOAN), lastLoan: now });
 
@@ -399,7 +415,8 @@ export function loadProfile(): Profile {
     if (raw) {
       const saved = JSON.parse(raw);
       const migrated = saved.autoFinishDefaulted ? saved : { ...saved, autoFinish: true, autoFinishDefaulted: true }; // auto-finish is now on by default: switch it on once, it can still be turned off
-      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated, history: migrateHistory(saved.history, saved.lastReview) })); // saves from before the log: pick up the last review
+      const history = migrateHistory(saved.history, saved.lastReview);
+      return withLoggedReview(withSeedIn({ ...newProfile(), ...migrated, history, prLog: seedPrLog(saved.prLog, history) })); // saves from before the log: pick up the last review
     }
   } catch {
     /* corrupted or unavailable storage: start fresh */
@@ -435,5 +452,5 @@ export function importCode(code: string): Profile | null {
 export function fromSave(data: unknown): Profile | null {
   const d = data as Partial<Profile> | null;
   if (!d || d.v !== 1 || typeof d.coins !== 'number' || !Array.isArray(d.owned)) return null;
-  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [] })); // a backup or cloud copy carries no past games (the caller keeps this device's)
+  return withLoggedReview(withSeedIn({ ...newProfile(), ...d, history: [], prLog: seedPrLog(d.prLog, []) })); // a backup or cloud copy carries no past games (the caller keeps this device's)
 }

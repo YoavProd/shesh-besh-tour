@@ -84,3 +84,6 @@ export const signed2 = (n: number) => {
   const t = Math.abs(n).toFixed(2);
   return t === '0.00' ? t : `${n > 0 ? '+' : '−'}${t}`;
 };
+
+/** A word for a PR (lower is better), on the usual gnubg-style scale. */
+export const prWord = (pr: number) => (pr < 5 ? 'expert' : pr < 10 ? 'strong' : pr < 15 ? 'good' : pr < 25 ? 'fair' : 'learning');

@@ -84,7 +84,7 @@ export const countTones = (entries: ReviewEntry[]) => {
 };
 
 /** XG-style error rate: 500 × equity lost per rated decision. Forced checker plays (a single ranked alt) don't count; old saves without `alts` do. */
-const rated = (e: ReviewEntry) => e.kind === 'cube' || !e.alts || e.alts.length > 1;
+export const rated = (e: ReviewEntry) => e.kind === 'cube' || !e.alts || e.alts.length > 1;
 const rate = (es: ReviewEntry[]) => (es.length ? (500 * es.reduce((t, e) => t + e.loss, 0)) / es.length : null);
 
 /** Overall PR plus checker and cube error rates (null when there were no such decisions). */
@@ -216,4 +216,14 @@ export function brief(moves: Move[]): string {
     i += n;
   }
   return out.join(', ') || 'pass';
+}
+
+/**
+ * An equity loss as the winning chances it gives up, e.g. "−6%" (one point of equity is about 50 points of winning chances,
+ * gammons folded in). Tiny losses read "<1%", none reads "–".
+ */
+export function chancesCost(loss: number): string {
+  if (loss <= 0) return '–';
+  const n = Math.round(loss * 50);
+  return n < 1 ? '<1%' : `−${n}%`;
 }

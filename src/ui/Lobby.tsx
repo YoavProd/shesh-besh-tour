@@ -36,6 +36,7 @@ import { fmt } from './GameScreen';
 import { LessonList } from './Lessons';
 import { SetupSheet, lengthLabel, nextTable, type Setup } from './SetupSheet';
 import { TodayCard } from './TodayCard';
+import { PrStats } from './PrStats';
 import pkg from '../../package.json';
 import {
   Glyph,
@@ -166,10 +167,10 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
 }
 
 /** What the Play card says about a setup: the mode tag, the opponent, and the length and price. */
-export function setupSummary(s: Setup, trainLength: number) {
+export function setupSummary(s: Setup, trainLength: number, tableLength = 0) {
   if (s.kind === 'train') return { tag: 'Training match', who: LEVEL_NAMES[s.level], specs: [lengthLabel(trainLength), 'Free'], go: 'Play again' };
   const t = TABLES.find((x) => x.id === s.id)!;
-  return { tag: `Competitive · ${t.name}`, who: LEVEL_NAMES[t.level], specs: ['Single game', `${fmt(t.stake)} coins a point`], go: 'Sit down again' };
+  return { tag: `Competitive · ${t.name}`, who: LEVEL_NAMES[t.level], specs: [tableLength ? `${tableLength}-point match` : 'Single game', `${fmt(t.stake)} coins a point`], go: 'Sit down again' };
 }
 
 function PlayTab(props: LobbyProps) {
@@ -182,7 +183,7 @@ function PlayTab(props: LobbyProps) {
   const last: Setup = (profile.lastSetup as Setup | undefined) ?? { kind: 'train', level: 1 };
   // A table you can no longer sit at (e.g. after a reset) falls back to training.
   const usable: Setup = last.kind === 'table' && !profile.unlocked.includes(last.id) ? { kind: 'train', level: 1 } : last;
-  const sum = setupSummary(usable, profile.trainLength);
+  const sum = setupSummary(usable, profile.trainLength, profile.tableLength ?? 0);
   const nxt = nextTable(profile.unlocked);
   const start = (s: Setup) => {
     setSheet(false);
@@ -201,6 +202,8 @@ function PlayTab(props: LobbyProps) {
           unlocked={profile.unlocked}
           length={profile.trainLength}
           setLength={(n) => update((p) => ({ ...p, trainLength: n }))}
+          tableLength={profile.tableLength ?? 0}
+          setTableLength={(n) => update((p) => ({ ...p, tableLength: n }))}
           busy={!!profile.game}
           onClose={() => setSheet(false)}
           onStart={start}
@@ -785,6 +788,7 @@ function MeTab({ profile, update, cloud, setTab, openCoach }: LobbyProps) {
           </button>
         )}
       </section>
+      <PrStats log={profile.prLog} />
       {records.length > 0 && (
         <>
           <h3>Head to head</h3>

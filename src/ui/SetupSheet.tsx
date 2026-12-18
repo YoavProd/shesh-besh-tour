@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
 import { useState } from 'preact/hooks';
 import type { Level } from '../bots';
-import { LEVEL_NAMES, TABLES } from '../economy';
+import { LEVEL_NAMES, TABLE_LENGTHS, TABLES } from '../economy';
 import { fmt } from './GameScreen';
 import { levelIcon } from './icons';
 
@@ -27,6 +28,9 @@ type Props = {
   unlocked: string[];
   length: number;
   setLength: (n: number) => void;
+  /** Competitive: 0 = a single game, otherwise a match to this many points. */
+  tableLength: number;
+  setTableLength: (n: number) => void;
   onStart: (s: Setup) => void;
   onClose: () => void;
   /** Shown under the stake on the Competitive side, e.g. the loan offer when you are out of coins. */
@@ -44,7 +48,8 @@ export function SetupSheet(props: Props) {
   const table = TABLES.find((t) => t.id === tableId)!;
   const train = mode === 'train';
   const length = train ? props.length : 0;
-  return (
+  // Portalled to the lobby root so the sheet sits above the tab bar and keeps the app theme.
+  return createPortal(
     <div class="overlay setup-overlay" onClick={props.onClose}>
       <div class="setup-sheet" role="dialog" aria-modal="true" aria-label="New game" onClick={(e) => e.stopPropagation()}>
         <div class="setup-grab" aria-hidden="true" />
@@ -104,7 +109,27 @@ export function SetupSheet(props: Props) {
                 );
               })}
             </div>
-            <p class="setup-blurb">Single games. You win or lose the stake for each point, times the cube.</p>
+            <p class="setup-blurb">You win or lose the stake for each point, times the cube.</p>
+          </section>
+        )}
+
+        {!train && (
+          <section>
+            <div class="setup-lab">
+              Length<em>{props.tableLength ? `${props.tableLength}-point match` : 'Single game'}</em>
+            </div>
+            <div class="setup-lens" role="radiogroup" aria-label="Length">
+              {TABLE_LENGTHS.map((n) => (
+                <button type="button" role="radio" aria-checked={n === props.tableLength} class={`setup-len${n === props.tableLength ? ' on' : ''}`} onClick={() => props.setTableLength(n)}>
+                  {n ? `${n} pts` : 'Single'}
+                </button>
+              ))}
+            </div>
+            {props.tableLength > 0 && (
+              <p class="setup-blurb">
+                Each game is settled as it ends. Win {props.tableLength} points first; at most {fmt(table.stake * props.tableLength)} coins change hands.
+              </p>
+            )}
           </section>
         )}
 
@@ -149,10 +174,13 @@ export function SetupSheet(props: Props) {
           )}
         </div>
         {!train && props.extra}
-        <button class="primary setup-start" disabled={props.busy} onClick={() => props.onStart(train ? { kind: 'train', level } : { kind: 'table', id: tableId })}>
-          {startLabel(mode, length, table.stake)}
-        </button>
+        <div class="setup-foot">
+          <button class="primary setup-start" disabled={props.busy} onClick={() => props.onStart(train ? { kind: 'train', level } : { kind: 'table', id: tableId })}>
+            {startLabel(mode, length, table.stake)}
+          </button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.querySelector(".lobby") ?? document.body,
   );
 }

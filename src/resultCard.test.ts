@@ -73,3 +73,11 @@ describe('card helpers', () => {
     expect(signed2(0.001)).toBe('0.00');
   });
 });
+
+import { prWord } from './resultCard';
+
+describe('plain-language result numbers', () => {
+  it('names a PR', () => {
+    expect([prWord(3), prWord(8), prWord(12), prWord(20), prWord(40)]).toEqual(['expert', 'strong', 'good', 'fair', 'learning']);
+  });
+});

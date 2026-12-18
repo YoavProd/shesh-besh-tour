@@ -105,6 +105,8 @@
 .review .strip { padding: 8px 4px; margin: -8px -4px; }
 .review .strip .dot { position: relative; isolation: isolate; }
 .review .strip .dot::before { content: ''; position: absolute; inset: -8px; z-index: -1; }
+/* Landscape phones: the strip keeps its lower gutter, so the selected move's ring is not cut by the card under it. */
+@media (orientation: landscape) and (max-height: 600px) { .review .strip { margin-bottom: 0; } }
 
 /* Touch targets: the header tools and filter chips are at least 44px tall. */
 .bl-tool, .fchip { min-height: 44px; }
@@ -125,3 +127,12 @@
 
 /* Blunder log header tools: the same label and frame as the review footer and header buttons (uppercase, tracked, 44px). */
 .blog .bl-tool { height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-m); font-size: calc(11px * var(--fs, 1)); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; line-height: 14px; }
+
+/* Watch a play: a round play button at the end of each ranked row; the details open under both. */
+.alts li { display: grid; grid-template-columns: minmax(0, 1fr) 40px; column-gap: 6px; align-items: center; }
+.alts li > .alt-detail { grid-column: 1 / -1; }
+.alts-cols { grid-template-columns: 22px minmax(0, 1fr) 40px 52px 40px; }
+.alts li > button.alt-play { grid-template-columns: none; justify-self: center; width: 36px; height: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--hairline-gold); background: var(--surface-2); color: var(--gold); cursor: pointer; }
+.alts li > button.alt-play.on { background: var(--gold); color: var(--surface-0); }
+.alt-play:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.alts-legend { display: block; margin-top: 2px; color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
