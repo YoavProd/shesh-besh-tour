@@ -779,15 +779,15 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
         const lr: LastReview = { botId: bot.id, won, entries, at: at ?? Date.now(), seed: g.current.seed, points: won ? points : -points };
         const r = dailyResultFrom(lr, daily.day, bot.id);
         onDailyEnd?.(r);
-        const t = await measure(entries, at);
         if (!alive.current) return;
+        // One scale only, the one the reveal uses: accuracy out of 100, higher is better (no PR or luck here).
+        const score = r.accuracy === null ? 'No moves to rate this game.' : `Your accuracy today: ${r.accuracy}/100. Sealed until the table sees it.`;
         setCard({
           icon: won ? IconStar : IconChart,
           tone: won ? (kind === 'single' ? 'win' : 'bigwin') : 'neutral',
           kicker: `Today's dice ${vs}`,
           title: won ? (kind === 'single' ? 'You won' : kind === 'gammon' ? 'You won a gammon' : 'You won a backgammon') : `${bot.name} won`,
-          lines: [how, cubeLine].filter(Boolean),
-          stats: entries.length ? statsOf(t, worstMove(entries)) : undefined,
+          lines: [how, cubeLine, score].filter(Boolean),
           actions: [{ label: 'See how the table played', primary: true, run: () => onDailyDone?.(r) }],
         });
       });

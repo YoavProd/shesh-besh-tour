@@ -53,7 +53,7 @@ export function Seat({ name, you, done, children }: { name: string; you: boolean
     <li class={`tb-seat${you ? ' you' : ''}${done ? ' done' : ''}`}>
       <PlayerMark name={name} you={you} />
       <span class="tb-seat-name">
-        {name}
+        <bdi>{name}</bdi>
         {you && <em class="tb-you">You</em>}
       </span>
       {children}

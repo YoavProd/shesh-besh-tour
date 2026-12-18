@@ -105,6 +105,28 @@ interface LobbyProps {
   cloud: Cloud;
   /** The Table: today's dice card on the Play tab. */
   today?: TodayDice;
+  /** The Table: an invite you put off ("Not now"); a banner on the Play tab reopens it. */
+  seat?: SavedSeat;
+}
+
+/** An invite waiting on this device: the table's name and how to sit down. */
+export interface SavedSeat {
+  tableName: string;
+  onSit: () => void;
+}
+
+/** "{table} saved you a seat": the invite you said "Not now" to. */
+function SeatBanner({ seat }: { seat: SavedSeat }) {
+  return (
+    <section class="seat-banner" aria-label="Your invitation">
+      <p>
+        <bdi>{seat.tableName}</bdi> saved you a seat
+      </p>
+      <button class="primary small" onClick={seat.onSit}>
+        Sit down
+      </button>
+    </section>
+  );
 }
 
 /** What the lobby's "Today's dice" card needs from The Table. */
@@ -259,6 +281,7 @@ function PlayTab(props: LobbyProps) {
         />
       )}
       <ResumeBanner {...props} />
+      {props.seat && <SeatBanner seat={props.seat} />}
       {props.today && <TodayDiceCard today={props.today} />}
       <section class={`play-card${usable.kind === 'table' ? ' is-comp' : ''}`}>
         <span class="play-tag">{first ? 'Training match' : sum.tag}</span>

@@ -110,6 +110,8 @@ export interface BlunderOfDay {
   loss: number;
   /** Short stamped caption, e.g. "Left a blot facing 20 shots". */
   caption: string;
+  /** 1-based count of the player's decisions up to this one (as Split.turn); absent in older reveals. */
+  turn?: number;
 }
 
 export interface Reveal {

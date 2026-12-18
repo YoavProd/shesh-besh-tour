@@ -25,7 +25,7 @@ import type { TodayDice } from './Lobby';
 import { TableHome } from './table/TableHome';
 import { JoinTable } from './table/JoinTable';
 import { RevealShow } from './table/RevealShow';
-import { appLink, clearTableFromUrl, joinTable, loadTableState, markPosted, queuePlayed, newIdentity, newTableCode, recordPlayed, saveTableState, tableFromUrl, tableLink } from '../table/store';
+import { appLink, clearTableFromUrl, joinTable, loadSavedInvite, loadTableState, markPosted, queuePlayed, newIdentity, newTableCode, recordPlayed, saveInvite, saveTableState, tableFromUrl, tableLink, type TableInvite } from '../table/store';
 import { dailySeed, dayKey, houseFor } from '../table/daily';
 import { getSeats, joinRemote, postResult } from '../table/api';
 import { buildReveal } from '../table/reveal';
@@ -36,7 +36,7 @@ import type { DailyResult, Reveal, Split, TableIdentity, TableSeat, TableState }
 const BUSY = 'Finish your current game first.';
 /** Who you are in a reveal when you sit at no table yet. */
 const SOLO: TableIdentity = { playerId: 'me', name: 'You' };
-const INVITE_TEXT = "Sit at my table: same dice every day. Play today's game:";
+const inviteText = (tableName: string) => `I saved you a seat at ${tableName || 'my table'}. Same dice for everyone today, one game, then we see who played them better:`;
 
 const WELCOMED = 'sbt.welcome';
 /** A brand-new install: nothing saved yet (checked before the first save). */
@@ -59,9 +59,18 @@ export function App() {
   const tableRef = useRef<TableState>(null as unknown as TableState);
   if (!tableRef.current) tableRef.current = loadTableState();
   const [tables, setTables] = useState(tableRef.current);
-  const [invite, setInvite] = useState(() => tableFromUrl());
+  const [invite, setInvite] = useState<TableInvite | null>(() => tableFromUrl());
   const sitsAt = (code: string) => tableRef.current.tables.find((t) => t.code === code);
-  const [join, setJoin] = useState<{ mode: 'invite' | 'create'; name: string }>(() => ({ mode: 'invite', name: invite?.name ?? '' }));
+  // An invite not taken yet ("Not now", or the app closed on the join card): kept on the device, a banner in the lobby reopens it.
+  const [savedInvite, setSavedInvite] = useState<TableInvite | null>(() => {
+    const s = invite ?? loadSavedInvite();
+    return s && !sitsAt(s.code) ? s : null;
+  });
+  const keepInvite = (inv: TableInvite | null) => {
+    saveInvite(inv);
+    setSavedInvite(inv);
+  };
+  const [join, setJoin] = useState<{ mode: 'invite' | 'create'; name: string; by?: string }>(() => ({ mode: 'invite', name: invite?.name ?? '', by: invite?.by }));
   const [screen, setScreen] = useState<'lobby' | 'game' | 'review' | 'blunders' | 'drill' | 'lesson' | 'puzzle' | 'shared' | 'history' | 'coach' | 'table' | 'join' | 'reveal'>(
     sharedId ? 'shared' : ref.current.game ? 'game' : invite ? (sitsAt(invite.code) ? 'table' : 'join') : tableRef.current.tables.length ? 'table' : 'lobby',
   );
@@ -231,20 +240,22 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
 
   /** Where an invite link leads: your table if you already sit there (made current), else the join screen. */
-  function openInvite(inv: { code: string; name: string }): 'table' | 'join' {
+  function openInvite(inv: TableInvite): 'table' | 'join' {
     const t = sitsAt(inv.code);
     if (t) {
       updateTables((s) => joinTable(s, t));
       setInvite(null);
+      if (loadSavedInvite()?.code === inv.code) keepInvite(null);
       return 'table';
     }
-    setJoin({ mode: 'invite', name: inv.name });
+    setJoin({ mode: 'invite', name: inv.name, by: inv.by });
     return 'join';
   }
   useEffect(() => {
     if (!invite) return;
     clearTableFromUrl();
     if (screen === 'table') openInvite(invite); // already sitting there: just make it current
+    else keepInvite(invite); // the address bar no longer has it: keep it until they sit down
   }, []);
 
   /** Post every finished daily game still waiting for a table (offline when it ended). One flush at a time. */
@@ -318,7 +329,7 @@ export function App() {
 
   /** Share a table's invite link. Called straight from the tap: the share sheet needs it. */
   const shareInvite = (code: string, name: string, from: 'create' | 'table') => {
-    shareOut({ title: name || 'Shesh Besh', text: INVITE_TEXT, url: tableLink(code, name) })
+    shareOut({ title: name || 'Shesh Besh', text: inviteText(name), url: tableLink(code, name, tableRef.current.identity?.name) })
       .then((how) => how !== 'cancelled' && track('table_shared', { from, how }))
       .catch(() => {});
   };
@@ -335,6 +346,7 @@ export function App() {
     if (tableRef.current.pending[today]?.includes(code)) void flushPending(); // already played today: post it here too (that seats you)
     else joinRemote(code, me).catch(() => {}); // best effort: posting the day's game seats you too
     track(create ? 'table_created' : 'table_joined', { via: create ? 'create' : 'invite' });
+    if (!create) keepInvite(null);
     setInvite(null);
     setScreen('table');
     if (create) shareInvite(code, tableName, 'create');
@@ -485,9 +497,17 @@ export function App() {
         <JoinTable
           mode={join.mode}
           tableName={join.name}
+          by={join.mode === 'invite' ? join.by : undefined}
           myName={tables.identity?.name ?? ''}
           onDone={joined}
           onCancel={() => {
+            if (join.mode === 'invite' && invite) {
+              // "Not now": the seat stays saved; the lobby's Play tab shows it.
+              keepInvite(invite);
+              setInvite(null);
+              setTab('play');
+              return setScreen('lobby');
+            }
             setInvite(null);
             setScreen(tableRef.current.tables.length ? 'table' : 'lobby');
           }}
@@ -497,7 +517,7 @@ export function App() {
           <RevealShow
             reveal={reveal}
             tableName={currentTable?.name ?? ''}
-            link={currentTable ? tableLink(currentTable.code, currentTable.name) : appLink()}
+            link={currentTable ? tableLink(currentTable.code, currentTable.name, tables.identity?.name) : appLink()}
             mirror={profile.bearOff === 'left'}
             onReplaySplit={replaySplit}
             onShared={() => track('table_shared', { from: 'reveal' })}
@@ -592,6 +612,17 @@ export function App() {
           startChampMatch={startChampMatch}
           cloud={cloud}
           today={todayDice}
+          seat={
+            savedInvite && !invite
+              ? {
+                  tableName: savedInvite.name,
+                  onSit: () => {
+                    setInvite(savedInvite);
+                    setScreen(openInvite(savedInvite));
+                  },
+                }
+              : undefined
+          }
         />
       )}
       {notice && (

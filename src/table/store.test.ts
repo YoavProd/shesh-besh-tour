@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   CODE_RE,
+  INVITE_KEY,
   joinTable,
+  loadSavedInvite,
   loadTableState,
   markPosted,
   newIdentity,
   newTableCode,
   queuePlayed,
   recordPlayed,
+  saveInvite,
   saveTableState,
   TABLE_KEY,
   tableFromUrl,
@@ -19,7 +22,7 @@ const g = globalThis as { localStorage?: unknown };
 let mem: Record<string, string>;
 beforeEach(() => {
   mem = {};
-  g.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v) };
+  g.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v), removeItem: (k: string) => void delete mem[k] };
 });
 afterEach(() => {
   delete g.localStorage;
@@ -121,5 +124,37 @@ describe('table store', () => {
     expect(tableFromUrl('?table=ABCD%27fgh')).toBeNull();
     expect(tableFromUrl('?game=Ab3dEf7hJk')).toBeNull();
     expect(tableFromUrl('')).toBeNull();
+  });
+
+  it('carries who sent the invite, optional and at most 20 characters', () => {
+    const link = tableLink('ABCDefgh', 'Benazar', '  Abba  ');
+    expect(new URL(link).searchParams.get('by')).toBe('Abba');
+    expect(tableFromUrl(link.slice(link.indexOf('?')))).toEqual({ code: 'ABCDefgh', name: 'Benazar', by: 'Abba' });
+    expect(new URL(tableLink('ABCDefgh', 'Benazar', 'y'.repeat(30))).searchParams.get('by')).toHaveLength(20);
+    expect(new URL(tableLink('ABCDefgh', 'Benazar', '   ')).searchParams.has('by')).toBe(false);
+    expect(new URL(tableLink('ABCDefgh', 'Benazar')).searchParams.has('by')).toBe(false);
+    expect(tableFromUrl('?table=ABCDefgh&tn=X&by=' + 'z'.repeat(30))?.by).toHaveLength(20);
+    expect(tableFromUrl('?table=ABCDefgh&tn=X&by=%20%20')).toEqual({ code: 'ABCDefgh', name: 'X' });
+    expect(tableFromUrl('?table=ABCDefgh&tn=X&by=%20%20')).not.toHaveProperty('by');
+  });
+
+  it('keeps a waiting invite across reloads until it is cleared', () => {
+    expect(loadSavedInvite()).toBeNull();
+    saveInvite({ code: 'ABCDefgh', name: 'Benazar', by: 'Abba' });
+    expect(loadSavedInvite()).toEqual({ code: 'ABCDefgh', name: 'Benazar', by: 'Abba' });
+    saveInvite({ code: 'ABCDefgh', name: '  ' });
+    expect(loadSavedInvite()).toEqual({ code: 'ABCDefgh', name: 'The Table' });
+    saveInvite(null);
+    expect(loadSavedInvite()).toBeNull();
+    expect(mem[INVITE_KEY]).toBeUndefined();
+    mem[INVITE_KEY] = '{oops';
+    expect(loadSavedInvite()).toBeNull();
+    mem[INVITE_KEY] = JSON.stringify({ code: 'bad', name: 'X' });
+    expect(loadSavedInvite()).toBeNull();
+    mem[INVITE_KEY] = JSON.stringify({ code: 'ABCDefgh', name: 'X', by: 'w'.repeat(40) });
+    expect(loadSavedInvite()?.by).toHaveLength(20);
+    g.localStorage = { getItem: () => null, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('nope'); } };
+    expect(() => saveInvite({ code: 'ABCDefgh', name: 'X' })).not.toThrow();
+    expect(() => saveInvite(null)).not.toThrow();
   });
 });

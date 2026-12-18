@@ -141,9 +141,15 @@ export function buildReveal(me: TableIdentity, mine: DailyResult, seats: TableSe
 
   let blunder: BlunderOfDay | null = null;
   for (const s of ranked)
-    for (const e of s.result.entries)
+    for (const [i, e] of s.result.entries.entries())
       if (e.loss >= 0.0005 && (!blunder || e.loss > blunder.loss))
-        blunder = { playerId: s.playerId, name: s.name, entry: e, loss: e.loss, caption: blunderCaption(e) };
+        blunder = { playerId: s.playerId, name: s.name, entry: e, loss: e.loss, caption: blunderCaption(e), turn: i + 1 };
+  // The same play as in the headline split, on another turn: say so, or it reads as contradicting the split.
+  if (blunder && headline && !isCube(blunder.entry) && blunder.turn !== headline.turn) {
+    const same = [headline.a, headline.b].find((x) => x.playerId === blunder!.playerId);
+    if (same && !same.action && same.playedText === notate(blunder.entry.played))
+      blunder.caption += blunder.turn! > headline.turn ? ' (a later turn)' : ' (an earlier turn)';
+  }
 
   const waiting = all.filter((s) => s.playerId !== me.playerId && !played.includes(s as TableSeat & { result: DailyResult })).map((s) => s.name);
   return { day: mine.day, houseId: mine.houseId, ranking, splits, headline, blunder, waiting };

@@ -15,6 +15,9 @@ const TABLE_NAME_MAX = 40;
 export const KEEP_DAYS = 30;
 const P_TABLE = 'table';
 const P_NAME = 'tn';
+const P_BY = 'by';
+/** An invite you were sent but haven't taken yet ("Not now", or the app closed on the join card). */
+export const INVITE_KEY = 'sbt.table.invite.v1';
 export const DEFAULT_TABLE_NAME = 'The Table';
 
 const empty = (): TableState => ({ identity: null, tables: [], current: null, played: {}, pending: {} });
@@ -136,30 +139,67 @@ export function appLink(): string {
   return Capacitor.isNativePlatform() || typeof location === 'undefined' ? WEB_URL : location.origin + location.pathname;
 }
 
-/** The invite link: the web app with ?table=CODE&tn=<name>. */
-export function tableLink(code: string, name: string): string {
+/** A table invite: the code, the table's label, and who sent it (optional). */
+export interface TableInvite {
+  code: string;
+  name: string;
+  by?: string;
+}
+
+/** The invite link: the web app with ?table=CODE&tn=<name>&by=<inviter>. */
+export function tableLink(code: string, name: string, by = ''): string {
   const base = appLink();
   const q = new URLSearchParams({ [P_TABLE]: code });
   const n = name.trim().slice(0, TABLE_NAME_MAX);
   if (n) q.set(P_NAME, n);
+  const b = cleanName(by);
+  if (b) q.set(P_BY, b);
   return `${base}?${q.toString()}`;
 }
 
-/** A table from this page's address (?table=CODE&tn=...), if it was opened from an invite. */
-export function tableFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): { code: string; name: string } | null {
-  const q = new URLSearchParams(search);
-  const code = q.get(P_TABLE);
-  if (!code || !CODE_RE.test(code)) return null;
-  const name = (q.get(P_NAME) ?? '').trim().slice(0, TABLE_NAME_MAX);
-  return { code, name: name || DEFAULT_TABLE_NAME };
+/** Check and tidy an invite (from a link or from storage); null when the code is bad. */
+function toInvite(code: unknown, name: unknown, by: unknown): TableInvite | null {
+  if (typeof code !== 'string' || !CODE_RE.test(code)) return null;
+  const n = (typeof name === 'string' ? name : '').trim().slice(0, TABLE_NAME_MAX);
+  const b = typeof by === 'string' ? cleanName(by) : '';
+  return { code, name: n || DEFAULT_TABLE_NAME, ...(b ? { by: b } : {}) };
 }
 
-/** Remove ?table= and ?tn= from the address bar. */
+/** A table from this page's address (?table=CODE&tn=...&by=...), if it was opened from an invite. */
+export function tableFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): TableInvite | null {
+  const q = new URLSearchParams(search);
+  return toInvite(q.get(P_TABLE), q.get(P_NAME), q.get(P_BY));
+}
+
+/** The invite waiting on this device, if any. */
+export function loadSavedInvite(): TableInvite | null {
+  try {
+    const raw = localStorage.getItem(INVITE_KEY);
+    if (!raw) return null;
+    const x = JSON.parse(raw) as unknown;
+    return isObj(x) ? toInvite(x.code, x.name, x.by) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep an invite for later (null forgets it). */
+export function saveInvite(inv: TableInvite | null): void {
+  try {
+    if (inv) localStorage.setItem(INVITE_KEY, JSON.stringify(inv));
+    else localStorage.removeItem(INVITE_KEY);
+  } catch {
+    /* storage unavailable: the invite lives on for this session */
+  }
+}
+
+/** Remove ?table=, ?tn= and ?by= from the address bar. */
 export function clearTableFromUrl(): void {
   try {
     const u = new URL(location.href);
     u.searchParams.delete(P_TABLE);
     u.searchParams.delete(P_NAME);
+    u.searchParams.delete(P_BY);
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch {
     /* nothing to clear */

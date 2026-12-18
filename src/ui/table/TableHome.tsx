@@ -48,7 +48,9 @@ export function TableHome(p: TableHomeProps) {
               <label class="tb-switch">
                 <select value={table.code} onChange={(e) => p.onSwitchTable((e.target as HTMLSelectElement).value)} aria-label="Switch table">
                   {tables.map((t) => (
-                    <option value={t.code}>{t.name}</option>
+                    <option value={t.code} dir="auto">
+                      {t.name}
+                    </option>
                   ))}
                 </select>
                 <svg class="tb-switch-caret" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
@@ -56,7 +58,9 @@ export function TableHome(p: TableHomeProps) {
                 </svg>
               </label>
             ) : (
-              <h1 class="tb-name">{table.name}</h1>
+              <h1 class="tb-name">
+                <bdi>{table.name}</bdi>
+              </h1>
             )}
             <button class="ghost tb-new" onClick={p.onNewTable}>
               + New table
@@ -81,7 +85,18 @@ export function TableHome(p: TableHomeProps) {
       <div class="tb-main">{table ? <Seats {...p} played={played} /> : <SoloHero />}</div>
 
       <footer class="tb-actions">
-        {played ? (
+        {played && !table ? (
+          // Solo and already played: the next step is bringing someone to the same dice.
+          <>
+            <button class="primary big tb-primary" onClick={p.onNewTable}>
+              <IconShare size={18} />
+              Invite someone to these dice
+            </button>
+            <button class="secondary tb-secondary" onClick={p.onReveal}>
+              See the reveal
+            </button>
+          </>
+        ) : played ? (
           <button class="primary big tb-primary" onClick={p.onReveal}>
             See the reveal
           </button>
@@ -91,7 +106,7 @@ export function TableHome(p: TableHomeProps) {
             Play today's dice
           </button>
         )}
-        {table ? (
+        {played && !table ? null : table ? (
           <button class="secondary tb-secondary" onClick={p.onInvite}>
             <IconShare size={16} />
             Invite to the table

@@ -4,15 +4,25 @@ import { dayLabel, houseOf, resultLabel } from './parts';
 
 const cubeVerb: Record<NonNullable<SplitSide['action']>, string> = { double: 'doubled', 'no double': 'held the cube', take: 'took', pass: 'passed' };
 
+/** A sentence in pieces: plain text, and player names kept apart so the screen can isolate each one (<bdi>) for Hebrew. */
+export type SentencePart = string | { name: string };
+
 /** "Split at move 7: Abba played 13/7 8/7, you played 24/18. Abba was right." From the viewer's side (`myId` reads as "you"). */
-export function splitSentence(h: Split, myId: string): string {
-  const name = (s: SplitSide) => (s.playerId === myId ? 'you' : s.name);
-  const did = (s: SplitSide) => `${name(s)} ${s.action ? cubeVerb[s.action] : `played ${s.playedText}`}`;
+export function splitParts(h: Split, myId: string): SentencePart[] {
+  const who = (s: SplitSide): SentencePart => (s.playerId === myId ? 'you' : { name: s.name });
+  const did = (s: SplitSide): SentencePart[] => [who(s), ` ${s.action ? cubeVerb[s.action] : `played ${s.playedText}`}`];
   // Lead with the other player, so "you" sits mid-sentence the way people say it.
   const [first, second] = h.a.playerId === myId ? [h.b, h.a] : [h.a, h.b];
   const w = h.winner === 'even' ? null : h.winner === 'a' ? h.a : h.b;
-  const verdict = !w ? 'Dead even.' : w.playerId === myId ? 'You were right.' : `${w.name} was right.`;
-  return `Split at move ${h.turn}: ${did(first)}, ${did(second)}. ${verdict}`;
+  const verdict: SentencePart[] = !w ? ['Both fine.'] : w.playerId === myId ? ['You were right.'] : [{ name: w.name }, ' was right.'];
+  return [`Split at move ${h.turn}: `, ...did(first), ', ', ...did(second), '. ', ...verdict];
+}
+
+/** The split sentence as text; `isolate` wraps each name in Unicode isolates (FSI…PDI) so a Hebrew name can't reorder its neighbours. */
+export function splitSentence(h: Split, myId: string, isolate = false): string {
+  return splitParts(h, myId)
+    .map((p) => (typeof p === 'string' ? p : isolate ? `\u2068${p.name}\u2069` : p.name))
+    .join('');
 }
 
 // Fixed dark palette, so the picture looks the same whatever the phone's theme.
@@ -107,6 +117,32 @@ function monogram(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.textBaseline = 'alphabetic';
 }
 
+/**
+ * "Still to play: אמא, Yossi", centred: each name drawn on its own, left to right, so a Hebrew name never swaps places with
+ * its neighbours (one string would run through the bidi algorithm as a whole). Names that don't fit become "+ N more".
+ */
+function stillToPlay(ctx: CanvasRenderingContext2D, names: string[], cx: number, y: number, max: number) {
+  const head = 'Still to play: ';
+  const w = (t: string) => ctx.measureText(t).width;
+  let shown = names.map((n) => fit(ctx, n, max * 0.6));
+  const more = (k: number) => (k ? `, + ${k} more` : '');
+  const total = (l: string[]) => w(head) + l.reduce((t, n, i) => t + w(n) + (i ? w(', ') : 0), 0) + w(more(names.length - l.length));
+  while (shown.length > 1 && total(shown) > max) shown = shown.slice(0, -1);
+  let x = cx - total(shown) / 2;
+  ctx.textAlign = 'left';
+  ctx.direction = 'ltr';
+  const put = (t: string) => {
+    ctx.fillText(t, x, y);
+    x += w(t);
+  };
+  put(head);
+  shown.forEach((n, i) => {
+    if (i) put(', ');
+    put(n);
+  });
+  put(more(names.length - shown.length));
+}
+
 /** Draw the poster and return it as a PNG, or null when there is no canvas (old browsers, tests). */
 export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blob | null> {
   if (typeof document === 'undefined') return null;
@@ -180,15 +216,21 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
     ctx.fillStyle = C.ink;
     ctx.font = `${r.you ? 600 : 400} 42px ${sans}`;
     ctx.textAlign = 'left';
-    ctx.fillText(fit(ctx, r.you && !solo ? `${r.name} (you)` : r.name, inner - 460), PAD + 150, cy + 14);
-    ctx.fillStyle = r.won ? C.success : C.danger;
-    ctx.font = `500 28px ${sans}`;
+    ctx.fillText(r.you && !solo ? `\u2068${fit(ctx, r.name, inner - 620)}\u2069 (you)` : fit(ctx, r.name, inner - 520), PAD + 150, cy + 14);
+    // The score, with a small "/100" so it reads as accuracy out of 100. Inter: Cormorant's old-style figures make "91" read as "9I".
     ctx.textAlign = 'right';
-    ctx.fillText(resultLabel(r.won, r.points), W - PAD - 130, cy + 11);
-    // Inter for the score: Cormorant's old-style figures make "91" read as "9I".
+    ctx.font = `500 26px ${sans}`;
+    const unit = r.accuracy === null ? 0 : ctx.measureText('/100').width + 4;
+    if (unit) {
+      ctx.fillStyle = C.muted;
+      ctx.fillText('/100', W - PAD, cy + 24);
+    }
     ctx.fillStyle = i === 0 && !solo ? C.goldHi : C.ink;
     ctx.font = `600 60px ${sans}`;
-    ctx.fillText(r.accuracy === null ? '–' : String(r.accuracy), W - PAD, cy + 24);
+    ctx.fillText(r.accuracy === null ? '–' : String(r.accuracy), W - PAD - unit, cy + 24);
+    ctx.fillStyle = r.won ? C.success : C.danger;
+    ctx.font = `500 28px ${sans}`;
+    ctx.fillText(resultLabel(r.won, r.points), W - PAD - 130 - unit, cy + 11);
     y += rowH;
   }
   if (reveal.ranking.length > rows.length) {
@@ -205,7 +247,7 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
     ctx.fillStyle = C.ink;
     ctx.font = `italic 500 50px ${display}`;
     ctx.textAlign = 'center';
-    const lines = wrap(ctx, splitSentence(reveal.headline, myId), inner - 40).slice(0, 4);
+    const lines = wrap(ctx, splitSentence(reveal.headline, myId, true), inner - 40).slice(0, 4);
     for (const l of lines) {
       y += 60;
       ctx.fillText(l, W / 2, y);
@@ -231,8 +273,7 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
   ctx.fillText(houseLine, hx + 64, by);
   if (reveal.waiting.length) {
     by += 56;
-    ctx.textAlign = 'center';
-    ctx.fillText(fit(ctx, `Still to play: ${reveal.waiting.join(', ')}`, inner), W / 2, by);
+    stillToPlay(ctx, reveal.waiting, W / 2, by, inner);
   } else if (solo) {
     by += 60;
     ctx.fillStyle = C.goldHi;

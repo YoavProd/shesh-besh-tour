@@ -6,6 +6,7 @@ import { type CubeEntry, type MoveEntry, notate, type ReviewEntry } from '../rev
 import { HOUSE_LEVEL, houseRng } from './daily';
 import { buildReveal, firstSplit, shareText } from './reveal';
 import type { DailyResult, TableIdentity, TableSeat } from './types';
+import { splitSentence } from '../ui/table/poster';
 
 const DAY = '2026-12-18';
 const HUMAN: [number, number][] = [[3, 1], [6, 4], [5, 2], [4, 4], [6, 1]];
@@ -202,6 +203,63 @@ describe('buildReveal', () => {
     const r2 = buildReveal(yoav, result(best, 99), [seat(ima, result(cubed, 60))]);
     expect(r2.blunder!.caption).toBe('Passed a double that was a take');
     expect(buildReveal(yoav, result(best, 100), []).blunder).toBeNull();
+  });
+
+  it('numbers the blunder\'s move, like the split', () => {
+    const big = game([0, 0, 0, 0]);
+    (big[3] as MoveEntry).loss = 0.4;
+    const r = buildReveal(yoav, result(third, 90), [seat(abba, result(big, 70))]);
+    expect(r.blunder!.turn).toBe(4);
+  });
+
+  it('marks a blunder that repeats the headline split\'s play on another turn', () => {
+    // Yoav and Abba split at move 3; later Yoav plays the same moves again, and that is the day's blunder.
+    const mine = game([0, 0, 1, 0]);
+    (mine[3] as MoveEntry).played = (mine[2] as MoveEntry).played;
+    (mine[3] as MoveEntry).loss = 0.4;
+    const r = buildReveal(yoav, result(mine, 80), [seat(abba, result(game([0, 0, 0, 0]), 90))]);
+    expect(r.headline!.turn).toBe(3);
+    expect(r.blunder!.turn).toBe(4);
+    expect(r.blunder!.caption).toBe(`Played ${r.headline!.a.playedText} — a blunder (a later turn)`);
+  });
+
+  it('says "an earlier turn" when the repeat came before the split', () => {
+    // Both play the same (fake) moves at move 2, Yoav blunders there, and his split choice at move 3 repeats them.
+    const mine = game([0, 0, 1, 0]);
+    const theirs = game([0, 0, 0, 0]);
+    (mine[1] as MoveEntry).played = (mine[2] as MoveEntry).played;
+    (theirs[1] as MoveEntry).played = (mine[2] as MoveEntry).played;
+    (mine[1] as MoveEntry).loss = 0.4;
+    const r = buildReveal(yoav, result(mine, 80), [seat(abba, result(theirs, 90))]);
+    expect(r.headline!.turn).toBe(3);
+    expect(r.blunder!.turn).toBe(2);
+    expect(r.blunder!.caption).toMatch(/ \(an earlier turn\)$/);
+  });
+
+  it('leaves the caption alone when the blunder is the split itself, or someone else\'s play', () => {
+    const mine = game([0, 0, 1, 0]);
+    (mine[2] as MoveEntry).loss = 0.4;
+    const r = buildReveal(yoav, result(mine, 80), [seat(abba, result(game([0, 0, 0, 0]), 90))]);
+    expect(r.blunder!.turn).toBe(r.headline!.turn);
+    expect(r.blunder!.caption).not.toContain('turn)');
+    // Abba blunders later with the moves Yoav chose at the split: a different player, no note.
+    const theirs = game([0, 0, 0, 0]);
+    (theirs[3] as MoveEntry).played = (mine[2] as MoveEntry).played;
+    (theirs[3] as MoveEntry).loss = 0.5;
+    const r2 = buildReveal(yoav, result(mine, 80), [seat(abba, result(theirs, 90))]);
+    expect(r2.blunder!.name).toBe('Abba');
+    expect(r2.blunder!.caption).not.toContain('turn)');
+  });
+});
+
+describe('the verdict reads the same everywhere', () => {
+  it('an even split is "Both fine." in the share text and on the poster', () => {
+    const a = game([0, 1]);
+    (a[1] as MoveEntry).loss = 0.003;
+    const r = buildReveal(yoav, result(a, 90), [seat(abba, result(game([0, 0]), 90))]);
+    expect(r.headline!.winner).toBe('even');
+    expect(shareText(r, 'Benazar family', 'https://x.test/')).toContain('. Both fine.');
+    expect(splitSentence(r.headline!, 'y')).toMatch(/\. Both fine\.$/);
   });
 });
 
