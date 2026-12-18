@@ -89,29 +89,30 @@ svg.board .point {
   stroke-width: 0.9;
 }
 /* Both point colours are filled, strongest at the base where the checkers sit. */
+/* Each board can tune how strongly its point colours cover the felt (--pt-*-op). */
 svg.board .pt-a {
   stop-color: var(--point-a);
-  stop-opacity: 0.62;
+  stop-opacity: var(--pt-a-op, 0.62);
 }
 svg.board .pt-z {
   stop-color: var(--point-a);
-  stop-opacity: 0.22;
+  stop-opacity: var(--pt-z-op, 0.22);
 }
 svg.board .pt-b {
   stop-color: var(--point-b);
-  stop-opacity: 0.42;
+  stop-opacity: var(--pt-b-op, 0.42);
 }
 svg.board .pt-bz {
   stop-color: var(--point-b);
-  stop-opacity: 0.12;
+  stop-opacity: var(--pt-bz-op, 0.12);
 }
 svg.board .tg-a {
-  stop-color: var(--gold);
-  stop-opacity: 0.46;
+  stop-color: var(--target);
+  stop-opacity: 0.85;
 }
 svg.board .tg-z {
-  stop-color: var(--gold);
-  stop-opacity: 0.06;
+  stop-color: var(--target);
+  stop-opacity: 0.3;
 }
 /* Tinted points fade from the base to the tip: depth without a second colour. */
 svg.board .point.a.up {
@@ -129,14 +130,14 @@ svg.board .point.b.dn {
 /* A legal destination: gold wash fading to the tip, gold edge. Static, unlike the marks (info blue). */
 svg.board .point.up.target {
   fill: url(#pt-tg-up);
-  stroke: var(--gold);
-  stroke-width: 1.6;
+  stroke: var(--target);
+  stroke-width: 2.2;
   animation: none;
 }
 svg.board .point.dn.target {
   fill: url(#pt-tg-dn);
-  stroke: var(--gold);
-  stroke-width: 1.6;
+  stroke: var(--target);
+  stroke-width: 2.2;
   animation: none;
 }
 svg.board .point.marked {
@@ -232,6 +233,13 @@ svg.board .checker.ghost .body {
   stroke: var(--gold);
   stroke-width: 1.3;
   stroke-dasharray: 2.6 2;
+}
+/* A dark ghost keeps its light rim (dashed), or it vanishes on dark felt. */
+svg.board .checker.p1.ghost {
+  opacity: 0.7;
+}
+svg.board .checker.p1.ghost .body {
+  stroke: var(--p1-rim);
 }
 svg.board .checker.dragging {
   filter: drop-shadow(0 5px 5px var(--rim));

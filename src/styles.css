@@ -75,7 +75,8 @@
      one a stack sits on. Both are lighter than the felt: dark pieces sit on a lighter base. */
   --point-a: #c9a45c;
   --point-b: #e8dcc0;
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
+  /* A legal destination: paler and stronger than either point colour, so it reads as a highlight. */
+  --target: #ffe7a3;
   --bar: var(--board-frame);
   --tray: var(--board-frame);
   --label: var(--gold);
@@ -148,7 +149,6 @@
   --felt-home: #ffffff0d;
   --point-a: #c9a45c;
   --point-b: #e8dcc0;
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --bar: var(--board-frame);
   --tray: var(--board-frame);
   --label: var(--gold);
@@ -180,19 +180,18 @@
 
 /* ---------- board skins (shop) ---------- */
 .board-night {
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --frame: #1b1f2e;
   --frame-hi: #2a3048;
   --felt: #2a3350;
   --felt-deep: #1a2033;
-  --point-a: #5560a8;
-  --point-b: #9aa3c7;
+  --point-a: #6676d0;
+  --point-b: #d3d9ec;
+  --pt-b-op: 0.62;
   --bar: #151927;
   --tray: #151927;
   --label: #c9d0f099;
 }
 .board-marble {
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --frame: #8d8a85;
   --frame-hi: #a9a6a0;
   --felt: #e9e6df;
@@ -200,32 +199,35 @@
   --felt-home: #00000008;
   --point-a: #3f4a5a;
   --point-b: #b9a37a;
+  --target: #c9a45c;
   --bar: #77746f;
   --tray: #77746f;
   --label: #2b2b2b99;
 }
 .board-ocean {
   /* Sold as "Walnut": smoked walnut frame, tobacco felt, gold and bone points. */
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --frame: #2a1a10;
   --frame-hi: #6b5233;
-  --felt: #3d2b1d;
+  --felt: #47321f;
   --felt-deep: #23180f;
   --point-a: #c9a45c;
-  --point-b: #e8dcc0;
+  --point-b: #f1e6cc;
+  --pt-b-op: 0.7;
+  --pt-bz-op: 0.25;
   --bar: #1e130b;
   --tray: #1e130b;
   --label: #c9a45c;
 }
 .board-royal {
   /* Sold as "Oxblood": lacquered oxblood felt with gold points. */
-  --point-wash: color-mix(in srgb, var(--point-a) 16%, transparent);
   --frame: #2a0d0d;
   --frame-hi: #6b2a22;
   --felt: #4f1714;
   --felt-deep: #2c0a09;
   --point-a: #d4af37;
-  --point-b: #f3e3b5;
+  --point-b: #efdcae;
+  --pt-a-op: 0.75;
+  --pt-b-op: 0.72;
   --bar: #1f0807;
   --tray: #1f0807;
   --label: #d4af37;
@@ -247,7 +249,7 @@
   --p1a: #d6455a;
   --p1b: #7a1322;
   --p1-edge: #3d060e;
-  --p1-rim: #f2b0b8;
+  --p1-rim: #ecd3c8;
 }
 .checkers-neon {
   /* Sold as "Lapis & Bone". */
@@ -2673,8 +2675,8 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .advice, .coach { animation: rise 0.32s var(--ease-out); }
 
 /* board: movable checkers breathe, the picked one lifts, destinations glow */
-.checker .body, .checker .ring { transform-box: fill-box; transform-origin: center; }
-.checker.selected .body, .checker.selected .ring { animation: lift 0.18s var(--ease-spring) forwards; }
+.checker .body, .checker .ring, .checker .edge { transform-box: fill-box; transform-origin: center; }
+.checker.selected .body, .checker.selected .ring, .checker.selected .edge { animation: lift 0.18s var(--ease-spring) forwards; }
 .die { transition: opacity 0.25s; }
 .cube.can { cursor: pointer; }
 
@@ -2715,7 +2717,7 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .lobby, .game, .tab-pane > *, .side-status, .player .status, .waiting, .advice, .coach, .card,
-  .tween, .checker .body, .checker .ring, .burst, .cube-face, .hint-arrow line, .sparks i, .avatar.thinking::before, button.primary::after { animation: none !important; }
+  .tween, .checker .body, .checker .ring, .checker .edge, .burst, .cube-face, .hint-arrow line, .sparks i, .avatar.thinking::before, button.primary::after { animation: none !important; }
   .tile, .tile-icon, .tabbar button, .tabbar button::before, .tabbar button .icon, .game .player, .die > g { transition: none; }
 }
 
