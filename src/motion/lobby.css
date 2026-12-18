@@ -191,7 +191,7 @@
 .mini-board .mb-pt.b { fill: var(--gold); opacity: 0.16; }
 .mini-board .mb-c { stroke-width: 0.8; }
 .mini-board .mb-p0 { fill: var(--p0a); stroke: var(--p0-edge); }
-.mini-board .mb-p1 { fill: var(--p1a); stroke: var(--ring); }
+.mini-board .mb-p1 { fill: color-mix(in srgb, var(--p1a) 35%, var(--p1b)); stroke: var(--p1-rim); }
 .mini-board .mb-n { font: 600 8px/1 var(--font-sans); text-anchor: middle; }
 .mini-board .mb-n0 { fill: var(--p0-text); }
 .mini-board .mb-n1 { fill: var(--p1-text); }
