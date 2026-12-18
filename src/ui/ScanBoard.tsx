@@ -20,7 +20,20 @@ const LEVELS: Level[] = [1, 2, 3, 4];
  * board you can correct (tap a point, add or remove checkers), say which side is yours and who rolls next, pick a bot
  * level and play on from there. Setting the board up by hand is always there if the photo can't be read.
  */
-export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: boolean; onSignIn: () => void; onExit: () => void; onPlay: (pos: Position, onRoll: Player, level: Level) => void }) {
+export function ScanBoard({
+  signedIn,
+  onSignIn,
+  onExit,
+  onPlay,
+  onPaste,
+}: {
+  signedIn: boolean;
+  onSignIn: () => void;
+  onExit: () => void;
+  onPlay: (pos: Position, onRoll: Player, level: Level) => void;
+  /** Start from a pasted XGID or gnubg ID; returns an error message, or null when the game started. */
+  onPaste: (text: string) => string | null;
+}) {
   const [step, setStep] = useState<'pick' | 'reading' | 'review'>('pick');
   const [err, setErr] = useState('');
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -182,6 +195,15 @@ export function ScanBoard({ signedIn, onSignIn, onExit, onPlay }: { signedIn: bo
               )}
               <button class="scan-link" onClick={byHand}>
                 Set the board up by hand
+              </button>
+              <button
+                class="scan-link"
+                onClick={() => {
+                  const text = prompt('Paste an XGID, or a gnubg Position ID:Match ID');
+                  if (text) setErr(onPaste(text) ?? '');
+                }}
+              >
+                Paste a position (XGID or gnubg ID)
               </button>
               <small class="scan-tip">Shoot from above, with the whole board in the frame and the checkers in focus. Scans are read by an AI service; the photo isn't kept.</small>
             </>

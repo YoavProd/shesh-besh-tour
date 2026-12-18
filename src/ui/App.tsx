@@ -2,6 +2,7 @@ import { speedFactor } from '../gameSpeed';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { botById, BOTS, champOpponent, GameCtx, loadProfile, newGame, Profile, saveProfile, TABLES, tableBuyIn, tierById } from '../economy';
 import type { Level } from '../bots';
+import { parseIds } from '../engine/ids';
 import type { Player, Position } from '../engine/board';
 import { setSoundEnabled } from '../sound';
 import { getConsent, setConsent, track } from '../analytics';
@@ -151,6 +152,20 @@ export function App() {
     play();
   };
 
+  /** Training game from a pasted XGID or "PositionID:MatchID"; returns an error message, or null when started. */
+  const startFromIds = (text: string): string | null => {
+    if (ref.current.game) return BUSY;
+    const s = parseIds(text);
+    if (!s) return "Couldn't read that position. Paste an XGID or a Position ID:Match ID.";
+    if (s.doubled) return "Can't load a position with an open double offer.";
+    const opp = BOTS.find((b) => b.level === 2)!;
+    const g = { ...newGame({ type: 'train', level: 2 }, opp.id, s.match.length), match: s.match, cube: s.cube, pos: s.pos, toAct: s.onRoll, dice: s.onRoll === 0 ? s.dice : null, fresh: false };
+    update((p) => ({ ...p, game: g }));
+    track('game_start', { mode: 'train', level: 2 });
+    play();
+    return null;
+  };
+
   /** Training game from a scanned board: your position, who rolls next, and the bot level you picked. */
   const startFromScan = (pos: Position, onRoll: Player, level: Level) => {
     if (ref.current.game) return;
@@ -223,6 +238,7 @@ export function App() {
             setScreen('lobby');
           }}
           onPlay={startFromScan}
+          onPaste={startFromIds}
         />
       ) : screen === 'puzzle' ? (
         <PuzzleScreen

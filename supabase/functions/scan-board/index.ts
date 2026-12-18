@@ -4,14 +4,16 @@
 // Secrets:  supabase secrets set ANTHROPIC_API_KEY=...   (SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided)
 // Needs the bg_scans table (migration 20261212120000_bg_scans.sql).
 //
-// Only signed-in players may call it, and each gets WEEKLY_LIMIT scans a week. A scan costs a fraction of a cent (see docs/scan-model.md),
+// Only signed-in players may call it, and each gets WEEKLY_LIMIT successful scans a week (a failed read doesn't count). A scan costs a fraction of a cent (see docs/scan-model.md),
 // the limit is there against abuse. The photo is sent to the Anthropic API for the read and is not stored.
 // The response carries `ms`, the time the model call took, so the app can log how long scans really take.
+import Anthropic from 'npm:@anthropic-ai/sdk@1';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const WEEKLY_LIMIT = 10;
 const MAX_IMAGE_CHARS = 6_000_000; // base64, about 4.5 MB
 const MODEL = 'claude-haiku-5-5';
+const anthropic = new Anthropic(); // reads ANTHROPIC_API_KEY from the function's secrets
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -66,31 +68,37 @@ Deno.serve(async (req) => {
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const { count } = await admin.from('bg_scans').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since);
   if ((count ?? 0) >= WEEKLY_LIMIT) return json({ error: 'Weekly scan limit reached.' }, 429);
-  await admin.from('bg_scans').insert({ user_id: user.id });
 
   const t0 = Date.now();
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': Deno.env.get('ANTHROPIC_API_KEY') ?? '', 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({
+  let msg: Anthropic.Message;
+  try {
+    msg = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 4096, // room for the model's own thinking before the short answer
+      max_tokens: 16000, // room for the model's thinking before the short JSON answer
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mediaType, data: image } }, { type: 'text', text: PROMPT }] }],
-    }),
-  });
+    });
+  } catch (e) {
+    const status = e instanceof Anthropic.APIError ? e.status : undefined;
+    console.error(JSON.stringify({ scan: 'api_error', status, message: e instanceof Error ? e.message : String(e) }));
+    return json({ error: status === 429 || status === 529 ? 'The reader is busy. Try again in a moment.' : "Couldn't read that photo. Try again." }, 502);
+  }
   const ms = Date.now() - t0;
-  if (!res.ok) return json({ error: "Couldn't read that photo. Try again." }, 502);
-  const out = await res.json();
-  const text = (out.content ?? []).find((c: { type: string }) => c.type === 'text')?.text;
+  if (msg.stop_reason !== 'end_turn') {
+    console.error(JSON.stringify({ scan: 'stopped', stop_reason: msg.stop_reason, ms, usage: msg.usage }));
+    return json({ error: "Couldn't read that photo. Try again." }, 502);
+  }
+  const text = msg.content.find((b) => b.type === 'text')?.text;
   let read: unknown = null;
   try {
     read = text ? JSON.parse(text) : null;
   } catch {
     /* falls through to the error below */
   }
-  if (!read || out.stop_reason === 'refusal') return json({ error: "Couldn't read that photo. Try again." }, 502);
+  if (!read) return json({ error: "Couldn't read that photo. Try again." }, 502);
+  // Count the scan only once it worked, so a failed read never uses up the player's week.
+  await admin.from('bg_scans').insert({ user_id: user.id });
   // Token counts go to the function log so real cost per scan can be read off later.
-  console.log(JSON.stringify({ scan: 'ok', ms, usage: out.usage }));
+  console.log(JSON.stringify({ scan: 'ok', ms, usage: msg.usage }));
   return json({ ...(read as object), ms });
 });
