@@ -228,6 +228,7 @@
   --point-b: #efdcae;
   --pt-a-op: 0.75;
   --pt-b-op: 0.72;
+  --pt-bz-op: 0.3;
   --bar: #1f0807;
   --tray: #1f0807;
   --label: #d4af37;
@@ -260,7 +261,7 @@
   --p1a: #4a6fc2;
   --p1b: #142a66;
   --p1-edge: #0a1640;
-  --p1-rim: #b3c5f2;
+  --p1-rim: #dfe6f7;
   --p1-text: #f4ecdc;
 }
 
