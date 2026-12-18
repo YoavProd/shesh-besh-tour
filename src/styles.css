@@ -2855,7 +2855,12 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .plays li.played { border-left-color: var(--accent); }
 .plays li.best { border-left-color: var(--good); }
 .plays li.sel { background: var(--surface-3); }
-.plays .alt-play { flex: none; margin-right: 6px; }
+.plays li > button.alt-play { flex: none; width: 34px; height: 34px; min-height: 34px; min-width: 0; margin: 5px 8px 5px 4px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--hairline-gold); background: var(--surface-2); color: var(--gold); box-shadow: none; cursor: pointer; }
+.plays li > button.alt-play.on { background: var(--gold); color: var(--surface-0); }
+.plays li > button.alt-play::before { content: ''; position: absolute; inset: -5px; } /* 44px touch target */
+.plays li > button.alt-play { position: relative; }
+.plays li > button:first-child { padding-right: 4px; }
 .rv-detail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 6px 10px 8px; }
 .rv-detail .verdict:first-child, .rv-detail .sel-play > .verdict:first-child { margin-top: 0; }
 .rv-detail .pips-line { margin: 6px 0 0; }
