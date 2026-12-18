@@ -12,6 +12,7 @@ import { seedPrLog, type GameSum } from './prStats';
 import { LogEntry, logGame } from './blunderLog';
 import type { LessonProgress } from './lessons/types';
 import type { Daily } from './puzzles/daily';
+import type { DayKey } from './table/types';
 
 // ---- catalogue ---------------------------------------------------------
 
@@ -120,8 +121,11 @@ export const ITEMS: Item[] = [
 
 // ---- profile -----------------------------------------------------------
 
-/** 'train' = practice vs a bot level: no coins or stats, free hints, move feedback. */
-export type GameCtx = { type: 'table'; id: string } | { type: 'champ' } | { type: 'train'; level: Level };
+/**
+ * 'train' = practice vs a bot level: no coins or stats, free hints, move feedback.
+ * 'daily' = The Table's game of the day: everyone plays the same dice vs the same House; no aids, no coins or stats.
+ */
+export type GameCtx = { type: 'table'; id: string } | { type: 'champ' } | { type: 'train'; level: Level } | { type: 'daily'; day: DayKey };
 
 export interface GameSave {
   ctx: GameCtx;
@@ -350,7 +354,7 @@ export const tierById = (id: string) => TIERS.find((t) => t.id === id)!;
 
 /** Price of one best-move hint: 1× the table stake, or 10% of the championship entry fee. Training is always free. */
 export function hintPrice(ctx: GameCtx, champTier: string | undefined): number {
-  if (ctx.type === 'train') return 0;
+  if (ctx.type === 'train' || ctx.type === 'daily') return 0;
   if (ctx.type === 'table') return TABLES.find((t) => t.id === ctx.id)!.stake;
   return champTier ? tierById(champTier).fee * 0.1 : 0;
 }
