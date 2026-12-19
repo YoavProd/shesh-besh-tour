@@ -3,7 +3,7 @@ import { applyStep, Move, Position } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById } from '../economy';
 import { explain, type Explanation } from '../explain';
-import { LastReview, type Alt, accuracy, chancesCost, brief, countTones, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
+import { LastReview, type Alt, accuracy, chancesCost, costSplit, brief, countTones, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board, Flight, lift, topSpot } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
@@ -39,13 +39,24 @@ export function ReviewTally({ entries }: { entries: ReviewEntry[] }) {
 
 const pctOf = (x: number) => Math.round(x * 100);
 
+/** "Costs 4%" in the open row, then where it comes from in a quieter tone: fewer wins, and gammons & cube. */
+function Cost({ loss, bestWin, playWin, mine = false }: { loss: number; bestWin?: number; playWin?: number; mine?: boolean }) {
+  const split = bestWin !== undefined && playWin !== undefined ? costSplit(loss, bestWin, playWin) : '';
+  return (
+    <span class="cost">
+      <b>{mine ? 'Your play costs' : 'Costs'} {chancesCost(loss).replace('−', '')}</b>
+      {split && <span class="cost-split"> = {split}</span>}
+    </span>
+  );
+}
+
 /** The play tapped in the list, shown in the top panel in place of your move: its odds, its cost and why #1 ranks higher. */
 function SelectedPlay({ k, a, best, why }: { k: number; a: Alt; best: Alt; why: Explanation | null }) {
   const isBest = k === 0;
   return (
     <div class="sel-play">
       <p class="sel-line">
-        {isBest ? 'The engine\'s top play' : `Costs ${chancesCost(best.equity - a.equity).replace('−', '')} winning chances against #1`}
+        {isBest ? 'The engine\'s top play' : <Cost loss={best.equity - a.equity} bestWin={best.probs[0]} playWin={a.probs[0]} />}
         <span class="sel-odds">
           Win {pctOf(a.probs[0])}% · gammon {pctOf(a.probs[1])}% · {`opp. ${pctOf(1 - a.probs[0])}% / ${pctOf(a.probs[3])}%`}
         </span>
@@ -288,7 +299,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
               ) : (
                 <>
                   <p class={`sel-line ${tone}`}>
-                    <ToneMark tone={tone} /> Your play costs {chancesCost(m.loss).replace('−', '')} winning chances
+                    <ToneMark tone={tone} /> <Cost loss={m.loss} bestWin={alts?.[0]?.probs[0]} playWin={playedRow >= 0 ? alts![playedRow].probs[0] : undefined} mine />
                   </p>
                   <p class="verdict best">
                     <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>

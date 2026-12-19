@@ -2874,3 +2874,7 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .sel-line.error, .sel-line.blunder { color: #c2602c; }
 .sel-line.doubtful { color: var(--accent); }
 .rv-detail .sel-line + .verdict { margin-top: 6px; }
+.cost b { font-weight: 600; }
+.cost-split { color: var(--muted); font-weight: 400; }
+.sel-line.error .cost-split, .sel-line.blunder .cost-split, .sel-line.doubtful .cost-split { color: var(--muted); }
+.sel-line .cost { flex: 1 1 0; min-width: 0; }

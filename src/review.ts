@@ -222,6 +222,25 @@ export function brief(moves: Move[]): string {
  * An equity loss as the winning chances it gives up, e.g. "−6%" (one point of equity is about 50 points of winning chances,
  * gammons folded in). Tiny losses read "<1%", none reads "–".
  */
+/**
+ * Where a play's cost comes from, in whole winning-chance points: `wins` is the plain drop in win chance against the
+ * better play, `rest` is what gammons and the cube add on top (negative when the play wins back gammons). total = wins + rest.
+ */
+export function costParts(loss: number, bestWin: number, playWin: number): { total: number; wins: number; rest: number } {
+  const total = Math.max(0, Math.round(loss * 50));
+  const wins = Math.round((bestWin - playWin) * 100);
+  return { total, wins, rest: total - wins };
+}
+
+/** "3% fewer wins + 1% gammons & cube": the cost split into its two parts, empty when there is no cost. */
+export function costSplit(loss: number, bestWin: number, playWin: number): string {
+  const { total, wins, rest } = costParts(loss, bestWin, playWin);
+  if (total < 1) return '';
+  const w = wins > 0 ? `${wins}% fewer wins` : wins < 0 ? `${-wins}% more wins` : 'same wins';
+  if (rest === 0) return w;
+  return rest > 0 ? `${w} + ${rest}% gammons & cube` : `${w}, ${-rest}% back in gammons & cube`;
+}
+
 export function chancesCost(loss: number): string {
   if (loss <= 0) return '–';
   const n = Math.round(loss * 50);

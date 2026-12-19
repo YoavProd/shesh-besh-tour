@@ -87,3 +87,27 @@ describe('chancesCost', () => {
     expect(chancesCost(0.123)).toBe('−6%');
   });
 });
+
+import { costParts, costSplit } from './review';
+
+describe('costSplit', () => {
+  it('splits the cost into fewer wins and gammons & cube', () => {
+    expect(costParts(0.08, 0.59, 0.56)).toEqual({ total: 4, wins: 3, rest: 1 });
+    expect(costSplit(0.08, 0.59, 0.56)).toBe('3% fewer wins + 1% gammons & cube');
+  });
+  it('says when the wins are the same and only gammons differ', () => {
+    expect(costSplit(0.04, 0.59, 0.59)).toBe('same wins + 2% gammons & cube');
+  });
+  it('drops the second part when it rounds to nothing', () => {
+    expect(costSplit(0.06, 0.6, 0.57)).toBe('3% fewer wins');
+  });
+  it('says when a play wins more often but loses on gammons', () => {
+    expect(costSplit(0.04, 0.55, 0.57)).toBe('2% more wins + 4% gammons & cube');
+  });
+  it('says when gammons win some of it back', () => {
+    expect(costSplit(0.04, 0.6, 0.57)).toBe('3% fewer wins, 1% back in gammons & cube');
+  });
+  it('is empty when nothing is lost', () => {
+    expect(costSplit(0.004, 0.6, 0.6)).toBe('');
+  });
+});
