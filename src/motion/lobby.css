@@ -360,8 +360,13 @@
   .setup-len { min-height: 40px; }
 }
 
-/* The Table: lobby card */
-.daily-card { padding-top: 14px; }
-.daily-card .play-go { margin-top: 12px; }
-.daily-line { margin: 10px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.4; }
+/* The Table: lobby card. A quiet invitation, so the gold button stays with the training match. */
+.daily-card { text-align: left; padding: 14px 16px 8px; background: var(--surface-1); border-color: var(--line); box-shadow: none; }
+.daily-card::before { display: none; }
+.daily-head { display: flex; gap: 12px; align-items: flex-start; }
+.daily-dice { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--gold); background: var(--surface-2); border: 1px solid var(--hairline-gold); }
+.daily-title { margin: 0; font: 600 22px/1.15 var(--font-display); color: var(--text); }
+.daily-line { margin: 4px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
 .daily-line b { color: var(--text); font-weight: 600; }
+.daily-go { width: 100%; min-height: 46px; margin-top: 12px; font-size: 14px; }
+.daily-card .play-change { display: block; margin: 2px auto 0; }

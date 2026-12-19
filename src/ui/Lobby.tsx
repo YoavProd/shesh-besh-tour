@@ -146,16 +146,29 @@ export interface TodayDice {
 /** The Table in the lobby: the same dice for everyone today. */
 function TodayDiceCard({ today }: { today: TodayDice }) {
   return (
-    <section class="play-card daily-card">
-      <span class="play-tag">Today's dice</span>
-      <p class="daily-line">
-        Same dice for everyone today. Today <b>{today.house}</b> deals.
-      </p>
-      <button class="primary play-go" onClick={today.onPlay}>
+    <section class="play-card daily-card" aria-label="Today's dice">
+      <div class="daily-head">
+        <span class="daily-dice" aria-hidden="true">
+          <IconDice size={20} />
+        </span>
+        <div>
+          <h2 class="daily-title">Today's dice</h2>
+          <p class="daily-line">
+            {today.played ? (
+              "You've played today's dice. See how everyone else played them."
+            ) : (
+              <>
+                Everyone gets the same roll. Play whenever you have a few minutes. <b>{today.house}</b> deals today.
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      <button class="secondary daily-go" onClick={today.onPlay}>
         {today.played ? 'See the reveal' : "Play today's dice"}
       </button>
       <button class="play-change" onClick={today.onTable}>
-        {today.atTable ? 'Go to your table' : 'Start a table'}
+        {today.atTable ? 'Go to your table' : 'Start a table with family or friends'}
       </button>
     </section>
   );
