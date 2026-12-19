@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { applyStep, canStep } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
-import { LESSONS, lessonsIn } from './index';
+import { ARCS, LESSONS } from './index';
 import { bestCubeAnswer, checkerAnswers, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
 import type { QuizItem } from './types';
@@ -26,9 +26,16 @@ describe('lesson content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('ships the ten basic lessons and six advanced ones, in teaching order', () => {
-    expect(lessonsIn('advanced').map((l) => l.id)).toEqual(['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing', 'adv-bear-in']);
-    expect(lessonsIn('basic').map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
+  it('orders the path in six arcs', () => {
+    expect(ARCS.map((a) => [a.id, a.lessons.map((l) => l.id)])).toEqual([
+      ['first-moves', ['opening-replies', 'opening-replies-2', 'safe-plays']],
+      ['counting', ['race-pip-count']],
+      ['game-plans', ['priming', 'blitz']],
+      ['coming-home', ['adv-bear-in', 'bear-off-safe']],
+      ['cube', ['cube-doubling', 'cube-take-point', 'cube-redouble']],
+      ['pro', ['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing']],
+    ]);
+    expect(LESSONS).toHaveLength(16);
   });
 
   for (const l of LESSONS) {
