@@ -2854,3 +2854,16 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
   .game .actions button.big { flex: 1 1 0; } /* "Hint · Free" and "Play it" keep their equal halves */
   .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 44px; }
 }
+
+/* Landscape phones: with a hint open, or at a large text size, the side panel is too short for the full player
+   cards and the text under them (a hint got two lines). The cards drop to one line each: the level is in the top bar, the hint
+   itself gives the win chance, and at the default size the coins and win chance come back once the hint is closed. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player { padding-top: 4px; padding-bottom: 4px; min-height: 0; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .avatar { width: 24px; height: 24px; font-size: calc(12px * var(--fs, 1)); }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .who .tag,
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .coins-line,
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .pip.winpct { display: none; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .stats { flex-direction: row; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .pip { flex-direction: row; align-items: baseline; gap: 4px; }
+}

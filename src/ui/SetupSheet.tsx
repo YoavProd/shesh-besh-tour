@@ -66,6 +66,8 @@ export function SetupSheet(props: Props) {
           </button>
         </div>
 
+        {/* Opponent / table and length. A plain pass-through in portrait; the right column in short landscape. */}
+        <div class="setup-right">
         {train ? (
           <section>
             <div class="setup-lab">
@@ -156,6 +158,7 @@ export function SetupSheet(props: Props) {
             </div>
           </section>
         )}
+        </div>
 
         <div class="setup-cost">
           {train ? (
@@ -173,7 +176,7 @@ export function SetupSheet(props: Props) {
             </>
           )}
         </div>
-        {!train && props.extra}
+        {!train && props.extra && <div class="setup-extra">{props.extra}</div>}
         <div class="setup-foot">
           <button class="primary setup-start" disabled={props.busy} onClick={() => props.onStart(train ? { kind: 'train', level } : { kind: 'table', id: tableId })}>
             {startLabel(mode, length, table.stake)}

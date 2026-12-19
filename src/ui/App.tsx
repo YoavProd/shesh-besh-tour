@@ -194,6 +194,8 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.style.setProperty('--fs', String((profile.textSize ?? 100) / 100));
+    // CSS can't compare a custom property, so layouts that change at large text read this instead.
+    document.documentElement.toggleAttribute('data-large-text', (profile.textSize ?? 100) > 100);
   }, [profile.textSize]);
   useEffect(() => {
     document.documentElement.style.setProperty('--gspeed', String(speedFactor(profile.gameSpeed)));
