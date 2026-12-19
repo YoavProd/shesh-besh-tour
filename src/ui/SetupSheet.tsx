@@ -11,8 +11,8 @@ export const LEVEL_BLURB = ['', 'Gentle, makes mistakes', 'Solid club player', '
 /** A game set up from the lobby: a training level, or a competitive table. */
 export type Setup = { kind: 'train'; level: Level } | { kind: 'table'; id: string };
 
-/** "Coin game", "1-point match", "5-point match". */
-export const lengthLabel = (n: number) => (n === 0 ? 'Coin game' : `${n}-point match`);
+/** "Single game", "1-point match", "5-point match". */
+export const lengthLabel = (n: number) => (n === 0 ? 'Single game' : `${n}-point match`);
 
 /** Start button text: training is free, tables name their stake. */
 export function startLabel(kind: 'train' | 'table', length: number, stake = 0) {
@@ -153,7 +153,7 @@ export function SetupSheet(props: Props) {
               onInput={(e) => props.setLength(Number((e.target as HTMLInputElement).value))}
             />
             <div class="setup-ticks" aria-hidden="true">
-              <span>Coin</span>
+              <span>Single</span>
               <span>25</span>
             </div>
           </section>
