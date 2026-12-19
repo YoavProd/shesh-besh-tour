@@ -342,7 +342,7 @@ export function App() {
       {/* Asked once, back in the lobby after the first finished game (tutorialDone flips on any game end). */}
       {consent === null && screen === 'lobby' && profile.tutorialDone && (
         <div class="overlay">
-          <div class="card">
+          <div class="card consent-card">
             <h2>Help improve the game?</h2>
             <p>
               {cloud.enabled
