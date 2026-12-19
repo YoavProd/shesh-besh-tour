@@ -2941,3 +2941,26 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .cost-split { color: var(--muted); font-weight: 400; }
 .sel-line.error .cost-split, .sel-line.blunder .cost-split, .sel-line.doubtful .cost-split { color: var(--muted); }
 .sel-line .cost { flex: 1 1 0; min-width: 0; }
+
+/* Usage consent: "Share anonymously" did not fit half of the card at any text size. Both answers take the full
+   width, the primary one on top. */
+.consent-card .row { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+.consent-card .row button { width: 100%; flex: none; }
+
+/* ---------- Review at large text ---------- */
+/* Score rings keep their size, so the number inside grows only half as fast as the text ("100" spilled out of the ring). */
+.score-ring strong { --ring-fs: calc(0.5 + var(--fs, 1) / 2); font-size: calc(22px * var(--ring-fs)); }
+.summary.compact .score-ring strong { font-size: calc(15px * var(--ring-fs)); letter-spacing: -0.02em; }
+/* The top bar's stats pill: the PR band word ("World class") drops when the pill is narrow, instead of "W…".
+   The full stats sheet still shows it. */
+.sum-cta .sum-line { container-type: inline-size; }
+@container (max-width: 10.5em) { .sum-cta .sum-line .band { display: none; } }
+/* Sum-of-dice chart: eleven narrow columns (two charts side by side on wide screens). The axis numbers shrink
+   to their column so 10, 11 and 12 never run together. */
+.dc-sums { container-type: inline-size; }
+.dc-col > span { font-size: min(calc(11px * var(--fs, 1)), 5.6cqi); letter-spacing: -0.02em; }
+.dc-act em { font-size: min(calc(10px * var(--fs, 1)), 5.6cqi); }
+/* Plays list: the move keeps room for itself; the Best / You tags and the cost move to a second line when the
+   row is too narrow, instead of cutting the move to "24 → 21, …". */
+.plays li > button:first-child { flex-wrap: wrap; row-gap: 2px; }
+.plays .pl { flex: 1 1 9em; white-space: normal; overflow: visible; text-overflow: clip; }
