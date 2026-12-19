@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../economy';
 import { ARCS, LESSONS } from './index';
-import { arcDone, lessonAfter, nextLessonId, openArcId } from './path';
+import { arcDone, lessonAfter, listArc, nextLessonId, openArcId } from './path';
 
 const prof = (lessons: Profile['lessons']) => ({ lessons }) as Profile;
 const done = { step: 'done', answers: {} } as const;
@@ -37,5 +37,22 @@ describe('the lesson path', () => {
     expect(lessonAfter('safe-plays')?.id).toBe('race-pip-count');
     expect(lessonAfter('cube-redouble')?.id).toBe('adv-connectivity');
     expect(lessonAfter('adv-timing')).toBeUndefined();
+  });
+});
+
+describe('the arc the list opens on', () => {
+  const done = { step: 'done', answers: {} } as const;
+  it('keeps the arc you picked while your next lesson is unchanged', () => {
+    expect(listArc({ arc: 'cube', next: 'opening-replies' }, prof({}))).toBe('cube');
+  });
+  it('moves to the next lesson\'s arc once progress moves on', () => {
+    const p = prof({ 'opening-replies': done, 'opening-replies-2': done, 'safe-plays': done });
+    expect(listArc({ arc: 'first-moves', next: 'safe-plays' }, p)).toBe('counting');
+  });
+  it('starts a different (fresh) profile at its own next arc', () => {
+    expect(listArc({ arc: 'cube', next: 'cube-doubling' }, prof({}))).toBe('first-moves');
+  });
+  it('falls back to the next lesson\'s arc when nothing was picked', () => {
+    expect(listArc(null, prof({}))).toBe('first-moves');
   });
 });

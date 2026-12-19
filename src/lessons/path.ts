@@ -22,3 +22,16 @@ export function lessonAfter(id: string): Lesson | undefined {
   const i = LESSONS.findIndex((l) => l.id === id);
   return i < 0 ? undefined : LESSONS[i + 1];
 }
+
+/** An arc the player opened, and what their next lesson was then. */
+export interface PickedArc {
+  arc: string;
+  next: string | undefined;
+}
+
+/**
+ * The arc card the list opens on. A picked arc holds only while the next lesson is unchanged: once progress moves on, or a
+ * different profile is loaded, the list follows the ringed lesson again.
+ */
+export const listArc = (picked: PickedArc | null, p: Pick<Profile, 'lessons'>): string =>
+  picked && picked.next === nextLessonId(p) ? picked.arc : openArcId(p);

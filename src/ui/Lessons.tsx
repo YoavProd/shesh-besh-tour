@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ARCS, LESSONS, type Arc } from '../lessons';
-import { arcDone, nextLessonId, openArcId } from '../lessons/path';
+import { arcDone, listArc, nextLessonId, type PickedArc } from '../lessons/path';
 import { progressOf, score } from '../lessons/progress';
 import type { Lesson } from '../lessons/types';
 import type { Profile } from '../economy';
@@ -20,8 +20,8 @@ function status(l: Lesson, profile: Profile): string {
   }
 }
 
-// Remembered while the app is open, so coming back from a lesson lands on the same arc.
-let lastArc: string | null = null;
+// Remembered while the app is open, so coming back from a lesson lands on the same arc (until progress moves on).
+let lastArc: PickedArc | null = null;
 
 /** Where lesson k of n sits on an arc card's curve: a quadratic from (14,34) over (124,-6) to (234,34). */
 function dotAt(k: number, n: number): [number, number] {
@@ -54,9 +54,9 @@ function ArcCurve({ arc, profile, next }: { arc: Arc; profile: Profile; next?: s
 
 /** The Learn tab: one path of six arcs, as cards. The arc you're in is open; every lesson is open from the start. */
 export function LessonList({ profile, openLesson }: { profile: Profile; openLesson: (id: string) => void }) {
-  const [open, setOpen] = useState<string>(lastArc ?? openArcId(profile));
-  const pick = (id: string) => setOpen((lastArc = id));
   const next = nextLessonId(profile);
+  const [open, setOpen] = useState<string>(listArc(lastArc, profile));
+  const pick = (id: string) => ((lastArc = { arc: id, next }), setOpen(id));
   const nextArc = ARCS.findIndex((a) => a.lessons.some((l) => l.id === next));
   const doneCount = LESSONS.filter((l) => progressOf(profile, l.id).step === 'done').length;
   return (
@@ -102,7 +102,7 @@ export function LessonList({ profile, openLesson }: { profile: Profile; openLess
                     <button
                       class={`ls-row${done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`}
                       onClick={() => {
-                        lastArc = arc.id;
+                        lastArc = { arc: arc.id, next };
                         openLesson(l.id);
                       }}
                     >

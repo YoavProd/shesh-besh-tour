@@ -16,7 +16,7 @@
 
 /* the path: one card per arc, its lessons as dots on a curve; the arc you're in opens to list them */
 .ls-arc {
-  margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-m);
+  align-self: start; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-m);
   background: var(--surface-2); transition: opacity 0.2s var(--ease-out);
 }
 .ls-arc.is-open { border-color: var(--gold); box-shadow: var(--elevation-gold); }
