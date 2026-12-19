@@ -354,7 +354,7 @@ button.ghost,
 .card button,
 .result button {
   font-size: calc(11px * var(--fs, 1));
-  line-height: 14px;
+  line-height: calc(14px * var(--fs, 1));
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -872,7 +872,7 @@ button.icon {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: calc(28px * var(--fs, 1));
-  line-height: 32px;
+  line-height: calc(32px * var(--fs, 1));
   letter-spacing: -0.005em;
 }
 .card p {
@@ -1023,7 +1023,7 @@ button.icon {
 }
 .tile-main strong {
   font-size: calc(17px * var(--fs, 1));
-  line-height: 24px;
+  line-height: calc(24px * var(--fs, 1));
   font-weight: 600;
   letter-spacing: -0.005em;
 }
@@ -1031,14 +1031,14 @@ button.icon {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: calc(28px * var(--fs, 1));
-  line-height: 32px;
+  line-height: calc(32px * var(--fs, 1));
   letter-spacing: -0.005em;
 }
 .tile-main small {
   color: var(--muted);
   font-weight: 500;
   font-size: calc(12px * var(--fs, 1));
-  line-height: 16px;
+  line-height: calc(16px * var(--fs, 1));
 }
 .tile-side {
   display: flex;
@@ -1094,7 +1094,7 @@ button.icon {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: calc(28px * var(--fs, 1));
-  line-height: 32px;
+  line-height: calc(32px * var(--fs, 1));
 }
 .champ-head small {
   color: var(--muted);
@@ -1117,7 +1117,7 @@ button.icon {
   font-family: var(--font-display);
   font-weight: 500;
   font-size: calc(28px * var(--fs, 1));
-  line-height: 32px;
+  line-height: calc(32px * var(--fs, 1));
 }
 .result h2 .icon {
   width: 28px;
@@ -1181,7 +1181,7 @@ button.icon {
 .shop-item strong {
   font-family: var(--font-display);
   font-size: calc(24px * var(--fs, 1));
-  line-height: 28px;
+  line-height: calc(28px * var(--fs, 1));
   font-weight: 500;
   letter-spacing: -0.005em;
   color: var(--ink);
@@ -1230,7 +1230,7 @@ button.icon {
   width: 100%;
   min-height: 32px;
   font-size: calc(11px * var(--fs, 1));
-  line-height: 14px;
+  line-height: calc(14px * var(--fs, 1));
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1309,7 +1309,7 @@ button.icon {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: calc(22px * var(--fs, 1));
-  line-height: 26px;
+  line-height: calc(26px * var(--fs, 1));
   font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -1835,12 +1835,12 @@ textarea {
   .game .player { background: none; border: 0; border-top: 1px solid var(--hairline-gold); border-radius: 0; box-shadow: none; padding-top: 10px; padding-bottom: 10px; min-height: 0; height: auto; gap: 10px; }
   .game .avatar { width: 36px; height: 36px; font-size: calc(18px * var(--fs, 1)); }
   .game .who { min-width: 0; align-items: flex-start; gap: 0; }
-  .game .who strong { font-size: calc(14px * var(--fs, 1)); line-height: 18px; }
+  .game .who strong { font-size: calc(14px * var(--fs, 1)); line-height: calc(18px * var(--fs, 1)); }
   .game .who .line:not(.status) { display: none; }
   .game .player .status { display: none; }
-  .game .coins-line { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12px * var(--fs, 1)); line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .game .coins-line { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
   .game .stats { display: block; width: auto; padding: 0; border: 0; }
-  .game .pip { flex-direction: column; align-items: flex-end; gap: 0; font-size: calc(20px * var(--fs, 1)); line-height: 22px; }
+  .game .pip { flex-direction: column; align-items: flex-end; gap: 0; font-size: calc(20px * var(--fs, 1)); line-height: calc(22px * var(--fs, 1)); }
   .game .score { display: none; }
   .game .slot { grid-area: slot; height: auto; min-height: 0; align-self: stretch; overflow-y: auto; align-items: flex-start; border-top: 1px solid var(--hairline-gold); padding-top: 10px; padding-bottom: 10px; }
   .game .actions { grid-area: act; flex-direction: row; flex-wrap: wrap; height: auto; align-self: end; gap: 8px; padding-top: 8px; padding-bottom: 12px; border-top: 1px solid var(--hairline-gold); }
@@ -1881,7 +1881,7 @@ textarea {
   .game .topbar .ctx-label { overflow: visible; text-overflow: clip; }
   /* Pips with the win chance (training) stacked on the right of your row. */
   .game .player .stats { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
-  .game .pip.winpct { flex-direction: row; align-items: baseline; gap: 4px; font-size: calc(13px * var(--fs, 1)); line-height: 16px; }
+  .game .pip.winpct { flex-direction: row; align-items: baseline; gap: 4px; font-size: calc(13px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); }
   .game .pip.winpct small { font-size: calc(10px * var(--fs, 1)); }
 }
 /* Status text lives in the slot above your row in portrait, and in the left panel in landscape. */
@@ -2139,7 +2139,7 @@ textarea {
   .game .topbar { padding-top: 6px; padding-bottom: 4px; }
   .game .player { padding-top: 6px; padding-bottom: 6px; gap: 8px; }
   .game .avatar { width: 28px; height: 28px; font-size: calc(14px * var(--fs, 1)); }
-  .game .pip { font-size: calc(16px * var(--fs, 1)); line-height: 18px; }
+  .game .pip { font-size: calc(16px * var(--fs, 1)); line-height: calc(18px * var(--fs, 1)); }
   .game .slot { padding-top: 6px; padding-bottom: 6px; }
   .game .actions { padding-top: 6px; padding-bottom: 8px; gap: 6px; }
   .game .actions button { padding-top: 9px; padding-bottom: 9px; letter-spacing: 0.1em; }
@@ -2154,7 +2154,7 @@ textarea {
   .game .avatar { width: 30px; height: 30px; font-size: calc(15px * var(--fs, 1)); }
   .game .slot { padding-top: 6px; padding-bottom: 6px; }
   .game .actions { padding-top: 6px; padding-bottom: 8px; }
-  .game .pip { font-size: calc(17px * var(--fs, 1)); line-height: 19px; }
+  .game .pip { font-size: calc(17px * var(--fs, 1)); line-height: calc(19px * var(--fs, 1)); }
 }
 
 /* ---------- motion: reduced ---------- */
@@ -2231,7 +2231,7 @@ textarea {
   padding-left: 18px;
   color: var(--ink-muted);
   font-size: calc(14px * var(--fs, 1));
-  line-height: 22px;
+  line-height: calc(22px * var(--fs, 1));
 }
 
 /* ---------- live cube hint (training) ---------- */
@@ -2460,11 +2460,11 @@ button.ls-speak.on { background: var(--gold); color: var(--bg, #000); }
 .dc-col { display: flex; flex-direction: column; align-items: stretch; }
 .dc-plot { position: relative; height: 76px; border-bottom: 1px solid var(--muted); }
 .dc-act { position: absolute; left: 14%; right: 14%; bottom: 0; background: var(--dc-more); border-radius: 2px 2px 0 0; min-height: 0; }
-.dc-act em { position: absolute; left: 50%; transform: translateX(-50%); top: -14px; z-index: 2; padding: 0 2px; background: var(--surface-1, #fff); border-radius: 3px; text-align: center; font-style: normal; font-size: calc(10px * var(--fs, 1)); line-height: 12px; font-variant-numeric: tabular-nums; }
+.dc-act em { position: absolute; left: 50%; transform: translateX(-50%); top: -14px; z-index: 2; padding: 0 2px; background: var(--surface-1, #fff); border-radius: 3px; text-align: center; font-style: normal; font-size: calc(10px * var(--fs, 1)); line-height: calc(12px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .dc-exp { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--text); z-index: 1; }
 .dc-col > span { text-align: center; font-size: calc(11px * var(--fs, 1)); color: var(--muted); padding-top: 2px; }
 .dc-grid { display: grid; grid-template-columns: 16px repeat(6, minmax(0, 1fr)); gap: 2px; }
-.dc-axis { text-align: center; font-size: calc(11px * var(--fs, 1)); color: var(--muted); line-height: 18px; }
+.dc-axis { text-align: center; font-size: calc(11px * var(--fs, 1)); color: var(--muted); line-height: calc(18px * var(--fs, 1)); }
 .dc-cell { aspect-ratio: 1.4; display: grid; place-items: center; font-size: calc(13px * var(--fs, 1)); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 4px; background-clip: padding-box; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .25); }
 .dc-cell.dbl { box-shadow: inset 0 0 0 2px var(--text); }
 .dc-foot { margin: 8px 0 0; font-size: calc(11px * var(--fs, 1)); color: var(--muted); }
@@ -2728,8 +2728,8 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .pg-res { flex: none; min-width: calc(56px * var(--fs, 1)); box-sizing: border-box; text-align: center; font-size: calc(12px * var(--fs, 1)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 8px; border-radius: var(--radius-pill); border: 1px solid var(--line-strong); color: var(--muted); }
 .pg-res.won { border-color: var(--gold); color: var(--accent); }
 .pg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pg-main strong { font-size: calc(16px * var(--fs, 1)); line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pg-main small, .pg-score small { display: block; color: var(--muted); font-weight: 500; font-size: calc(12px * var(--fs, 1)); line-height: 16px; }
+.pg-main strong { font-size: calc(16px * var(--fs, 1)); line-height: calc(22px * var(--fs, 1)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-main small, .pg-score small { display: block; color: var(--muted); font-weight: 500; font-size: calc(12px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); }
 .pg-score { flex: none; text-align: right; font-weight: 600; font-size: calc(14px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
 .pg-clear { min-height: 44px; }
 
@@ -2761,7 +2761,7 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 /* Desktop-sized landscape: there is room, so the panel text is comfortable. */
 @media (orientation: landscape) and (min-height: 601px) {
   .game .topbar .ctx, .game .coins-line, .game .side-status, .game .coach-sub, .game .coach-sub .mv { font-size: calc(14px * var(--fs, 1)); }
-  .game .who strong { font-size: calc(17px * var(--fs, 1)); line-height: 22px; }
+  .game .who strong { font-size: calc(17px * var(--fs, 1)); line-height: calc(22px * var(--fs, 1)); }
   .game .advice { font-size: calc(14px * var(--fs, 1)); line-height: 1.5; }
   .game .coach-title { font-size: calc(15px * var(--fs, 1)); }
   .game .pip small, .game .pip.winpct small, .game .coach-sub > span > b { font-size: calc(12px * var(--fs, 1)); }
@@ -2804,6 +2804,69 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .prs-bots div > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .prs-bothead { color: var(--muted); font-size: calc(12px * var(--fs, 1)) !important; }
 
+/* Landscape game panel: the level tag ("Grandmaster" at the largest text size) must stay inside its
+   column instead of running under the pip count. Tighter tracking, a size cap, and a clean cut as a
+   last resort on the narrowest phones. */
+@media (orientation: landscape) {
+  .game .who strong { max-width: 100%; }
+  .game .player .stats { flex-shrink: 0; }
+  /* Hint, Double and Roll share one narrow row: size each by its word (not equal thirds) with a
+     size cap and tighter tracking, so "Double" never runs under "Roll" at large text. */
+
+  /* The hint text scrolls inside its slot; a minimum height here pushed it under the action row. */
+  .game .slot:has(.advice), .game .slot:has(.cube-advice) { min-height: 0; }
+  /* Pips are tabular already; the wide tracking only cost the name column its room. */
+  .game .player .pip, .game .player .pip small { letter-spacing: 0.04em; }
+  .game .who .tag {
+    display: inline-block;
+    max-width: 100%;
+    margin-left: 0;
+    padding: 1px 5px;
+    font-size: min(calc(12px * var(--fs, 1)), 13px);
+    text-transform: none;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}
+
+/* Shop names shrink to their card when the text is large and the card is narrow (4 a row in
+   landscape), instead of running into the next card; "In use" stays on one line. */
+.shop-item { container-type: inline-size; }
+.shop-item strong { font-size: min(calc(24px * var(--fs, 1)), 22cqi); overflow-wrap: anywhere; }
+.shop-state { white-space: nowrap; letter-spacing: min(0.2em, 1.2cqi); }
+.shop-item button.price { letter-spacing: min(0.2em, 1.2cqi); }
+
+/* A tile's side label ("Open ›", "Start ›") drops under the text when the tile is too narrow for
+   both, instead of squeezing the text into a sliver. Only happens at large text or in narrow cards. */
+.tile { flex-wrap: wrap; }
+.tile-main { flex: 1 1 calc(130px * var(--fs, 1)); }
+.tile-side { margin-left: auto; }
+
+/* Landscape phones: Hint, Double and Roll share one narrow row. Size each by its word (not equal
+   thirds), Roll first, with a size cap and tighter tracking, so "Double" never runs under "Roll"
+   at large text. (The desktop panel's cap is in desktop.css, which loads after this file.) */
+@media (orientation: landscape) {
+  .game .actions button, .game .actions .secondary { flex: 1 1 auto; font-size: min(calc(10.5px * var(--fs, 1)), 12.5px); letter-spacing: 0.04em; }
+  .game .actions .primary.roll { flex: 2 1 auto; }
+  .game .actions button.big { flex: 1 1 0; } /* "Hint · Free" and "Play it" keep their equal halves */
+  .game .actions .hint[aria-label="Cube hint"] { flex: 0 0 44px; }
+}
+
+/* Landscape phones: with a hint open, or at a large text size, the side panel is too short for the full player
+   cards and the text under them (a hint got two lines). The cards drop to one line each: the level is in the top bar, the hint
+   itself gives the win chance, and at the default size the coins and win chance come back once the hint is closed. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player { padding-top: 4px; padding-bottom: 4px; min-height: 0; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .avatar { width: 24px; height: 24px; font-size: calc(12px * var(--fs, 1)); }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .who .tag,
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .coins-line,
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .pip.winpct { display: none; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .stats { flex-direction: row; }
+  :is(.game:has(.slot .advice, .slot .cube-advice), [data-large-text] .game) .player .pip { flex-direction: row; align-items: baseline; gap: 4px; }
+}
 /* ---------- review: one info panel and a stats CTA ---------- */
 /* The summary pill opens the game stats: a gold edge and a "Stats ›" label say it is tappable. */
 .sum-cta { width: 100%; text-align: left; color: var(--text); font: inherit; letter-spacing: 0; text-transform: none; cursor: pointer;

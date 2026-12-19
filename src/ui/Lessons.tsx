@@ -10,7 +10,7 @@ function status(l: Lesson, profile: Profile): string {
   const lp = progressOf(profile, l.id);
   switch (lp.step) {
     case 'concept':
-      return Object.keys(lp.answers).length ? 'Pick up where you left off' : `${l.quiz.length} questions · about 5 min`;
+      return Object.keys(lp.answers).length ? 'Pick up where you left off' : `${l.quiz.length}\u00a0questions · about\u00a05\u00a0min` // no-break spaces: it wraps only at the dot, never "about 5 / min";
     case 'example':
       return 'Worked example in progress';
     case 'quiz':
