@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advBearIn: Lesson = {
   id: 'adv-bear-in',
   title: 'Bearing in: fill gaps without stacking',
-  track: 'advanced',
   themes: ['bear-in', 'bear-off', 'gaps'],
   concept: {
     text: 'When you bear in against an anchor, every blot is a target.\n\n- An anchor on your 2 point hits a lone checker on your 3 point with any 1: **11** of 36 rolls.\n- A blot on your 4 point is hit by any 2, and by 1-1 when your 3 point is open: **12** of 36.\n\nFill gaps with spares and spread them, so you do not stack the 6 and 5 points. Clear a back checker only when the spares cannot cover the holes.',

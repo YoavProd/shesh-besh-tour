@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advReturnShots: Lesson = {
   id: 'adv-return-shots',
   title: 'Loose hits and return shots',
-  track: 'advanced',
   themes: ['hitting', 'return-shots', 'blots'],
   concept: {
     text: 'A loose hit leaves a blot, so weigh what it risks against what it gains.\n\n- **Risk:** how many of the 36 rolls enter and hit back.\n- **Gain:** a checker on your point number p loses p pips when sent back.\n- A hit on a deep point gains little, so many return hits make it wrong.\n- A hit that wins gammons or costs them a lot can still be right.\n\nCompare it with the quiet play and with pointing on the blot.',

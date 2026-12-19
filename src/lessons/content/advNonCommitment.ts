@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advNonCommitment: Lesson = {
   id: 'adv-non-commitment',
   title: 'Non-commitment: keep your options open',
-  track: 'advanced',
   themes: ['non-commitment', 'splitting', 'flexibility'],
   concept: {
     text: 'Early on you rarely know which plan will work, so the strongest play often keeps **several plans alive**.\n\n- A split back checker keeps two ways to anchor or escape.\n- A builder that aims at many points beats one aimed at a single point.\n- A waiting move can leave more good rolls next turn than a commitment.\n\nCompare candidate plays by equity first, then count how many rolls next turn still work for you.',

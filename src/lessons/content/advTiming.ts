@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advTiming: Lesson = {
   id: 'adv-timing',
   title: "Timing: don't crunch your board",
-  track: 'advanced',
   themes: ['timing', 'spares', 'home-board'],
   concept: {
     text: 'Timing is the number of pips you can play before you are forced to break a good point.\n\n- While your back checkers are still back, you can spend freely only the pips of spares outside your home board. Spend those first.\n- Every checker buried deep in your home board (a **crunch**) uses up timing you will need later, when no outside spares are left.\n\nKeep your board intact and your timing lasts longer.',

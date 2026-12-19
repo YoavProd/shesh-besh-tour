@@ -14,7 +14,7 @@ import { advRobustness } from './content/advRobustness';
 import { advReturnShots } from './content/advReturnShots';
 import { advTiming } from './content/advTiming';
 import { advBearIn } from './content/advBearIn';
-import type { Lesson, LessonTrack } from './types';
+import type { Lesson } from './types';
 
 export interface Arc {
   id: string;
@@ -48,8 +48,5 @@ export const ARCS: Arc[] = [
 export const LESSONS: Lesson[] = ARCS.flatMap((a) => a.lessons);
 
 export const arcOf = (l: Lesson): Arc => ARCS.find((a) => a.lessons.includes(l))!;
-
-export const trackOf = (l: Lesson): LessonTrack => l.track ?? 'basic';
-export const lessonsIn = (track: LessonTrack): Lesson[] => LESSONS.filter((l) => trackOf(l) === track);
 
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
