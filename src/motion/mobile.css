@@ -73,21 +73,20 @@
     grid-template-areas:
       'board back sum tools'
       'board strip strip strip'
-      'board info info info'
-      'board alts alts alts'
+      'board below below below'
       'board nav nav nav';
+    grid-template-rows: auto auto minmax(0, 1fr) 44px;
     column-gap: 8px;
   }
-  .review { grid-template-rows: auto auto minmax(0, auto) minmax(88px, 1fr) 44px; }
-  .review:not(:has(> .alts)) { grid-template-rows: auto auto minmax(0, 1fr) 0 44px; }
   .review .topbar { display: contents; }
   .review .topbar > button.icon { grid-area: back; align-self: center; }
   .review .topbar .ctx { display: none; }
   .review .rv-tools { grid-area: tools; flex-direction: row; gap: 6px; align-self: center; justify-content: flex-end; }
   .review .rv-sum { grid-area: sum; align-self: center; min-width: 0; margin: 0; }
   .review .rv-note { position: absolute; z-index: 7; right: 8px; top: 56px; margin: 0; }
-  .review > .review-text { grid-area: info; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .review .alts { grid-area: alts; min-height: 0; max-height: none; overflow-y: auto; }
+  .review .rv-below { grid-area: below; }
+  .review .boardwrap { display: flex; align-items: center; }
+  .review .boardwrap .board { height: 100%; }
   /* The nav labels stay one size at any text size, so NEXT MISTAKE never overflows its button. */
   .review .rv-nav button { font-size: calc(11px * var(--fs, 1)); letter-spacing: 0.14em; }
   .review .alts .tag, .review .alts .pill { white-space: nowrap; }

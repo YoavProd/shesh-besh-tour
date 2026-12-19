@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { applyStep, Move, Position } from '../engine/board';
 import { diceToUse } from '../engine/moves';
 import { botById } from '../economy';
-import { explain } from '../explain';
-import { LastReview, accuracy, chancesCost, brief, countTones, describe, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
+import { explain, type Explanation } from '../explain';
+import { LastReview, type Alt, accuracy, chancesCost, costSplit, brief, countTones, errorRates, notate, pointsOf, prBand, PR_LEGEND, ReviewEntry, TONE_LABEL, TONES, toneOf } from '../review';
 import { Board, Flight, lift, topSpot } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
 import { ToneMark, WhyDetails } from './WhyCard';
-import { IconChart, IconChevronLeft, IconChevronRight, IconPlay, IconShare } from './icons';
+import { IconChevronLeft, IconChevronRight, IconPlay, IconShare } from './icons';
 import { shareReview } from '../cloud/share';
 
 const noop = () => {};
@@ -37,13 +37,67 @@ export function ReviewTally({ entries }: { entries: ReviewEntry[] }) {
   );
 }
 
+const pctOf = (x: number) => Math.round(x * 100);
+
+/** "Costs 4%" in the open row, then where it comes from in a quieter tone: fewer wins, and gammons & cube. */
+function Cost({ loss, bestWin, playWin, mine = false }: { loss: number; bestWin?: number; playWin?: number; mine?: boolean }) {
+  const split = bestWin !== undefined && playWin !== undefined ? costSplit(loss, bestWin, playWin) : '';
+  return (
+    <span class="cost">
+      <b>{mine ? 'Your play costs' : 'Costs'} {chancesCost(loss).replace('−', '')}</b>
+      {split && <span class="cost-split"> = {split}</span>}
+    </span>
+  );
+}
+
+/** The play tapped in the list, shown in the top panel in place of your move: its odds, its cost and why #1 ranks higher. */
+function SelectedPlay({ k, a, best, why }: { k: number; a: Alt; best: Alt; why: Explanation | null }) {
+  const isBest = k === 0;
+  return (
+    <div class="sel-play">
+      <p class="sel-line">
+        {isBest ? 'The engine\'s top play' : <Cost loss={best.equity - a.equity} bestWin={best.probs[0]} playWin={a.probs[0]} />}
+        <span class="sel-odds">
+          Win {pctOf(a.probs[0])}% · gammon {pctOf(a.probs[1])}% · {`opp. ${pctOf(1 - a.probs[0])}% / ${pctOf(a.probs[3])}%`}
+        </span>
+      </p>
+      {why && <p class="why-line">{isBest ? 'Why it is best: ' : 'Why #1 ranks higher: '}{why.headline}</p>}
+      {why && (
+        <details class="why-more">
+          <summary>{why.theme}: the numbers</summary>
+          <WhyDetails more={why.details} />
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** Score ring, PR and tone counts; used on the review screen and the end-of-game card. */
-export function ReviewSummary({ entries, compact = false }: { entries: ReviewEntry[]; compact?: boolean }) {
+export function ReviewSummary({ entries, compact = false, onOpen }: { entries: ReviewEntry[]; compact?: boolean; onOpen?: () => void }) {
   const acc = accuracy(entries);
   if (acc === null) return null;
   const { pr, checker, cube } = errorRates(entries);
   const c = countTones(entries);
   const f = (x: number | null) => (x === null ? '–' : x.toFixed(1));
+  if (compact && onOpen)
+    return (
+      <button type="button" class="summary compact sum-cta" onClick={onOpen} aria-label={`Game stats: score ${acc}${pr !== null ? `, PR ${f(pr)}` : ''}. Open the full stats`}>
+        <span class="score-ring" aria-hidden="true">
+          <strong>{acc}</strong>
+        </span>
+        <span class="sum-line" aria-hidden="true">
+          {pr !== null && (
+            <b>
+              PR {f(pr)} <span class="band">{prBand(pr)}</span>
+            </b>
+          )}
+        </span>
+        <span class="sum-go" aria-hidden="true">
+          Stats
+          <IconChevronRight size={16} />
+        </span>
+      </button>
+    );
   if (compact)
     return (
       <div class="summary compact">
@@ -143,7 +197,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
     setFlight(null);
     setPlaying(null);
   };
-  const [showDice, setShowDice] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [link, setLink] = useState<string | null>(null); // made once per review, reused when shared again
   const [sharing, setSharing] = useState(false);
   const [note, setNote] = useState('');
@@ -182,9 +236,13 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
     (stripRef.current?.children[i] as HTMLElement | undefined)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [i]);
   const m = e.kind === 'cube' ? null : e; // the checker play, absent for a cube decision
+  const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
   const values = m ? diceToUse(m.dice) : [];
   const alts = m?.alts;
   const shown = sel !== null && alts?.[sel];
+  const playedRow = alts && m ? alts.findIndex((a) => key(a.moves) === key(m.played)) : -1;
+  // The row whose explanation is open under it: the one tapped, else your own move.
+  const openRow = sel ?? (playedRow >= 0 ? playedRow : null);
   // Why a tapped play ranks where it does: only worked out for the one open row (each run searches every roll).
   const altWhy = alts && sel !== null && alts[sel] && alts.length > 1 && e
     ? sel === 0
@@ -216,12 +274,47 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
     await wait(1100);
     if (live()) stopPlay();
   };
-  const key = (mv: Move[]) => notate(mv).split(' ').sort().join(' ');
-  const pct = (x: number) => Math.round(x * 100);
   const playedKey = m ? key(m.played) : '';
   const last = lr.entries.length - 1;
   // One display order everywhere (the bot's lists and the played move order steps differently); arrows keep the real step order.
   const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
+
+  const detail = m && (
+            <div class="rv-detail">
+              {shown && sel !== null ? (
+                <SelectedPlay k={sel} a={shown} best={alts![0]} why={altWhy} />
+              ) : tone === 'best' ? (
+                <>
+                  <p class="verdict best">
+                    <ToneMark tone="best" /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
+                    {alts && alts.length > 1 && m.why && <small>{m.why.replace(/^Why: /, '')}</small>}
+                  </p>
+                  {alts && alts.length > 1 && m.more && m.more.length > 0 && (
+                    <details class="why-more">
+                      <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
+                      <WhyDetails more={m.more} />
+                    </details>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p class={`sel-line ${tone}`}>
+                    <ToneMark tone={tone} /> <Cost loss={m.loss} bestWin={alts?.[0]?.probs[0]} playWin={playedRow >= 0 ? alts![playedRow].probs[0] : undefined} mine />
+                  </p>
+                  <p class="verdict best">
+                    <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
+                  </p>
+                  {m.more && m.more.length > 0 && (
+                    <details class="why-more">
+                      <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
+                      <WhyDetails more={m.more} />
+                    </details>
+                  )}
+                </>
+              )}
+              <PipLine start={e.start} opp={bot.name} />
+            </div>
+  );
 
   return (
     <div class="review">
@@ -233,11 +326,6 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           {shared ? 'Shared game' : 'Game review'} · vs {bot.name}
         </div>
         <div class="rv-tools">
-          {lr.rollLog && (
-            <button type="button" class="icon rv-dice-btn" aria-label="Dice statistics" title="Dice statistics" onClick={() => setShowDice(true)}>
-              <IconChart size={20} />
-            </button>
-          )}
           {!shared && (
             <button type="button" class="icon rv-share-btn" aria-label="Share this game" title="Share this game" disabled={sharing} onClick={share}>
               <IconShare size={20} />
@@ -250,12 +338,14 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           {note}
         </p>
       )}
-      {showDice && (
-        <div class="overlay" onClick={() => setShowDice(false)}>
-          <div class="card" onClick={(ev) => ev.stopPropagation()}>
+      {showStats && (
+        <div class="overlay" onClick={() => setShowStats(false)}>
+          <div class="card rv-stats" role="dialog" aria-label="Game stats" onClick={(ev) => ev.stopPropagation()}>
+            <h2>Game stats</h2>
+            <ReviewSummary entries={lr.entries} />
             <DiceCard lr={lr} bot={bot.name} />
             <div class="row">
-              <button class="secondary" onClick={() => setShowDice(false)}>
+              <button class="secondary" onClick={() => setShowStats(false)}>
                 Close
               </button>
             </div>
@@ -264,7 +354,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
       )}
 
       <div class="rv-sum">
-        <ReviewSummary entries={lr.entries} compact />
+        <ReviewSummary entries={lr.entries} compact onOpen={() => setShowStats(true)} />
         {shared && <p class="rv-shared">Shared game · {lr.won ? 'won' : 'lost'} against {bot.name}</p>}
       </div>
 
@@ -275,51 +365,6 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
           </button>
         ))}
       </div>
-
-      {m ? (
-        <div class="review-text rv-info" key={`m${i}`}>
-          <div class="review-head">
-            <strong>
-              Move {i + 1} of {lr.entries.length} · rolled {m.dice[0]}-{m.dice[1]}
-            </strong>
-            <span class={`chip ${tone}`}>
-              <ToneMark tone={tone} /> {TONE_LABEL[tone]}
-            </span>
-          </div>
-          <PipLine start={e.start} opp={bot.name} />
-          {tone === 'best' ? (
-            <>
-              <p class="verdict best">
-                <ToneMark tone="best" /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
-                {alts && alts.length > 1 && m.why && <small>{m.why.replace(/^Why: /, '')}</small>}
-              </p>
-              {alts && alts.length > 1 && m.more && m.more.length > 0 && (
-                <details class="why-more">
-                  <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
-                  <WhyDetails more={m.more} />
-                </details>
-              )}
-            </>
-          ) : (
-            <>
-              <p class={`verdict ${tone}`}>
-                <ToneMark tone={tone} /> <b>You</b> <span class="mv">{show(m.played)}</span> <small>costs {chancesCost(m.loss).replace('−', '')} winning chances</small>
-              </p>
-              <p class="verdict best">
-                <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
-              </p>
-              {m.more && m.more.length > 0 && (
-                <details class="why-more">
-                  <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
-                  <WhyDetails more={m.more} />
-                </details>
-              )}
-            </>
-          )}
-        </div>
-      ) : (
-        e.kind === 'cube' && <CubeReview key={`c${i}`} e={e} i={i} n={lr.entries.length} bot={bot.name} />
-      )}
 
       <div class="boardwrap">
         <Board
@@ -339,65 +384,47 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
         />
       </div>
 
-      {alts && m && (
-        <div class="alts" key={`a${i}`}>
-          <div class="alts-head">
-            GNU Backgammon 2-ply · tap a play to see it, ▶ to watch it
-            <small class="alts-legend">Cost: winning chances given up against #1, gammons included</small>
-          </div>
-          <div class="alts-cols" aria-hidden="true">
-            <span class="rk">#</span>
-            <span class="pl">Play</span>
-            <span class="wn">Win</span>
-            <span class="ls">Cost</span>
-            <span class="go" />
-          </div>
-          <ol>
-            {alts.map((a, k) => {
-              const played = key(a.moves) === playedKey;
-              const ref = alts[0];
-              return (
-                <li style={`--k:${k}`} class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${k === sel ? ' sel' : ''}`}>
-                  <button type="button" onClick={() => setSel(k === sel ? null : k)} aria-pressed={k === sel}>
-                    <span class="rk">{k + 1}</span>
-                    <span class="pl">
-                      {show(a.moves)}
-                      {(k === 0 || played) && (
-                        <span class="tags">
-                          {k === 0 && <em class="tag best">Best</em>}
-                          {played && <em class="tag you">You</em>}
-                        </span>
-                      )}
-                    </span>
-                    <span class="wn">{pct(a.probs[0])}%</span>
-                    <span class="ls">{a === ref ? '–' : chancesCost(ref.equity - a.equity)}</span>
-                  </button>
-                  <button type="button" class={`alt-play${playing === k ? ' on' : ''}`} aria-label={`Watch play ${k + 1}`} onClick={() => (playing === k ? stopPlay() : replay(k, a.moves))}>
-                    <IconPlay size={14} />
-                  </button>
-                  {k === sel && (
-                    <div class="alt-detail">
-                      <div>
-                        Win/Gammon/BG: you {pct(a.probs[0])}/{pct(a.probs[1])}/{pct(a.probs[2])} · opp {pct(1 - a.probs[0])}/{pct(a.probs[3])}/{pct(a.probs[4])}
-                      </div>
-                      <div>{describe(a.moves)}</div>
-                      {altWhy && (
-                        <>
-                          <div class="why-line">{k === 0 ? 'Why #1 is best: ' : 'Why #1 ranks higher: '}{altWhy.headline}</div>
-                          <details class="why-more">
-                            <summary>{altWhy.theme}: the numbers</summary>
-                            <WhyDetails more={altWhy.details} />
-                          </details>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      )}
+      {/* Under the board: the plays to step through, then what the open one means. Scrolls; never shrinks the board. */}
+      <div class="rv-below" key={`b${i}`}>
+        {m ? (
+          <>
+            <div class="rv-head">
+              <strong>
+                Move {i + 1} · rolled {m.dice[0]}-{m.dice[1]}
+              </strong>
+              <span class={`chip ${tone}`}>
+                <ToneMark tone={tone} /> {TONE_LABEL[tone]}
+              </span>
+            </div>
+            {alts && alts.length > 0 && (
+              <ol class="plays" aria-label="Plays ranked by GNU Backgammon">
+                {alts.map((a, k) => {
+                  const played = key(a.moves) === playedKey;
+                  const open = k === openRow;
+                  return (
+                    <li style={`--k:${k}`} class={`${k === 0 ? 'best' : ''}${played ? ' played' : ''}${open ? ' sel' : ''}`}>
+                      <button type="button" onClick={() => (stopPlay(), setSel(k))} aria-pressed={open}>
+                        <span class="rk">{k + 1}</span>
+                        <span class="pl">{show(a.moves)}</span>
+                        {k === 0 && <em class="tag best">Best</em>}
+                        {played && <em class="tag you">You</em>}
+                        <span class="ls">{k === 0 ? '' : chancesCost(alts[0].equity - a.equity)}</span>
+                      </button>
+                      <button type="button" class={`alt-play${playing === k ? ' on' : ''}`} aria-label={`Watch play ${k + 1}`} onClick={() => (playing === k ? stopPlay() : replay(k, a.moves))}>
+                        <IconPlay size={14} />
+                      </button>
+                      {open && detail}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            {(!alts || openRow === null) && detail}
+          </>
+        ) : (
+          e.kind === 'cube' && <CubeReview key={`c${i}`} e={e} i={i} n={lr.entries.length} bot={bot.name} />
+        )}
+      </div>
 
       <nav class="actions rv-nav" aria-label="Move navigation">
         <button class="secondary" onClick={() => go(Math.max(0, i - 1))} disabled={i === 0}>
