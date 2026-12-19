@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import { lessonsIn, trackOf } from '../lessons';
+import { ARCS, LESSONS, type Arc } from '../lessons';
+import { arcDone, nextLessonId, openArcId } from '../lessons/path';
 import { progressOf, score } from '../lessons/progress';
-import type { Lesson, LessonTrack } from '../lessons/types';
+import type { Lesson } from '../lessons/types';
 import type { Profile } from '../economy';
-import { IconCheck } from './icons';
 
 /** Where a lesson stands, in words: never locked, so every state has a way in. */
 function status(l: Lesson, profile: Profile): string {
@@ -20,81 +20,107 @@ function status(l: Lesson, profile: Profile): string {
   }
 }
 
-/** How far through a lesson, 0 to 1 for the track on its tile: concept 20%, worked example 30%, quiz 50%. */
-function fraction(l: Lesson, profile: Profile): number {
-  const lp = progressOf(profile, l.id);
-  if (lp.step === 'done') return 1;
-  if (lp.step === 'concept') return 0;
-  if (lp.step === 'example') return 0.2 + 0.3 * (((lp.exampleAt ?? 0) + 1) / l.example.steps.length);
-  return 0.5 + 0.5 * (Object.keys(lp.answers).length / l.quiz.length);
+// Remembered while the app is open, so coming back from a lesson lands on the same arc.
+let lastArc: string | null = null;
+
+/** Where lesson k of n sits on an arc card's curve: a quadratic from (14,34) over (124,-6) to (234,34). */
+function dotAt(k: number, n: number): [number, number] {
+  const t = n === 1 ? 0.5 : k / (n - 1);
+  const u = 1 - t;
+  return [u * u * 14 + 2 * u * t * 124 + t * t * 234, u * u * 34 + 2 * u * t * -6 + t * t * 34];
 }
 
-// Remembered while the app is open, so coming back from a lesson lands on the same list.
-let lastTrack: LessonTrack | null = null;
+/** An arc's lessons as dots on a curve: gold up to the last finished one, the next lesson ringed. */
+function ArcCurve({ arc, profile, next }: { arc: Arc; profile: Profile; next?: string }) {
+  const n = arc.lessons.length;
+  const done = arc.lessons.map((l) => progressOf(profile, l.id).step === 'done');
+  const last = done.lastIndexOf(true);
+  const t = n === 1 ? 0.5 : last / (n - 1);
+  // The gold overlay is the same curve, cut at the last finished dot (a quadratic split at t keeps its shape).
+  const [ex, ey] = last >= 0 ? dotAt(last, n) : [14, 34];
+  const cx = 14 + t * (124 - 14);
+  const cy = 34 + t * (-6 - 34);
+  return (
+    <svg class="ls-curve" viewBox="0 0 248 40" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+      <path class="ls-curve-way" d="M14 34 Q124 -6 234 34" />
+      {last > 0 && <path class="ls-curve-done" d={`M14 34 Q${cx} ${cy} ${ex} ${ey}`} />}
+      {arc.lessons.map((l, k) => {
+        const [x, y] = dotAt(k, n);
+        return <circle class={done[k] ? 'is-done' : l.id === next ? 'is-next' : ''} cx={x} cy={y} r={l.id === next ? 8 : 6} />;
+      })}
+    </svg>
+  );
+}
 
-const INTRO: Record<LessonTrack, string> = {
-  basic: 'Each lesson is a short card, a worked example you step through, then a few questions checked by GNU Backgammon. All free, all open.',
-  advanced: 'Checker-play principles from Bill Robertie\'s Modern Backgammon (efficiency, connectivity, non-commitment, robustness), then ideas from Robin Clay\'s Backgammon Winning Strategies. The explanations and positions are our own, checked by GNU Backgammon.',
-};
-
-/** The Learn tab: free lessons that teach first and quiz after, in a Basics and an Advanced list. Every lesson is open from the start. */
+/** The Learn tab: one path of six arcs, as cards. The arc you're in is open; every lesson is open from the start. */
 export function LessonList({ profile, openLesson }: { profile: Profile; openLesson: (id: string) => void }) {
-  const [track, setTrack] = useState<LessonTrack>(lastTrack ?? 'basic');
-  const pick = (t: LessonTrack) => setTrack((lastTrack = t));
+  const [open, setOpen] = useState<string>(lastArc ?? openArcId(profile));
+  const pick = (id: string) => setOpen((lastArc = id));
+  const next = nextLessonId(profile);
+  const nextArc = ARCS.findIndex((a) => a.lessons.some((l) => l.id === next));
+  const doneCount = LESSONS.filter((l) => progressOf(profile, l.id).step === 'done').length;
   return (
     <>
-      <div class="segmented" role="tablist" aria-label="Lesson level">
-        {(['basic', 'advanced'] as const).map((t) => (
-          <button role="tab" aria-selected={track === t} class={track === t ? 'on' : ''} onClick={() => pick(t)}>
-            {t === 'basic' ? 'Basics' : 'Advanced'}
-          </button>
-        ))}
+      <div class="ls-course" style={`--p:${doneCount / LESSONS.length}`}>
+        <p>
+          <strong>
+            {doneCount} of {LESSONS.length}
+          </strong>{' '}
+          lessons done
+        </p>
+        <span class="ls-course-bar" aria-hidden="true">
+          <i />
+        </span>
       </div>
-      <p class="fine">{INTRO[track]}</p>
-      {(() => {
-        const list = lessonsIn(track);
-        const isDone = (l: Lesson) => progressOf(profile, l.id).step === 'done';
-        const doneCount = list.filter(isDone).length;
-        const nextId = list.find((l) => !isDone(l))?.id;
+      <p class="fine">Six arcs, from your first moves to thinking like a pro. Every lesson is open; the ringed one is next.</p>
+      {ARCS.map((arc, i) => {
+        const isOpen = arc.id === open;
+        const d = arcDone(arc, profile);
+        const complete = d === arc.lessons.length;
+        const ahead = nextArc >= 0 && i > nextArc;
         return (
-          <>
-            <div class="ls-course" style={`--p:${list.length ? doneCount / list.length : 0}`}>
-              <p>
-                <strong>
-                  {doneCount} of {list.length}
-                </strong>{' '}
-                lessons done
-              </p>
-              <span class="ls-course-bar" aria-hidden="true">
-                <i />
+          <section class={`ls-arc${isOpen ? ' is-open' : ''}${complete ? ' is-complete' : ''}${ahead ? ' is-ahead' : ''}`}>
+            <button class="ls-arc-head" aria-expanded={isOpen} onClick={() => pick(arc.id)}>
+              <span class="ls-arc-top">
+                <span class="ls-arc-name">
+                  <small>Arc {i + 1}</small>
+                  <strong>{arc.title}</strong>
+                </span>
+                <span class="ls-arc-count">
+                  {d} of {arc.lessons.length}
+                </span>
               </span>
-            </div>
-            {list.map((l, i) => {
-              const done = isDone(l);
-              return (
-                <button
-                  class={`tile ls-node${done ? ' is-done' : ''}${l.id === nextId ? ' is-next' : ''}`}
-                  style={`--f:${fraction(l, profile)}`}
-                  onClick={() => {
-                    lastTrack = trackOf(l);
-                    openLesson(l.id);
-                  }}
-                >
-                  <span class="tile-icon">{done ? <IconCheck size={24} /> : <span class="ls-num" aria-hidden="true">{i + 1}</span>}</span>
-                  <span class="tile-main">
-                    <strong>{l.title}</strong>
-                    <small>{status(l, profile)}</small>
-                    <span class="ls-track" aria-hidden="true">
-                      <i />
-                    </span>
-                  </span>
-                  <span class="tile-side">{done ? 'Replay ›' : progressOf(profile, l.id).step === 'concept' ? 'Start ›' : 'Continue ›'}</span>
-                </button>
-              );
-            })}
-          </>
+              <ArcCurve arc={arc} profile={profile} next={next} />
+            </button>
+            {isOpen && (
+              <div class="ls-arc-body">
+                {arc.lessons.map((l) => {
+                  const lp = progressOf(profile, l.id);
+                  const done = lp.step === 'done';
+                  const isNext = l.id === next;
+                  return (
+                    <button
+                      class={`ls-row${done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`}
+                      onClick={() => {
+                        lastArc = arc.id;
+                        openLesson(l.id);
+                      }}
+                    >
+                      <span class="ls-dot" aria-hidden="true" />
+                      <span class="ls-row-main">
+                        <strong>{l.title}</strong>
+                        <small>{status(l, profile)}</small>
+                      </span>
+                      {isNext ? <span class="ls-start">{lp.step === 'concept' && !Object.keys(lp.answers).length ? 'Start' : 'Continue'}</span> : <span class="ls-side">{done ? 'Replay ›' : lp.step === 'concept' ? 'Start ›' : 'Continue ›'}</span>}
+                    </button>
+                  );
+                })}
+                {arc.credit && <p class="fine ls-credit">{arc.credit}</p>}
+              </div>
+            )}
+          </section>
         );
-      })()}
+      })}
     </>
   );
 }

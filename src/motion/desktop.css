@@ -25,7 +25,7 @@
   }
   .tab-body > *, .tab-pane > * { grid-column: 1 / -1; }
   /* Tables and lessons are the lists that sit in two columns; single actions (Blunder log, Train, Open) keep the full row. */
-  .tab-body > .tile.venue, .tab-pane > .tile.venue, .tab-body > .tile.ls-node, .tab-pane > .tile.ls-node { grid-column: auto; }
+  .tab-body > .tile.venue, .tab-pane > .tile.venue, .tab-body > .ls-arc, .tab-pane > .ls-arc { grid-column: auto; }
 }
 @media (min-width: 1200px) and (min-height: 600px) {
   .lobby { max-width: 1040px; }

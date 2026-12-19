@@ -4,7 +4,8 @@ import { applyStep, Move, Position, positionKey } from '../engine/board';
 import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, startTurn, Turn, turnComplete, uniquePlays, undoLast } from '../engine/moves';
 import { parseIds } from '../engine/ids';
 import type { Profile } from '../economy';
-import { LESSONS, lessonsIn, trackOf } from '../lessons';
+import { LESSONS } from '../lessons';
+import { lessonAfter } from '../lessons/path';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
 import { Graded, parseItem } from '../lessons/grade';
 import { notate, parseStep, readablePlay, readableText } from '../lessons/notation';
@@ -133,8 +134,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
 
   if (stage === 'summary') {
     const perfect = score(lp) === total;
-    const same = lessonsIn(trackOf(lesson)); // "Next lesson" stays within Basics or Advanced
-    const next = same[same.findIndex((l) => l.id === id) + 1];
+    const next = lessonAfter(id); // "Next lesson" follows the whole path, into the next arc
     return (
       <div class="blog ls">
         {header}
