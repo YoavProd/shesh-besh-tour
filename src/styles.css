@@ -2385,7 +2385,7 @@ button.ls-speak.on { background: var(--gold); color: var(--bg, #000); }
 .ls-term { font-style: italic; color: var(--accent); }
 .ls-before { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: calc(14px * var(--fs, 1)); line-height: 1.4; color: var(--muted); }
 button.ls-before-go { display: inline; min-height: 0; padding: 6px 0; background: none; border: 0; box-shadow: none; font: inherit; text-align: left; color: var(--accent); text-decoration: underline; cursor: pointer; }
-.ls-takeaway { max-width: 26em; margin: 0 auto; font-family: var(--font-display); font-size: calc(21px * var(--fs, 1)); line-height: 1.25; text-align: center; text-wrap: balance; color: var(--ink); }
+.ls-done .ls-takeaway { max-width: 26em; margin: 4px auto 10px; font-family: var(--font-display); font-size: calc(21px * var(--fs, 1)); line-height: 1.25; text-align: center; text-wrap: balance; color: var(--ink); }
 .ls-count { margin: 0 0 4px; font-size: calc(12px * var(--fs, 1)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ls-text .dr-q { margin: 2px 0 8px; }
 .ls-opts button { min-height: 48px; }

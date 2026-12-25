@@ -216,7 +216,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
             <p class="ls-before">
               This uses {listed(before.words)} from earlier lessons.{' '}
               <button class="ls-before-go" onClick={() => onOpen(before.first!.id)}>
-                Start with {before.first.title}
+                Start with “{before.first.title}”
               </button>
             </p>
           )}
