@@ -32,9 +32,9 @@ export const racePipCount: Lesson = {
     {
       kind: 'checker',
       // You trail 138 to 101.
-      xgid: 'XGID=-----CD-C---bC---cBdcc----:0:0:1:62:0:0:0:0:10',
-      best: '13/7 6/4',
-      why: 'You need 138 steps and they need 101, so you will not win by running. Keep your two back checkers on your 18 point, where they may still get a shot, and move the others. You win about 25 games in 100; running with a back checker wins 14.',
+      xgid: 'XGID=-----CD-C---bC---cBdcc----:0:0:1:43:0:0:0:0:10',
+      best: '8/4 6/3',
+      why: 'You need 138 steps and they need 101, so you will not win by running. Keep your two back checkers on your 18 point to wait for a shot, and start filling your empty home points: if you do hit, it will be harder for them to come in. You win about 25 games in 100; moving a back checker wins 17 at most.',
     },
     {
       kind: 'checker',

@@ -8,7 +8,7 @@ export const openingReplies2: Lesson = {
   themes: ['opening', 'doubles', 'replies'],
   concept: {
     text: "Doubles give you four moves, so use them to do two good things at once. One favourite is an _anchor_: two of your checkers together in their home board. It can't be hit, and it gives you a safe place to land. Without doubles, see if a back checker can run far enough to hit.",
-    // They opened 3-1 (6/5 8/5, making their 5 point); the empty point on your 5 is the prize.
+    // They opened 3-1 (6/5 8/5, making their 5 point). Your two back checkers are the anchor in the text.
     xgid: 'XGID=-b----E-C---eE---b-db---B-:0:0:1:00:0:0:0:0:10',
     highlight: [24],
   },
