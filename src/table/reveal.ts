@@ -9,7 +9,7 @@ import type { BlunderOfDay, DailyResult, RankRow, Reveal, Split, SplitSide, Tabl
 const EVEN = 0.02;
 
 /** The position after the human (player 0) plays `moves` from `start`; null when the moves don't apply there. */
-export function applyMoves(start: Position, moves: Move[]): Position | null {
+function applyMoves(start: Position, moves: Move[]): Position | null {
   let pos = start;
   for (const m of moves) {
     if (!canStep(pos, 0, m.from, m.die)) return null;
@@ -31,7 +31,7 @@ const sortedDice = (d: [number, number]) => [...d].sort((x, y) => x - y).join(',
 const cubeWin = (e: CubeEntry): number | null => (typeof e.d?.win === 'number' ? (e.doubler === 0 ? e.d.win : 1 - e.d.win) : null);
 
 /** The correct cube action, as the player would have said it. */
-export function correctCube(e: CubeEntry): CubeEntry['action'] {
+function correctCube(e: CubeEntry): CubeEntry['action'] {
   if (e.action === 'take' || e.action === 'pass') return e.d.dt > 1 ? 'pass' : 'take';
   return e.d.proper === 'double, take' || e.d.proper === 'double, pass' ? 'double' : 'no double';
 }
@@ -85,7 +85,7 @@ export function firstSplit(a: { id: TableIdentity; result: DailyResult }, b: { i
 }
 
 /** A short stamp for the worst decision of the day. */
-export function blunderCaption(e: ReviewEntry): string {
+function blunderCaption(e: ReviewEntry): string {
   if (isCube(e)) {
     switch (e.action) {
       case 'pass':
@@ -159,7 +159,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** 'Thu 18 Dec' for '2026-12-18'. */
-export function dayLabel(day: string): string {
+function dayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d));
   return Number.isNaN(t.getTime()) ? day : `${DAYS[t.getUTCDay()]} ${d} ${MONTHS[m - 1]}`;

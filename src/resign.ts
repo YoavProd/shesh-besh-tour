@@ -60,7 +60,7 @@ export function botValueOfPlayingOn(human: Probs, ctx: ResignCtx): number {
 }
 
 /** The bot's chance of winning the match after `winner` takes `points` more. Player 0 is the human. */
-export function botMatchEquity(ctx: ResignCtx, winner: 0 | 1, points: number): number {
+function botMatchEquity(ctx: ResignCtx, winner: 0 | 1, points: number): number {
   const s = [...ctx.match.score];
   s[winner] += points;
   const post = ctx.match.crawford || ctx.match.crawfordDone;
@@ -68,7 +68,7 @@ export function botMatchEquity(ctx: ResignCtx, winner: 0 | 1, points: number): n
 }
 
 /** How far each level can misjudge a resignation, in points (the weakest accepts or refuses almost at random). */
-export const RESIGN_NOISE: Record<Level, number> = { 1: 0.8, 2: 0.4, 3: 0.15, 4: 0 };
+const RESIGN_NOISE: Record<Level, number> = { 1: 0.8, 2: 0.4, 3: 0.15, 4: 0 };
 /** One point of money equity is worth about this much match equity at typical scores. */
 const POINT_AS_MATCH_EQUITY = 0.1;
 
@@ -81,7 +81,7 @@ export function botAcceptsResign(level: Level, human: Probs, offer: ResignOffer,
 }
 
 /** Below this chance of winning, a bot on roll considers resigning (it never resigns a game it can still win). */
-export const BOT_RESIGN_MAX_WIN = 0.005;
+const BOT_RESIGN_MAX_WIN = 0.005;
 /** A worse result counts as "still possible" above this chance, so the bot resigns at the level that covers it. */
 const STILL_POSSIBLE = 0.05;
 

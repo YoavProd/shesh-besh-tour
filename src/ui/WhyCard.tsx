@@ -61,6 +61,17 @@ export function WhyCard({ ex, title, onClose }: { ex: Explanation; title: string
 }
 
 /** The numbers behind a stored explanation, for the review screen. Rows rise in one after another when opened. */
+/** The closed "The numbers" disclosure under a move's one-line reason. */
+export function TheNumbers({ theme, more }: { theme?: string; more?: string[] }) {
+  if (!more?.length) return null;
+  return (
+    <details class="why-more">
+      <summary>{theme ? `${theme}: the numbers` : 'The numbers'}</summary>
+      <WhyDetails more={more} />
+    </details>
+  );
+}
+
 export function WhyDetails({ more }: { more: string[] }) {
   return (
     <ul class="why-list inline">

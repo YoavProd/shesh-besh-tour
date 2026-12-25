@@ -59,7 +59,7 @@ export function median(xs: number[]): number | null {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-export interface PrSummary {
+interface PrSummary {
   games: number;
   wins: number;
   /** Rated decisions (checker plays and cube decisions). */

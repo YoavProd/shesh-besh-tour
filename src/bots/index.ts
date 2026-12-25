@@ -17,7 +17,7 @@ function rearmost(s: Position, p: Player): number {
   return 0;
 }
 
-export const inContact = (s: Position, p: Player) => rearmost(s, p) + rearmost(s, other(p)) > 25;
+const inContact = (s: Position, p: Player) => rearmost(s, p) + rearmost(s, other(p)) > 25;
 
 /** Positional score for one side (higher = better for p). */
 function sideScore(s: Position, p: Player): number {
@@ -50,7 +50,7 @@ function sideScore(s: Position, p: Player): number {
 }
 
 /** Static evaluation from p's point of view, in rough pip units. */
-export function evaluate(s: Position, p: Player): number {
+function evaluate(s: Position, p: Player): number {
   const q = other(p);
   if (s.off[p] === 15) return 1000;
   if (s.off[q] === 15) return -1000;
@@ -61,7 +61,7 @@ export function evaluate(s: Position, p: Player): number {
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Rough chance that p wins, with p about to roll. Good enough for cube decisions. */
-export function winProb(s: Position, p: Player): number {
+function winProb(s: Position, p: Player): number {
   const q = other(p);
   if (!inContact(s, p)) {
     const mine = pipCount(s, p);
@@ -113,7 +113,7 @@ export function choosePlay(level: Level, s: Position, p: Player, dice: [number, 
 }
 
 /** Match context for cube decisions; without it (or in a money game) the money thresholds apply. */
-export interface CubeCtx {
+interface CubeCtx {
   match: MatchState;
   cube: Cube;
   met?: MetId;

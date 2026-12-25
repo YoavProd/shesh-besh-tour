@@ -4,7 +4,7 @@ import type { DailyResult, DayKey, TableRef, TableSeat } from '../../table/types
 import { IconDice, IconShare } from '../icons';
 import { Seal, Seat, dayLabel, resultLabel, timeLabel } from './parts';
 
-export interface TableHomeProps {
+interface TableHomeProps {
   /** The table shown (null = you sit at no table yet: the solo path). */
   table: TableRef | null;
   /** Every table you sit at, for the switcher. */

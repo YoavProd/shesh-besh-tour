@@ -96,34 +96,34 @@ export const IconMedal = line(
     <path d="M16 3h-3l-1 6" />
   </>,
 );
-export const IconCup = line(
+const IconCup = line(
   <>
     <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z" />
     <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" />
     <path d="M4 21h13" />
   </>,
 );
-export const IconBall = line(
+const IconBall = line(
   <>
     <circle cx="12" cy="12" r="8.5" />
     <circle cx="12" cy="12" r="3" />
   </>,
 );
-export const IconSpade = line(
+const IconSpade = line(
   <>
     <path d="M12 3C9 6.5 5 9 5 13.5A3.5 3.5 0 0 0 12 15a3.5 3.5 0 0 0 7-1.5C19 9 15 6.5 12 3z" />
     <path d="M10 21h4" />
     <path d="M12 15v6" />
   </>,
 );
-export const IconGem = line(
+const IconGem = line(
   <>
     <path d="M7 4h10l4 5-9 11L3 9z" />
     <path d="M3 9h18" />
     <path d="M9 4l3 5 3-5" />
   </>,
 );
-export const IconSprout = line(
+const IconSprout = line(
   <>
     <path d="M12 21v-9" />
     <path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7z" />
@@ -136,7 +136,7 @@ export const IconUser = line(
     <path d="M4 21a8 8 0 0 1 16 0" />
   </>,
 );
-export const IconTarget = line(
+const IconTarget = line(
   <>
     <circle cx="12" cy="12" r="8.5" />
     <circle cx="12" cy="12" r="4.5" />
@@ -191,14 +191,14 @@ export const IconFlag = line(
     <path d="M5 4h12l-2.5 4L17 12H5" />
   </>,
 );
-export const IconGlobe = line(
+const IconGlobe = line(
   <>
     <circle cx="12" cy="12" r="8.5" />
     <ellipse cx="12" cy="12" rx="3.5" ry="8.5" />
     <path d="M3.5 12h17" />
   </>,
 );
-export const IconCrown = line(
+const IconCrown = line(
   <>
     <path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" />
     <path d="M4 20.5h16" />

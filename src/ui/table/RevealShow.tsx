@@ -12,7 +12,7 @@ import { IconChevronRight, IconPlay, IconShare } from '../icons';
 import { PlayerMark, dayLabel, houseOf, resultLabel } from './parts';
 import { drawPoster, splitParts } from './poster';
 
-export interface RevealShowProps {
+interface RevealShowProps {
   reveal: Reveal;
   tableName: string;
   /** The table's invite link for the share message (solo: the app's own address). */
@@ -36,7 +36,7 @@ const noop = () => {};
 const lineupMs = (rows: number) => 3500 + rows * 700;
 
 /** The engine's reason without raw equity numbers: "(0.009)" goes, "only 0.009 better" reads "only slightly better". */
-export const plainWhy = (why: string) =>
+const plainWhy = (why: string) =>
   why
     .replace(/^Why: /, '')
     .replace(/\s*\(\s*[+−-]?\d*\.\d+\s*\)/g, '')

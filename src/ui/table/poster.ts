@@ -5,7 +5,7 @@ import { dayLabel, houseOf, resultLabel } from './parts';
 const cubeVerb: Record<NonNullable<SplitSide['action']>, string> = { double: 'doubled', 'no double': 'held the cube', take: 'took', pass: 'passed' };
 
 /** A sentence in pieces: plain text, and player names kept apart so the screen can isolate each one (<bdi>) for Hebrew. */
-export type SentencePart = string | { name: string };
+type SentencePart = string | { name: string };
 
 /** "Split at move 7: Abba played 13/7 8/7, you played 24/18. Abba was right." From the viewer's side (`myId` reads as "you"). */
 export function splitParts(h: Split, myId: string): SentencePart[] {

@@ -6,7 +6,7 @@ import { LEVEL_NAMES, TABLE_LENGTHS, TABLES } from '../economy';
 import { fmt } from './GameScreen';
 import { levelIcon } from './icons';
 
-export const LEVEL_BLURB = ['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'];
+const LEVEL_BLURB = ['', 'Gentle, makes mistakes', 'Solid club player', 'Sharp and tactical', 'Looks ahead, rarely errs'];
 
 /** A game set up from the lobby: a training level, or a competitive table. */
 export type Setup = { kind: 'train'; level: Level } | { kind: 'table'; id: string };

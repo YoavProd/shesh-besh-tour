@@ -30,7 +30,7 @@ export async function shareReview(lr: LastReview, f: Fetch = fetch): Promise<str
   return shareLink(id);
 }
 
-export const shareLink = (id: string): string => {
+const shareLink = (id: string): string => {
   const base = Capacitor.isNativePlatform() || typeof location === 'undefined' ? WEB_URL : location.origin + location.pathname;
   return `${base}?${PARAM}=${id}`;
 };

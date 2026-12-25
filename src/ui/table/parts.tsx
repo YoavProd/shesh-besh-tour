@@ -25,7 +25,7 @@ export const resultLabel = (won: boolean, points: number) => (won ? `Won +${Math
 export const houseOf = (id: string): Bot => BOTS.find((b) => b.id === id) ?? { id, name: 'The House', initial: 'H', level: 1, line: '' };
 
 /** First letter of a name, for the ivory monogram. */
-export const initialOf = (name: string) => (name.trim().charAt(0) || '?').toUpperCase();
+const initialOf = (name: string) => (name.trim().charAt(0) || '?').toUpperCase();
 
 /** A player's monogram: an ivory checker (the House is the ebony one, the app's usual bot avatar). */
 export function PlayerMark({ name, you = false, small = false }: { name: string; you?: boolean; small?: boolean }) {

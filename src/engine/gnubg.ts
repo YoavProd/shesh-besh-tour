@@ -17,7 +17,7 @@
 import { CHECKERS, other, own, Player, Position, positionKey } from './board';
 import { legalPlays, Play, uniquePlays } from './moves';
 
-export type GBoard = [number[], number[]];
+type GBoard = [number[], number[]];
 type Outputs = [number, number, number, number, number]; // win, win g, win bg, lose g, lose bg
 
 interface Net {
@@ -494,9 +494,9 @@ function raceInputs(g: GBoard): Float64Array {
 
 // ---- classification, terminal positions and sanity checks -------------------
 
-export type PosClass = 'over' | 'race' | 'crashed' | 'contact';
+type PosClass = 'over' | 'race' | 'crashed' | 'contact';
 
-export function classify(g: GBoard): PosClass {
+function classify(g: GBoard): PosClass {
   let nOppBack: number;
   let nBack: number;
   for (nOppBack = 24; nOppBack >= 0; --nOppBack) if (g[0][nOppBack]) break;
@@ -603,7 +603,7 @@ export function evaluate(g: GBoard): Outputs {
 // ---- cubeful money equity (Janowski), as in gnubg's 0-ply hint ---------------
 
 /** Cube relative to the side on roll. */
-export type CubeSide = 'centre' | 'mine' | 'theirs';
+type CubeSide = 'centre' | 'mine' | 'theirs';
 
 const utility = (o: Outputs) => o[0] * 2 - 1 + (o[1] - o[3]) + (o[2] - o[4]);
 

@@ -46,6 +46,7 @@ import { sfx } from '../sound';
 import { track } from '../analytics';
 import { autoFinishable, maxBearOff } from '../autoFinish';
 import { Board, DiceView, Flight, lift, topSpot } from './Board';
+import { moveInput } from './moveInput';
 import {
   Glyph,
   IconBook,
@@ -89,7 +90,7 @@ interface Card {
   links?: { label: string; run: () => void }[];
 }
 
-export interface GameProps {
+interface GameProps {
   profile: Profile;
   update: (fn: (p: Profile) => Profile) => Profile;
   onExit: (tab?: 'play' | 'tour') => void;
@@ -949,23 +950,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
     setPhase('move');
   };
 
-  const onTap = (pip: number | null) => {
-    if (phase !== 'move' || !turn) return;
-    if (pip !== null && selected !== null && dests.has(pip)) return playPath(dests.get(pip)!, true);
-    if (pip !== null && movable.includes(pip)) {
-      const d = destinations(turn, pip);
-      if (d.size === 1) return playPath([...d.values()][0], true);
-      return setSelected(pip === selected ? null : pip);
-    }
-    setSelected(null);
-  };
-
-  const onDrop = (from: number, to: number | null) => {
-    if (phase !== 'move' || !turn) return;
-    const d = destinations(turn, from);
-    if (to !== null && d.has(to)) return playPath(d.get(to)!, false);
-    setSelected(from); // show where it can go instead
-  };
+  const { onTap, onDrop } = moveInput({ turn, active: phase === 'move', selected, setSelected, movable, dests, play: playPath });
 
   /** Take back the last choice (with any forced steps played after it), or the whole turn when `all`. */
   const undo = (all = false) => {

@@ -26,7 +26,7 @@ export interface Remote {
 }
 
 /** What this device knows about its link to an account (localStorage `sbt.sync.v1`). */
-export interface SyncMeta {
+interface SyncMeta {
   userId: string;
   /** The cloud rev this device's copy was last equal to. */
   rev: number;
@@ -45,7 +45,7 @@ export interface Summary {
   at: number | null;
 }
 
-export type Decision =
+type Decision =
   | { kind: 'same' }
   /** No cloud copy yet (or an empty one): this device's progress becomes the account's. */
   | { kind: 'upload'; force: boolean }
@@ -61,7 +61,7 @@ export function isFresh(p: Profile): boolean {
   return !p.tutorialDone && !p.game && p.stats.games === 0 && !p.lastReview && Object.keys(p.lessons ?? {}).length === 0 && Object.keys(p.daily ?? {}).length === 0;
 }
 
-export function summarize(p: Profile, at: number | null): Summary {
+function summarize(p: Profile, at: number | null): Summary {
   return {
     coins: p.coins,
     games: p.stats.games,
@@ -107,7 +107,7 @@ export interface SyncStatus {
   };
 }
 
-export interface SyncDeps {
+interface SyncDeps {
   remote: Remote;
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   now: () => number;
@@ -288,5 +288,3 @@ export function createSync(d: SyncDeps) {
     },
   };
 }
-
-export type Sync = ReturnType<typeof createSync>;
