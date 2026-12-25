@@ -382,10 +382,23 @@ export function Board(props: BoardProps) {
           }
         }}
       >
-        <rect x={cx - CONFIRM_W / 2} y={MID - CONFIRM_H / 2} width={CONFIRM_W} height={CONFIRM_H} rx={CONFIRM_H / 2} />
-        <text x={cx} y={MID} text-anchor="middle" dominant-baseline="central">
-          CONFIRM
-        </text>
+        <defs>
+          <linearGradient id="confirm-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style={{ stopColor: 'var(--gold-hi)' }} />
+            <stop offset="0.5" style={{ stopColor: 'var(--gold)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--gold-lo)' }} />
+          </linearGradient>
+        </defs>
+        {/* halo that breathes, the raised lip, then the face: it reads as a button you press, not a label */}
+        <rect class="halo" x={cx - CONFIRM_W / 2} y={MID - CONFIRM_H / 2} width={CONFIRM_W} height={CONFIRM_H} rx={12} />
+        <rect class="lip" x={cx - CONFIRM_W / 2} y={MID - CONFIRM_H / 2 + 3} width={CONFIRM_W} height={CONFIRM_H - 1} rx={12} />
+        <g class="face">
+          <rect x={cx - CONFIRM_W / 2} y={MID - CONFIRM_H / 2 - 1} width={CONFIRM_W} height={CONFIRM_H - 1} rx={12} />
+          <text x={cx} y={MID - 1.5} text-anchor="middle" dominant-baseline="central">
+            <tspan class="tick">✓</tspan>
+            <tspan dx="5">CONFIRM</tspan>
+          </text>
+        </g>
       </g>,
     );
   } else if (dice) {
