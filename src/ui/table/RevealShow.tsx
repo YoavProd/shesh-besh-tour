@@ -74,7 +74,8 @@ export function RevealShow({ reveal, tableName, link, mirror, onReplaySplit, onS
   const skip = () => setK(steps.length - 1);
 
   // Only the lineup moves on by itself (never with reduced motion or once paused); the split and the blunder wait to be read.
-  const auto = step === 'lineup' && !still;
+  // A lineup that offers Retry stays put.
+  const auto = step === 'lineup' && !still && status !== 'offline' && status !== 'unposted';
   useEffect(() => {
     if (!auto || paused) return;
     const t = setTimeout(next, lineupMs(reveal.ranking.length));

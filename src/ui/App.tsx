@@ -39,6 +39,8 @@ const BUSY = 'Finish your current game first.';
 const SOLO: TableIdentity = { playerId: 'me', name: 'You' };
 const inviteText = (tableName: string) => `I saved you a seat at ${tableName || 'my table'}. Same dice for everyone today, one game, then we see who played them better:`;
 
+const scoreOf = (r: DailyResult) => `${r.accuracy ?? '–'}${r.resigned ? ' (resigned)' : ''}`;
+
 const WELCOMED = 'sbt.welcome';
 /** A brand-new install: nothing saved yet (checked before the first save). */
 const isFirstLaunch = () => {
@@ -336,7 +338,7 @@ export function App() {
     // Past days: today's members weren't necessarily at the table then.
     setReveal(r.day === today ? built : { ...built, waiting: [] });
     setRevealStatus(status);
-    if (code) updateTables((x) => markSeen(x, r.day, code, built.ranking.filter((row) => !row.you).map((row) => row.playerId)));
+    if (code && status === 'ok') updateTables((x) => markSeen(x, r.day, code, built.ranking.filter((row) => !row.you).map((row) => row.playerId)));
     track('reveal_viewed', { solo: !code, offline: status === 'offline' });
   };
 
@@ -442,7 +444,7 @@ export function App() {
   const theirsBefore = yesterdaySeats.filter((s) => s.playerId !== tables.identity?.playerId && s.result);
   const yesterdayLine =
     mineBefore && theirsBefore.length
-      ? [...theirsBefore.map((s) => `${s.name} ${s.result!.accuracy ?? '–'}`), `You ${mineBefore.accuracy ?? '–'}`].join(' · ')
+      ? [...theirsBefore.map((s) => `${s.name} ${scoreOf(s.result!)}`), `You ${scoreOf(mineBefore)}`].join(' · ')
       : null;
   const seenToday = tables.seen?.[`${today}|${tables.current}`];
   const news = seenToday && Array.isArray(seats) ? seats.filter((s) => s.playedAt !== null && s.playerId !== tables.identity?.playerId && !seenToday.includes(s.playerId)).map((s) => s.name) : [];

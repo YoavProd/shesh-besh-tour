@@ -26,7 +26,7 @@ export function saveDailyGame(g: GameSave | null): void {
 /** A daily game found in the profile (an older version saved it there) moves to its own slot. */
 export function takeDaily(p: Profile): Profile {
   if (p.game?.ctx.type !== 'daily') return p;
-  saveDailyGame(p.game);
+  if (!loadDailyGame()) saveDailyGame(p.game); // an older cloud copy must not roll back the game in the slot
   return { ...p, game: null };
 }
 
