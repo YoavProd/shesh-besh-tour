@@ -1,5 +1,5 @@
 /** Sending things out of the app: the system share sheet when there is one, else WhatsApp, else the clipboard. */
-export type ShareOutcome = 'shared' | 'whatsapp' | 'copied' | 'cancelled';
+type ShareOutcome = 'shared' | 'whatsapp' | 'copied' | 'cancelled';
 
 /** The wa.me link that opens WhatsApp with the message typed in (the link goes inside the text). */
 export const whatsappUrl = (text: string, url: string) => `https://wa.me/?text=${encodeURIComponent(withLink(text, url))}`;

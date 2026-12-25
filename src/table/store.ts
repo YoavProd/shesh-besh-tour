@@ -7,18 +7,18 @@ import type { DailyResult, DayKey, TableIdentity, TableRef, TableState } from '.
 export const TABLE_KEY = 'sbt.table.v1';
 
 /** The code alphabet: no 0/O, 1/I/l. */
-export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 export const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{8}$/;
-export const NAME_MAX = 20;
+const NAME_MAX = 20;
 const TABLE_NAME_MAX = 40;
 /** Days of played games and pending posts kept on the device. */
-export const KEEP_DAYS = 30;
+const KEEP_DAYS = 30;
 const P_TABLE = 'table';
 const P_NAME = 'tn';
 const P_BY = 'by';
 /** An invite you were sent but haven't taken yet ("Not now", or the app closed on the join card). */
 export const INVITE_KEY = 'sbt.table.invite.v1';
-export const DEFAULT_TABLE_NAME = 'The Table';
+const DEFAULT_TABLE_NAME = 'The Table';
 
 const empty = (): TableState => ({ identity: null, tables: [], current: null, played: {}, pending: {} });
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -70,7 +70,7 @@ function uuid(): string {
 }
 
 /** A display name as tables store it: trimmed, at most 20 characters. */
-export const cleanName = (name: string): string => name.trim().slice(0, NAME_MAX).trim();
+const cleanName = (name: string): string => name.trim().slice(0, NAME_MAX).trim();
 
 /** A new random identity with this name (trimmed, at most 20 characters). */
 export function newIdentity(name: string): TableIdentity {

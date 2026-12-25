@@ -25,7 +25,7 @@ export function cubeQuestion(s: IdState): string {
   return s.cube.owner === null ? `${turn} The cube is in the middle. Double or not?` : `${turn} You own the cube, on ${s.cube.value}. Redouble or not?`;
 }
 
-export type CubeAnswer = 'double' | 'no double' | 'take' | 'pass';
+type CubeAnswer = 'double' | 'no double' | 'take' | 'pass';
 
 /** The position an item describes; throws if its XGID is unreadable or doesn't fit its kind. */
 export function parseItem(item: QuizItem): IdState {

@@ -40,7 +40,7 @@ function click(at: number, vol: number) {
   src.start(a.currentTime + at);
 }
 
-export type Sfx = 'roll' | 'move' | 'hit' | 'win' | 'lose' | 'coin';
+type Sfx = 'roll' | 'move' | 'hit' | 'win' | 'lose' | 'coin';
 
 export function sfx(name: Sfx) {
   if (!enabled) return;

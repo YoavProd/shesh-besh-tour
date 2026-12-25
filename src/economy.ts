@@ -61,7 +61,7 @@ export const BOTS: Bot[] = [
 export const botById = (id: string) => BOTS.find((b) => b.id === id)!;
 export const LEVEL_NAMES = ['', 'Rookie', 'Regular', 'Shark', 'Grandmaster'];
 
-export interface Table {
+interface Table {
   id: string;
   name: string;
   stake: number;
@@ -76,7 +76,7 @@ export const TABLES: Table[] = [
   { id: 'high', name: 'High Roller', stake: 1000, level: 4, unlock: 50000 },
 ];
 
-export interface Tier {
+interface Tier {
   id: string;
   name: string;
   fee: number;
@@ -190,7 +190,7 @@ export const newGame = (ctx: GameCtx, botId: string, length: number, seed: strin
 });
 
 /** Saves from before verifiable dice have no seed: give them a fresh one (their dice so far can't be reproduced). */
-export const withSeed = (g: GameSave | null): GameSave | null =>
+const withSeed = (g: GameSave | null): GameSave | null =>
   g && typeof g.seed !== 'string' ? { ...g, seed: makeSeed(), diceVersion: DICE_VERSION, used: 0, rollLog: [] } : g;
 
 export interface Champ {

@@ -209,7 +209,7 @@ export interface HabitStat {
   trend: 'down' | 'up' | 'flat' | null;
 }
 
-export interface CoachNotes {
+interface CoachNotes {
   /** Games in the current window. */
   games: number;
   /** Games in the window before it (0 = no trend yet). */

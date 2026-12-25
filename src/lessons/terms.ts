@@ -1,6 +1,6 @@
 import type { Lesson } from './types';
 
-export interface Term {
+interface Term {
   key: string;
   /** Every way the word shows up in lesson copy; the first is the one shown on its own. */
   forms: string[];

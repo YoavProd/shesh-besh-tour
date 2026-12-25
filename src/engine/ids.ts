@@ -132,7 +132,7 @@ export function matchId(s: IdState): string {
   return toBase64(bytes, 12);
 }
 
-export type MatchPart = Omit<IdState, 'pos'>;
+type MatchPart = Omit<IdState, 'pos'>;
 
 export function decodeMatchId(id: string): MatchPart | null {
   if (id.length !== 12) return null;

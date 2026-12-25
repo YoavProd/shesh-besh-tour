@@ -46,7 +46,7 @@ function isEntry(e: unknown): boolean {
 }
 
 /** A posted game as the server returns it; null when it isn't one (or isn't that day's). */
-export function asResult(x: unknown, day: DayKey): DailyResult | null {
+function asResult(x: unknown, day: DayKey): DailyResult | null {
   if (!isObj(x)) return null;
   const ok =
     x.v === 1 &&

@@ -29,7 +29,7 @@ export function rollLuck(best: BestAfter, d: [number, number], opening = false):
   return actual - sum / w;
 }
 
-export interface SideLuck {
+interface SideLuck {
   /** Total luck in points (each roll's luck × the cube value at the time). */
   total: number;
   /** Rolls worth at least 0.6 more than average ("jokers") and 0.6 less. */
@@ -37,14 +37,14 @@ export interface SideLuck {
   antiJokers: number;
 }
 
-export interface LuckSummary {
+interface LuckSummary {
   sides: [SideLuck, SideLuck];
   /** Your luck minus the bot's, in points. */
   net: number;
 }
 
 /** gnubg's thresholds for a very lucky or very unlucky roll. */
-export const VERY = 0.6;
+const VERY = 0.6;
 
 /** Luck per side from per-roll luck values (same order as the log). Null when the log can't be measured. */
 export function summarizeLuck(log: RollEntry[], luck: number[] | undefined): LuckSummary | null {

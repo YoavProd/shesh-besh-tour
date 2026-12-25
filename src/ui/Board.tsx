@@ -64,7 +64,7 @@ function geom(i: number) {
 }
 
 /** Centre of the k-th checker (of n) at an owner's pip (25 = bar, 0 = off). */
-export function spotXY(owner: Player, pip: number, k: number, n: number): [number, number] {
+function spotXY(owner: Player, pip: number, k: number, n: number): [number, number] {
   if (pip === OFF) {
     const y = owner === 0 ? VIEW_H - M - 5 - k * 9.5 : M + 5 + k * 9.5;
     return [X(trayX + TW / 2), y];
@@ -110,14 +110,14 @@ export interface Flight {
   ms: number;
 }
 
-export interface Arrow {
+interface Arrow {
   from: [number, number];
   to: [number, number];
   kind?: 'best' | 'played';
 }
 
 /** Arrows for a play, drawn on the position before it was made. */
-export function playArrows(start: Position, moves: Move[], kind: Arrow['kind'] = 'best'): Arrow[] {
+function playArrows(start: Position, moves: Move[], kind: Arrow['kind'] = 'best'): Arrow[] {
   let s = start;
   return moves.map((m) => {
     const after = applyStep(s, 0, m.from, m.die).pos;
@@ -135,7 +135,7 @@ export interface DiceView {
   still?: boolean;
 }
 
-export interface BoardProps {
+interface BoardProps {
   pos: Position;
   movable: number[];
   selected: number | null;
