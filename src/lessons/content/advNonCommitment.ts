@@ -25,7 +25,7 @@ export const advNonCommitment: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-b--A-C-Cb--dF---c-d----B-:0:0:1:62:0:0:0:0:10',
       best: '24/18 6/4',
-      why: 'The 2 covers your 4 point. With the 6, split your back checkers: they can still anchor or run, and all your builders stay in place. You win about 52 games in 100, against 51 for bringing a blot to your bar point. It is close, and the flexible play wins.',
+      why: 'The 2 covers your 4 point. With the 6, split your back checkers: they can still anchor or run, and all your builders stay in place. You win about 52 games in 100, against 51 for bringing a blot to your bar point. Many rolls can hit your back checkers, but they have come so little way that a hit costs you little.',
     },
     {
       kind: 'checker',
@@ -37,7 +37,7 @@ export const advNonCommitment: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-b----C-Db--dF---c-d----B-:0:0:1:41:0:0:0:0:10',
       best: '24/20 24/23',
-      why: 'Move both back checkers up, to different points. Next turn you can anchor on either one, or run. You win about 48 games in 100. Putting a lone checker on your 4 point ties you to one plan too early, and wins 47.',
+      why: 'Move both back checkers up, to different points. Next turn you can anchor on either one, or run. Many rolls can hit them, but checkers that far back have little to lose. You win about 48 games in 100, against 47 if you put a lone checker on your 4 point and tie yourself to one plan.',
     },
   ],
 };

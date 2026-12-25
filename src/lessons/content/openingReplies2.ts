@@ -10,7 +10,7 @@ export const openingReplies2: Lesson = {
     text: "Doubles give you four moves, so use them to do two good things at once. One favourite is an _anchor_: two of your checkers together in their home board. It can't be hit, and it gives you a safe place to land. Without doubles, see if a back checker can run far enough to hit.",
     // They opened 3-1 (6/5 8/5, making their 5 point); the empty point on your 5 is the prize.
     xgid: 'XGID=-b----E-C---eE---b-db---B-:0:0:1:00:0:0:0:0:10',
-    highlight: [5],
+    highlight: [24],
   },
   example: {
     // They opened 5-3 (6/3 8/3) and made their 3 point; you roll 4-4.
@@ -44,7 +44,7 @@ export const openingReplies2: Lesson = {
       // They opened 4-1 (24/23 13/9); you roll 5-3.
       xgid: 'XGID=-aa---E-C---dE--ac-e----B-:0:0:1:53:0:0:0:0:10',
       best: '24/21/16*',
-      why: 'Run 8 steps with one back checker and you hit their blot on your 16 point. This does _split_ your back checkers, so each stands alone, but they must come in from the bar first. You win about 55 games in 100; staying home to make your 3 point wins 48.',
+      why: 'Run 8 steps with one back checker and you hit their blot on your 16 point. This does _split_ your back checkers, so each stands alone, but their hit checker must come in from the bar first. You win about 55 games in 100; staying home to make your 3 point wins 48.',
     },
     {
       kind: 'checker',

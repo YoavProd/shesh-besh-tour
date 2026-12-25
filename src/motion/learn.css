@@ -197,6 +197,8 @@
   .ls-done .ls-next { min-height: 52px; }
   .ls-done .primary, .ls-done .secondary { min-height: 44px; }
   .ls-done h2 { font-size: 26px; }
+  .ls-done .ls-takeaway { margin: 0 auto 2px; font-size: calc(18px * var(--fs, 1)); }
+  .ls-done .ls-score { font-size: calc(16px * var(--fs, 1)); }
 }
 
 /* footer buttons: icon and label share one centre line */

@@ -14,6 +14,7 @@ export interface Term {
  */
 export const TERMS: Term[] = [
   { key: 'blot', forms: ['blot', 'blots'], plain: 'A checker alone on its point, so it can be hit.' },
+  { key: 'back-checker', forms: ['back checker', 'back checkers'], plain: "One of the two checkers that start in the other side's home board, with the longest way to go." },
   { key: 'make-point', forms: ['make a point', 'makes a point', 'made a point', 'making a point'], plain: 'Put two or more of your checkers on a point, so your opponent cannot land there.' },
   { key: 'loose-hit', forms: ['hit loose', 'hits loose', 'hitting loose', 'loose hit', 'loose hits', 'loose'], plain: 'Hit with a single checker that stays there alone and can be hit back.' },
   { key: 'bar-point', forms: ['bar point'], plain: 'Your 7 point, right next to the bar.' },

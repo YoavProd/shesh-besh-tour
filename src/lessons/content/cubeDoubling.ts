@@ -7,7 +7,7 @@ export const cubeDoubling: Lesson = {
   takeaway: 'Double when you lead and one good roll would make them pass.',
   themes: ['cube', 'doubling', 'market-losers'],
   concept: {
-    text: 'The _cube_ shows what the game is worth. Before you roll, you may _double_: offer to play for twice as much. They _take_ and play on, or _pass_ and lose the old amount. Double when you are clearly ahead and one good roll would make them pass. In a race, that means leading by about 8%.',
+    text: 'The _cube_ shows what the game is worth. Before you roll, you may _double_: offer to play for twice as much. They _take_ and play on, or _pass_ and lose the old amount. Double when you are clearly ahead and one good roll would make them pass. In a race, lead by about 8 steps for every 100 you need.',
     xgid: 'XGID=-b----E-C---eE---c-e----B-:0:0:1:00:0:0:0:0:10',
   },
   example: {
@@ -40,7 +40,7 @@ export const cubeDoubling: Lesson = {
       // A position full of contact, about 68% to win.
       xgid: 'XGID=ab--ABC-C---eD---c-d----B-:0:0:1:00:0:0:0:0:10',
       best: 'double',
-      why: 'You win about 68 games in 100, and 30 of those are gammons. That is too dangerous for them, so they should pass and you collect the point. If they take, you do even better.',
+      why: 'You win about 68 games in 100, and 30 of those are gammons. Three of their checkers are stuck back, one of them on the bar, and that just tips it: they should pass, and you collect the point. If they take, you do even better.',
     },
     {
       kind: 'cube',

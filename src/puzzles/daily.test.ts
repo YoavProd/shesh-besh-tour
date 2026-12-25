@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { exportCode, fromSave, importCode, newProfile } from '../economy';
 import { isFresh } from '../cloud/sync';
 import { parseItem, checkerAnswers } from '../lessons/grade';
+import { lessonById } from '../lessons';
 import { sameNotation } from '../lessons/notation';
 import { bestWeek, dateKey, dayNumber, mondayOf, puzzleFor, recordDay, solvedThisWeek, weekKeys, type Daily } from './daily';
 import { POOL } from './pool';
@@ -50,6 +51,21 @@ describe('puzzle pool', () => {
       expect(['easy', 'medium', 'hard']).toContain(p.difficulty);
       expect(p.gap).toBeGreaterThanOrEqual(0.04);
       expect(p.why.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('explains each answer without engine scores', () => {
+    for (const p of POOL) {
+      expect(p.why, p.id).not.toMatch(/[+−-]?\b\d+\.\d/);
+      expect(p.why, p.id).not.toMatch(/\b(ply|equity|engine rates|scores?|runner-up)\b/i);
+    }
+  });
+
+  it('explains lesson positions in the words of the lesson', () => {
+    for (const p of POOL.filter((x) => x.id.startsWith('lesson:'))) {
+      const [, id, i] = p.id.split(':');
+      const q = lessonById(id)!.quiz[Number(i)];
+      expect([p.xgid, p.why], p.id).toEqual([q.xgid, q.why]);
     }
   });
 

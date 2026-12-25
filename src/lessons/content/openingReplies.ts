@@ -3,7 +3,7 @@ import type { Lesson } from '../types';
 export const openingReplies: Lesson = {
   id: 'opening-replies',
   title: 'Replying to the opening roll',
-  teaches: ['blot', 'make-point', 'bar-point', 'golden-point', 'loose-hit'],
+  teaches: ['blot', 'back-checker', 'make-point', 'bar-point', 'golden-point', 'loose-hit'],
   takeaway: 'Hit and make a point if you can. If not, do one of them.',
   themes: ['opening', 'hitting', 'replies'],
   concept: {
@@ -16,7 +16,7 @@ export const openingReplies: Lesson = {
     // They opened 6-3 (24/18 13/10); you roll 6-1.
     xgid: 'XGID=-a----EaC---dE-a-c-e----B-:0:0:1:61:0:0:0:0:10',
     steps: [
-      { caption: 'They opened with 6-3 and moved a back checker to your 7 point. That spot, right next to the bar, is called your _bar point_. Their checker is alone there: a blot.', highlight: [7] },
+      { caption: 'They opened with 6-3 and moved one of their _back checkers_, the two that start in your home board, to your 7 point. That spot, right next to the bar, is called your _bar point_. Their checker is alone there: a blot.', highlight: [7] },
       { caption: 'You rolled 6-1. Look for a way to hit the blot and bring a second checker along.', highlight: [7] },
       { caption: 'Play the 6 from your 13 point. It hits, and their checker goes to the bar.', move: '13/7*', highlight: [7] },
       { caption: 'Play the 1 from your 8 point. Now two of your checkers stand together, so nothing can hit them.', move: '8/7', highlight: [7] },
@@ -43,7 +43,7 @@ export const openingReplies: Lesson = {
       // They opened 2-1 (24/23 13/11); you roll 4-2.
       xgid: 'XGID=-aa---E-C---dEa--c-e----B-:0:0:1:24:0:0:0:0:10',
       best: '6/4 8/4',
-      why: 'You can hit on your 2 point, but your checker ends up too deep to be useful. Make your 4 point instead: two checkers there are safe, and they block the way out for their back checkers. You win about 50 games in 100, against 47 for the hit.',
+      why: 'You can hit on your 2 point, but your checker ends up too deep: so close to the end that it can do little for you. Make your 4 point instead: two checkers there are safe, and they block the way out for their back checkers. You win about 50 games in 100, against 47 for the hit.',
     },
     {
       kind: 'checker',

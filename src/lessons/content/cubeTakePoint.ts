@@ -7,7 +7,7 @@ export const cubeTakePoint: Lesson = {
   takeaway: 'Take if you can win at least 1 game in 4.',
   themes: ['cube', 'take-point', 'market-losers'],
   concept: {
-    text: 'They double. Pass, and you lose 1 point for sure. Take, and you play for 2, with the cube on your side. You need to win about 1 game in 4 to take: that is your _take point_. In a race, it means you can take until you are about 12% behind.',
+    text: 'They double. Pass, and you lose 1 point for sure. Take, and you play for 2, with the cube on your side. You need to win about 1 game in 4 to take: that is your _take point_. In a race, you can take until you are about 12 steps behind for every 100 they need.',
     // You trail 88 to 80 and have been doubled.
     xgid: 'XGID=-ABABABBCA-----bbababaaba-:0:0:-1:D:0:0:0:0:10',
   },

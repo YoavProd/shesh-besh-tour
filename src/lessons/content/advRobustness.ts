@@ -31,7 +31,7 @@ export const advRobustness: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-b-AB-BAC---eD---c-cb---B-:0:0:1:51:0:0:0:0:10',
       best: '8/3 8/7',
-      why: 'Cover two blots at once: your 3 point and your bar point. With your 4 and 6 points, that makes four points in front of their back checkers, for a price of 4 shots. You win about 54 games in 100, against 51 for the safe 8/3 7/6.',
+      why: 'Cover two blots at once: your 3 point and your bar point. With your 4 and 6 points, that makes four points in front of their back checkers, for a price of 4 shots at the checker left on your 8 point. You win about 54 games in 100, against 51 for the safe 8/3 7/6.',
     },
     {
       kind: 'checker',

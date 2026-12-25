@@ -18,6 +18,13 @@ export interface Graded {
   best: string;
 }
 
+/** The question above a cube item: who has the cube decides how it reads. */
+export function cubeQuestion(s: IdState): string {
+  if (s.doubled) return s.cube.owner === null ? 'Your opponent doubles. Take or pass?' : `Your opponent redoubles to ${s.cube.value * 2}. Take or pass?`;
+  const turn = 'It is your turn, before you roll.';
+  return s.cube.owner === null ? `${turn} The cube is in the middle. Double or not?` : `${turn} You own the cube, on ${s.cube.value}. Redouble or not?`;
+}
+
 export type CubeAnswer = 'double' | 'no double' | 'take' | 'pass';
 
 /** The position an item describes; throws if its XGID is unreadable or doesn't fit its kind. */

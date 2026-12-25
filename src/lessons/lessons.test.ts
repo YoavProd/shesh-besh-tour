@@ -5,7 +5,7 @@ import { applyStep, canStep } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
 import { ARCS, arcOf, LESSONS } from './index';
-import { bestCubeAnswer, checkerAnswers, parseItem, QUIZ_PLIES } from './grade';
+import { bestCubeAnswer, checkerAnswers, cubeQuestion, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
 import { copyOf, TERMS, termsIn } from './terms';
 import type { QuizItem } from './types';
@@ -17,7 +17,6 @@ beforeAll(() => {
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 const sentences = (t: string) => t.split(/[.!?]["')]?\s+/).filter(Boolean).length;
-/** Arc 6, and Bearing in (written for the old Advanced list), may run longer until stage (b) sets per-arc limits. */
 const allItems = LESSONS.flatMap((l) => l.quiz.map((q, i) => ({ l, q, i })));
 
 describe('lesson content', () => {
@@ -136,5 +135,15 @@ describe('quiz positions agree with the engine', () => {
     const cubeQuiz = LESSONS.find((l) => l.id === 'cube-take-point')!.quiz;
     expect(cubeQuiz).toHaveLength(4);
     expect(cubeQuiz.map((q) => q.best).sort()).toEqual(['double', 'no double', 'pass', 'take']);
+  });
+});
+
+describe('the question above a cube item', () => {
+  const ask = (id: string, i: number) => cubeQuestion(parseIds(LESSONS.find((l) => l.id === id)!.quiz[i].xgid)!);
+  it('says who has the cube', () => {
+    expect(ask('cube-doubling', 0)).toBe('It is your turn, before you roll. The cube is in the middle. Double or not?');
+    expect(ask('cube-redouble', 0)).toBe('It is your turn, before you roll. You own the cube, on 2. Redouble or not?');
+    expect(ask('cube-take-point', 0)).toBe('Your opponent doubles. Take or pass?');
+    expect(ask('cube-redouble', 2)).toBe('Your opponent redoubles to 4. Take or pass?');
   });
 });

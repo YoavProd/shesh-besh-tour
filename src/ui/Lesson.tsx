@@ -7,7 +7,7 @@ import type { Profile } from '../economy';
 import { LESSONS } from '../lessons';
 import { earlierWords, lessonAfter } from '../lessons/path';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
-import { Graded, parseItem } from '../lessons/grade';
+import { cubeQuestion, Graded, parseItem } from '../lessons/grade';
 import { notate, parseStep, readablePlay, readableText } from '../lessons/notation';
 import { canOpen, nextQuestion, progressOf, recordAnswer, score, seeExample, setProgress, startExample, startQuiz } from '../lessons/progress';
 import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/types';
@@ -418,7 +418,7 @@ export function Quiz({ item, profile, header, steps, count, nextText, panelName 
   const input: BoardInput | undefined = playing ? { movable, selected, dests: [...dests.keys()], onTap, onDragStart: (pip) => setSelected(pip), onDrop } : undefined;
 
   const question =
-    item.kind === 'cube' ? (s.doubled ? 'Your opponent doubles. Take or pass?' : 'You are on roll with the cube in the middle. Double or not?') : `You rolled ${Math.max(...s.dice!)}-${Math.min(...s.dice!)}. Play it on the board.`;
+    item.kind === 'cube' ? cubeQuestion(s) : `You rolled ${Math.max(...s.dice!)}-${Math.min(...s.dice!)}. Play it on the board.`;
   const done = graded !== undefined && graded !== null;
   const missed = done && checker && !graded!.right;
   const bestMoves = missed ? q?.bestMoves : undefined;

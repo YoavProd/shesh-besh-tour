@@ -27,7 +27,7 @@ export const racePipCount: Lesson = {
       // You trail 105 to 103 before the roll, and lead 94 to 103 after it.
       xgid: 'XGID=----CCE-B---b---Bc-ecb----:0:0:1:65:0:0:0:0:10',
       best: '16/10 16/11',
-      why: 'You need 105 steps and they need 103, so this roll puts you 9 ahead. Run both back checkers home, and there is no more _contact_: the two sides are past each other, and nobody can be hit. You win about 60 games in 100, against 55 if you leave them behind.',
+      why: 'You need 105 steps and they need 103, so this roll puts you 9 ahead. Run both back checkers past theirs, and there is no more _contact_: nobody can be hit. You win about 60 games in 100, against 55 if you leave them behind.',
     },
     {
       kind: 'checker',
