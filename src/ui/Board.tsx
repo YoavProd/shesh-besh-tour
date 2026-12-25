@@ -8,6 +8,8 @@ const M = 12; // frame
 const BW = 26; // bar width
 const TW = 30; // bear-off tray width
 const GAP = 6;
+const CONFIRM_W = 144; // the Confirm button drawn where your dice sit (fits the 6-point half at the narrowest board)
+const CONFIRM_H = 44; // nearly the whole strip between the two halves (48)
 const MIDH = 48; // strip between the halves (dice live here)
 let CW = 28; // point width; grows in landscape so the board fills the width
 let R = 13; // checker radius
@@ -150,6 +152,8 @@ export interface BoardProps {
   /** The last roll, left resting where your dice go until you roll again (5-2 before any roll). */
   idleDice?: [number, number];
   onDiceTap?: () => void;
+  /** Your moves are made and wait for Confirm: a Confirm button sits where your dice are, instead of beside the board. */
+  onConfirm?: () => void;
   /** Nobody can double any more (Crawford game, dead cube, or the cube is at 64): drawn dimmed. */
   cubeOff?: boolean;
   /** Mirror the board so the bear-off tray is on the left. */
@@ -221,7 +225,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, burst, hint, rollable, idleDice = [5, 2], onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, burst, hint, rollable, idleDice = [5, 2], onDiceTap, onConfirm, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   flipH = !!mirror; // module-wide like the rest of the geometry, set before anything is placed
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
@@ -301,6 +305,7 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
+    else if (onConfirm && Math.abs(x - X(M + 9 * CW + BW)) < CONFIRM_W / 2 + 4 && Math.abs(y - MID) < CONFIRM_H / 2 + 6) onConfirm();
     else if (canDouble && Math.abs(x - X(trayX + TW / 2)) < 22 && Math.abs(y - (cube.owner === 0 ? MID + 34 : MID)) < 22) onCubeTap?.();
     else if (rollable && !dice && Math.abs(x - X(M + 9 * CW + BW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
     else onTap(pipAt(x, y));
@@ -360,7 +365,30 @@ export function Board(props: BoardProps) {
   }
 
   const diceEls: JSX.Element[] = [];
-  if (dice) {
+  if (onConfirm) {
+    // The turn is played and waits for Confirm: the button takes the dice's place, right where the eye already is.
+    const cx = X(M + 9 * CW + BW);
+    diceEls.push(
+      <g
+        key="confirm"
+        class="board-confirm"
+        role="button"
+        tabIndex={0}
+        aria-label="Confirm your move"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onConfirm();
+          }
+        }}
+      >
+        <rect x={cx - CONFIRM_W / 2} y={MID - CONFIRM_H / 2} width={CONFIRM_W} height={CONFIRM_H} rx={CONFIRM_H / 2} />
+        <text x={cx} y={MID} text-anchor="middle" dominant-baseline="central">
+          CONFIRM
+        </text>
+      </g>,
+    );
+  } else if (dice) {
     const size = dice.values.length === 4 ? 24 : 32;
     const gap = size + 8;
     const cx = X(dice.owner === 0 ? M + 9 * CW + BW : M + 3 * CW);

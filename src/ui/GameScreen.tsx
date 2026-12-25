@@ -342,8 +342,25 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
 
   // ---- game flow -------------------------------------------------------
 
+  /** Hints, coach notes and cube advice belong to one position: nothing carries into the next game of a match. */
+  const clearAdvice = () => {
+    rateSeq.current++; // a rating still running for the last game's final play must not land on the new game
+    hintJob.current = null;
+    setHint(null);
+    setHintWhy(null);
+    setWhyCard(null);
+    setCoach(null);
+    setCoachMarks([]);
+    setTutorWarn(null);
+    setCubeAdvice(null);
+  };
+
   const startGame = async () => {
     botRefused.current = [];
+    clearAdvice();
+    setTurn(null);
+    setSelected(null);
+    setNote('');
     const p0 = initialPosition();
     const c = newCube();
     setCard(null);
@@ -1089,7 +1106,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
       else status = 'Drag a checker, or tap it to see its moves.';
-    } else if (phase === 'confirm') status = 'Tap Confirm to end your turn, or Undo to change it.';
+    } else if (phase === 'confirm') status = 'Tap Confirm on the board to end your turn, or Undo to change it.';
     else if (phase === 'tutor' && tutorWarn) status = `Tutor: this play loses ${tutorWarn.loss.toFixed(2)}. Better: ${brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}.`;
     else if (phase === 'bot') status = `${bot.name} is thinking…`;
   }
@@ -1171,6 +1188,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
         rollable={phase === 'roll'}
         idleDice={lastRoll}
         onDiceTap={roll}
+        onConfirm={phase === 'confirm' ? confirmTurn : undefined}
         canDouble={canOffer}
         cubeOff={off}
         onCubeTap={() => setAskDouble(true)}
@@ -1184,7 +1202,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
 
       <div class="slot">
         {cubeAdvice && (phase === 'roll') && <CubeAdviceView a={cubeAdvice} />}
-        {status && !hint && !coach && !cubeAdvice && !(phase === 'tutor' && tutorWarn) && <p class="side-status" key={status}>{status}</p>}
+        {status && (phase === 'confirm' || (!hint && !coach && !cubeAdvice)) && !(phase === 'tutor' && tutorWarn) && <p class="side-status" key={status}>{status}</p>}
         {phase === 'tutor' && tutorWarn && !note && (
           <div class="advice tutor">
             <b>Tutor:</b> this play loses {tutorWarn.loss.toFixed(2)}. Better: <span class="mv">{brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}</span>.{' '}
@@ -1335,16 +1353,12 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
             </button>
           </>
         )}
+        {/* Confirm itself is on the board, where the dice were. */}
         {phase === 'confirm' && (
-          <>
-            <button class="secondary" {...undoProps}>
-              <IconUndo size={18} />
-              Undo
-            </button>
-            <button class="primary big" onClick={confirmTurn}>
-              Confirm
-            </button>
-          </>
+          <button class="secondary" {...undoProps}>
+            <IconUndo size={18} />
+            Undo
+          </button>
         )}
         {phase === 'busy' && turn && turn.targets.size > 1 && (
           <button class="secondary" disabled>
