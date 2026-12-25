@@ -1,6 +1,7 @@
 import type { Profile } from '../economy';
 import { ARCS, LESSONS, type Arc } from './index';
 import { progressOf } from './progress';
+import { copyOf, termByKey, termsIn } from './terms';
 import type { Lesson } from './types';
 
 const isDone = (p: Pick<Profile, 'lessons'>, id: string) => progressOf(p, id).step === 'done';
@@ -35,3 +36,10 @@ export interface PickedArc {
  */
 export const listArc = (picked: PickedArc | null, p: Pick<Profile, 'lessons'>): string =>
   picked && picked.next === nextLessonId(p) ? picked.arc : openArcId(p);
+
+/** The glossary words a lesson uses that earlier lessons teach and this player has not finished, and the earliest of those lessons. */
+export function earlierWords(lesson: Lesson, p: Pick<Profile, 'lessons'>, path: Lesson[] = LESSONS): { words: string[]; first?: Lesson } {
+  const used = new Set(termsIn(copyOf(lesson).join('\n')));
+  const missing = path.slice(0, path.indexOf(lesson)).filter((l) => !isDone(p, l.id) && l.teaches.some((k) => used.has(k)));
+  return { words: missing.flatMap((l) => l.teaches.filter((k) => used.has(k)).map((k) => termByKey(k)!.forms[0])), first: missing[0] };
+}

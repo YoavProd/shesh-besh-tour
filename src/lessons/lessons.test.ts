@@ -18,10 +18,6 @@ beforeAll(() => {
 const words = (t: string) => t.trim().split(/\s+/).length;
 const sentences = (t: string) => t.split(/[.!?]["')]?\s+/).filter(Boolean).length;
 /** Arc 6, and Bearing in (written for the old Advanced list), may run longer until stage (b) sets per-arc limits. */
-/** Arcs whose copy is in plain words; the checks below hold for them. */
-const REWRITTEN = new Set<string>([]);
-const rewritten = (id: string) => REWRITTEN.has(arcOf(LESSONS.find((l) => l.id === id)!).id);
-const longForm = (id: string) => id === 'adv-bear-in' || arcOf(LESSONS.find((l) => l.id === id)!).id === 'pro';
 const allItems = LESSONS.flatMap((l) => l.quiz.map((q, i) => ({ l, q, i })));
 
 describe('lesson content', () => {
@@ -45,10 +41,9 @@ describe('lesson content', () => {
 
   for (const l of LESSONS) {
     describe(l.id, () => {
-      it('has 3 to 5 quiz items and a short concept card', () => {
+      it('has 3 to 5 quiz items', () => {
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
-        if (!rewritten(l.id)) expect(words(l.concept.text)).toBeLessThanOrEqual(longForm(l.id) ? 90 : 45);
         expect(l.themes.length).toBeGreaterThan(0);
       });
 
@@ -72,10 +67,9 @@ describe('lesson content', () => {
         }
       });
 
-      it('writes each "why" in a few plain sentences with a number', () => {
+      it('gives a number in each "why"', () => {
         for (const q of l.quiz) {
           expect(q.why).toMatch(/\d/);
-          if (!rewritten(l.id)) expect(sentences(q.why), q.why).toBeLessThanOrEqual(longForm(l.id) ? 4 : 2);
         }
       });
     });
@@ -83,17 +77,20 @@ describe('lesson content', () => {
 });
 
 describe('plain words', () => {
+  it('teaches every glossary word, each in one lesson', () => {
+    expect(LESSONS.flatMap((l) => l.teaches).sort()).toEqual(TERMS.map((t) => t.key).sort());
+  });
+
   LESSONS.forEach((l, at) => {
-    if (!rewritten(l.id)) return;
     const arc = arcOf(l).id;
     const copy = copyOf(l).join('\n');
 
     it(`${l.id}: only uses words taught by now, and explains the ones it teaches`, () => {
-      const known = new Set(LESSONS.slice(0, at + 1).flatMap((x) => x.teaches ?? []));
+      const known = new Set(LESSONS.slice(0, at + 1).flatMap((x) => x.teaches));
       expect(termsIn(copy).filter((k) => !known.has(k))).toEqual([]);
       const text = [l.concept.text, ...l.example.steps.map((s) => s.caption), ...l.quiz.map((q) => q.why)].join('\n');
       const marked = [...text.matchAll(/_([^_]+)_/g)].flatMap((m) => termsIn(m[1]));
-      for (const k of l.teaches ?? []) {
+      for (const k of l.teaches) {
         expect(TERMS.some((t) => t.key === k), k).toBe(true);
         expect(marked, `marks the first use of ${k}`).toContain(k);
       }
@@ -109,7 +106,7 @@ describe('plain words', () => {
       expect(words(l.concept.text)).toBeLessThanOrEqual(arc === 'pro' ? 90 : 60);
       for (const q of l.quiz) expect(sentences(q.why), q.why).toBeLessThanOrEqual(['coming-home', 'pro'].includes(arc) ? 4 : 3);
       expect(l.takeaway).toBeTruthy();
-      expect(words(l.takeaway!)).toBeLessThanOrEqual(15);
+      expect(words(l.takeaway)).toBeLessThanOrEqual(15);
     });
   });
 });

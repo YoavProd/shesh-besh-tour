@@ -2,20 +2,22 @@ import type { Lesson } from '../types';
 
 export const cubeRedouble: Lesson = {
   id: 'cube-redouble',
-  title: 'Owning the cube: redoubles',
+  title: 'Owning the cube',
+  teaches: ['own-cube', 'redouble'],
+  takeaway: 'The cube is worth keeping. Redouble a little later than you double.',
   themes: ['cube', 'redouble', 'cube-ownership'],
   concept: {
-    text: 'Whoever takes a double owns the cube, and only they can redouble. Owning it is valuable, so redouble a little later than you would double. For the taker, owning the cube also makes taking a bit easier.',
+    text: 'Take a double and the cube moves to your side. Now you _own the cube_: only you can double next. When you do, it is a _redouble_, and the game goes from 2 points to 4. But then the cube moves to their side. So hold on to it a little longer than you would before a first double.',
     // You own the cube on 2 and lead 80 to 88.
     xgid: 'XGID=-ABABABBCA-----bbababaaba-:1:1:1:00:0:0:0:0:10',
   },
   example: {
     xgid: 'XGID=-ABABABBCA-----bbababaaba-:1:1:1:00:0:0:0:0:10',
     steps: [
-      { caption: 'You doubled earlier and they took. The cube is on 2 and sits on your side: only you can redouble.' },
-      { caption: 'Now you lead 80 to 88 and are on roll: about 75% to win in a race.' },
-      { caption: 'A redouble to 4 is right, and they can still take. Redoubling is worth +0.85 as a take, against +0.80 for waiting.' },
-      { caption: 'Because you own the cube, you could also wait without fear: they cannot double you. That is why you redouble a little later than a first double.' },
+      { caption: 'They doubled earlier and you took. The cube says 2 and sits on your side, so only you can use it.' },
+      { caption: 'Now you lead the race, 80 to 88, and win about 75 games in 100.' },
+      { caption: 'Redouble to 4. They win about 1 game in 4, just enough to take, and you play for twice as much with the better chances.' },
+      { caption: "With a smaller lead you would wait. While you own the cube they can't double you, so give it up only for a good reason." },
     ],
   },
   quiz: [
@@ -24,28 +26,28 @@ export const cubeRedouble: Lesson = {
       // You own the cube on 2 and lead 98 to 111.
       xgid: 'XGID=-A-BCAAB-AAABbc-b-aac-ba--:1:1:1:00:0:0:0:0:10',
       best: 'double',
-      why: 'You own the cube on 2 and lead 98 to 111, about 80% to win, so redouble: +1.05 as a take, against +0.91 for waiting.',
+      why: 'You lead 98 to 111 and win about 80 games in 100, so redouble. They win only 20 in 100, less than the 1 in 4 they need, and should pass.',
     },
     {
       kind: 'cube',
       // You own the cube on 2 and lead 70 to 72.
       xgid: 'XGID=-ABBBBBCA--------adbabbba-:1:1:1:00:0:0:0:0:10',
       best: 'no double',
-      why: 'A 2-pip lead (70 to 72) is only 69%, and you hold the cube, so there is no hurry. Waiting is worth +0.62, redoubling only +0.55.',
+      why: "You lead by just 2 steps, 70 to 72, and win about 69 games in 100. That is good, but not enough to hand over the cube. Wait: they can't double you while you own it.",
     },
     {
       kind: 'cube',
       // They own the cube on 2, redouble to 4; you trail 76 to 70.
       xgid: 'XGID=-ABBBBBCA------a-bbbabbba-:1:-1:-1:D:0:0:0:0:10',
       best: 'take',
-      why: 'You trail 76 to 70 but still win about 26%, just above the take point, and you will own the cube. Taking costs 0.80; passing costs 1.00.',
+      why: 'You are 6 steps behind, 76 to 70, but still win about 26 games in 100. That is just over 1 in 4. Take, and the cube is yours at 4.',
     },
     {
       kind: 'cube',
       // They own the cube on 2, redouble to 4; you trail 94 to 83.
       xgid: 'XGID=-CBAA-AACA-AA-ca--d-abbb--:1:-1:-1:D:0:0:0:0:10',
       best: 'take',
-      why: 'They own the cube on 2 and redouble to 4, while you trail 94 to 83 and win about 23%. Taking hands you the cube, which lowers the take point below 25%: taking costs 0.92, passing costs 1.00.',
+      why: 'You are 11 steps behind, 94 to 83, and win about 23 games in 100. That looks too few, but the cube comes to your side, and using it later makes up for the missing wins. Take.',
     },
   ],
 };

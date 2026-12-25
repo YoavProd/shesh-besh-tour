@@ -64,4 +64,4 @@ export function termsIn(text: string): string[] {
 }
 
 /** Everything a lesson says, in reading order. */
-export const copyOf = (l: Lesson): string[] => [l.title, l.concept.text, ...l.example.steps.map((s) => s.caption), ...l.quiz.map((q) => q.why), l.takeaway ?? ''];
+export const copyOf = (l: Lesson): string[] => [l.title, l.concept.text, ...l.example.steps.map((s) => s.caption), ...l.quiz.map((q) => q.why), l.takeaway];

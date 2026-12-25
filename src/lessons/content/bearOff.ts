@@ -3,9 +3,11 @@ import type { Lesson } from '../types';
 export const bearOff: Lesson = {
   id: 'bear-off-safe',
   title: 'Bearing off against an anchor',
+  teaches: ['clear-point'],
+  takeaway: 'Clear from the back, two at a time. Safe first, fast second.',
   themes: ['bear-off', 'safe-play', 'blots'],
   concept: {
-    text: 'When they still hold a point in your home board, a lone checker you leave can be hit as you bear off. Clear points from the back (the 6 point first), keep an even number on each point, and avoid leaving blots.',
+    text: 'They still hold a point in your home board, so one blot can cost you the game. The safe way is to start from the back. _Clear a point_ by moving its last two checkers together: first your 6 point, then your 5, and so on. Even numbers help, because an odd checker gets left alone.',
     xgid: 'XGID=-bBCCBB-----b---abbea-----:0:0:1:00:0:0:0:0:10',
     highlight: [6],
   },
@@ -13,10 +15,10 @@ export const bearOff: Lesson = {
     // You roll 6-1 with two checkers on your 6 point; they hold your 1 point.
     xgid: 'XGID=-bCCCCB-----a--d-c-e------:0:0:1:16:0:0:0:0:10',
     steps: [
-      { caption: 'They hold your 1 point. A checker you leave alone where one of their rolls can hit it may cost you the game.', highlight: [1] },
-      { caption: 'You rolled 6-1. First the 6: bear a checker off from the 6 point.', move: '6/off', highlight: [6] },
-      { caption: 'Then the 1 moves the other 6-point checker down to the 5 point. The 6 point is clear, with no blot left behind.', move: '6/5', highlight: [6, 5] },
-      { caption: 'The engine rates this +1.52, against +1.29 for 5/4 6/off, which leaves a lone checker on the 6 point.', highlight: [6] },
+      { caption: 'They hold your 1 point, and you have two checkers left on your 6 point. You rolled 6-1.', highlight: [1] },
+      { caption: 'Use the 6 to bear one of them off.', move: '6/off', highlight: [6] },
+      { caption: 'Use the 1 to move the other down to your 5 point. Your 6 point is empty, and nobody is alone.', move: '6/5', highlight: [6, 5] },
+      { caption: 'No roll can hit you, and you win about 85 games in 100. Play the 1 with any other checker and you leave a blot on your 6 point: 11 shots, and 78 wins at most.', highlight: [6] },
     ],
   },
   quiz: [
@@ -24,25 +26,25 @@ export const bearOff: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-bBDBCB-----a-a-bb-eb-----:0:0:1:26:0:0:0:0:10',
       best: '6/4 6/off',
-      why: 'Clear the 6 point: one checker goes off and the other drops to the 4 point, leaving no blot. It scores +1.46, against +1.01 for 5/3 6/off, which leaves a lone checker on the 6 point.',
+      why: 'Clear your 6 point: one checker goes off and the other joins your 4 point. No roll hits you, and you win about 85 games in 100. Playing the 2 as 5/3 leaves a blot on your 6 point with 11 shots, and wins 71.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-bBCCBB-----b---abbea-----:0:0:1:61:0:0:0:0:10',
       best: '6/off 6/5',
-      why: 'Take the 6 point off completely: one checker goes off and the other steps to the 5 point. It scores +1.51, against +1.18 for 6/off 3/2, which strands a checker on the 6 point.',
+      why: 'One checker goes off, the other steps down to your 5 point, and your 6 point is empty. You win about 84 games in 100. Playing the 1 as 3/2 leaves a blot and 11 shots, and wins 73.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-bCCCBB-----bba--b-cb-a---:0:0:1:52:0:0:0:0:10',
       best: '5/off 5/3',
-      why: 'Both checkers on the 5 point leave together, one off and one to the 3 point, so no blot remains. It scores +1.46, against +1.12 for 5/off 2/off, which leaves a lone checker on the 5 point.',
+      why: "A 5-2 can't empty your 6 point, so empty your 5 point: one checker goes off, the other drops to your 3 point. No roll hits you, and you win about 83 games in 100. Bearing off two checkers leaves a blot and 11 shots, and wins 71.",
     },
     {
       kind: 'checker',
       xgid: 'XGID=-bDBB-B-----b-----ecb-a---:0:0:1:43:0:0:0:0:10',
       best: '6/2 6/3',
-      why: 'Move both 6-point checkers inside: 6/2 6/3 clears the 6 point and leaves no blot. It scores +1.53, while 4/off 6/3 leaves two blots and scores only +0.61.',
+      why: 'Nothing has to come off this turn. Bring both checkers down from your 6 point and nobody is alone: you win about 85 games in 100. Bearing one off with the 4 instead leaves two blots and 22 shots, and wins 59.',
     },
   ],
 };

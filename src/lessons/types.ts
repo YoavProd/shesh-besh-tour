@@ -13,9 +13,9 @@ export interface Lesson {
   id: string;
   title: string;
   /** Glossary words (terms.ts) this lesson explains; later lessons may then use them. */
-  teaches?: string[];
+  teaches: string[];
   /** The one line to remember, shown when the lesson is done. */
-  takeaway?: string;
+  takeaway: string;
   /** For a later "Learn this" link from the review, e.g. ['cube', 'take-point']. */
   themes: string[];
   concept: { text: string; xgid: string; highlight?: number[] };
