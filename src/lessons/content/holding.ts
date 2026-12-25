@@ -28,7 +28,7 @@ export const holding: Lesson = {
       // 138 to 102, one anchor (20).
       xgid: 'XGID=--B-ACBA-b--aB-B--cdBab-b-:0:0:1:42:0:0:0:0:10',
       best: '7/3 5/3',
-      why: "You are 36 steps behind, so stay on your anchor and use the time to build. Now you own four of the six points in your home board, and no roll hits you. You win about 39 games in 100; 7/3 6/4 breaks up your 6 point and wins 35, and running with 20/16/14 wins 32.",
+      why: "You are 36 steps behind, so stay on your anchor and use the time to build. Make your 3 point: you then own four of the six points in your home board, and no roll hits you. You win about 39 games in 100; 7/3 6/4 breaks up your 6 point and wins 35, and running with 20/16/14 wins 32.",
     },
     {
       kind: 'checker',

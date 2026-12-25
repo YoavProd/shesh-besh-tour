@@ -4,7 +4,7 @@ export const pickAPlan: Lesson = {
   id: 'pick-a-plan',
   title: 'Picking your plan',
   teaches: [],
-  takeaway: 'First attack their blots, or wall them in. Otherwise: ahead, run; behind, hold.',
+  takeaway: 'Attack their blots or trap their back checkers. Otherwise: ahead, run; behind, hold.',
   themes: ['game plan', 'race'],
   concept: {
     text: 'Ask four questions, in this order:\n\n- **Do they have blots in your home board?** Attack.\n- **Are their back checkers stuck behind your points?** Build a prime.\n- **Are you ahead in the race?** Run home.\n- **Are you behind?** Hold an anchor and wait.\n\nAsk again every turn. One roll can change the plan.',

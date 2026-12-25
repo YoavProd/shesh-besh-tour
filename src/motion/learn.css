@@ -179,12 +179,13 @@
 /* ---------- lesson footer: the action row fills the width; a primary beside a secondary shares it ---------- */
 .blog.ls > .bl-nav { display: flex; gap: 8px; width: 100%; }
 .blog.ls > .bl-nav > button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+/* the forward action has the longest label, so it gets the room at every text size */
+.blog.ls > .bl-nav > button:first-child:not(:last-child) { flex: 0.8 1 0; }
+.blog.ls > .bl-nav > button:last-child { flex: 1.4 1 0; }
 
-/* landscape: the right column is narrow, so the forward action gets the room and the label stays on one line */
+/* landscape: the right column is narrow, so the labels tighten to stay on one line */
 @media (orientation: landscape) and (max-height: 600px) {
   .blog.ls > .bl-nav > button { font-size: calc(13px * var(--fs, 1)); letter-spacing: 0.12em; padding: 0 10px; }
-  .blog.ls > .bl-nav > button:first-child:not(:last-child) { flex: 0.8 1 0; }
-  .blog.ls > .bl-nav > button:last-child { flex: 1.4 1 0; }
 }
 
 /* short landscape: the completion column must fit the height, so the crest, gaps and buttons shrink */
