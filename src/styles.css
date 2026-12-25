@@ -2965,18 +2965,12 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
 .plays li > button:first-child { flex-wrap: wrap; row-gap: 2px; }
 .plays .pl { flex: 1 1 9em; white-space: normal; overflow: visible; text-overflow: clip; }
 
-/* Confirm (Settings: confirm each move) drawn on the board where your dice sit. Same gold as the app's primary
-   buttons, raised on a darker lip that it sinks into when pressed. */
-.board-confirm { cursor: pointer; animation: board-confirm-in 0.28s cubic-bezier(.2,1.4,.4,1); transform-box: fill-box; transform-origin: center; }
-.board-confirm .halo { fill: none; stroke: var(--gold-hi); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: board-confirm-halo 1.8s ease-out 0.3s infinite; }
-.board-confirm .lip { fill: color-mix(in srgb, var(--gold-lo) 55%, #000); filter: drop-shadow(0 4px 5px #0009); }
-.board-confirm .face { transition: transform 80ms ease-out; }
-.board-confirm .face rect { fill: url(#confirm-gold); stroke: var(--gold-hi); stroke-width: 1; }
-.board-confirm text { fill: var(--accent-text); font-size: min(calc(15px * var(--fs, 1)), 17px); font-weight: 700; letter-spacing: 0.12em; pointer-events: none; }
-.board-confirm .tick { font-size: 1.2em; letter-spacing: 0; }
+/* Confirm (Settings: confirm each move): a small round check beside your dice, which stay in view. */
+.board-confirm { cursor: pointer; animation: board-confirm-in 0.15s ease-out; }
+.board-confirm circle { fill: var(--gold); stroke: var(--gold-hi); stroke-width: 1; }
+.board-confirm path { fill: none; stroke: var(--accent-text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .board-confirm:focus-visible { outline: none; }
-.board-confirm:focus-visible .face rect { stroke: var(--text); stroke-width: 2.5; }
-.board-confirm:active .face { transform: translateY(3px); }
-@keyframes board-confirm-in { from { opacity: 0; transform: scale(0.8); } }
-@keyframes board-confirm-halo { 0% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.14, 1.4); } }
-@media (prefers-reduced-motion: reduce) { .board-confirm, .board-confirm .halo { animation: none; } }
+.board-confirm:focus-visible circle { stroke: var(--text); stroke-width: 2.5; }
+.board-confirm:active { filter: brightness(0.88); }
+@keyframes board-confirm-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-confirm { animation: none; } }

@@ -1106,7 +1106,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
       if (selected !== null) status = 'Tap a glowing spot to move there.';
       else if (!profile.tutorialDone) status = 'Your light checkers travel counter-clockwise to your home (bottom right). Drag one, or tap it.';
       else status = 'Drag a checker, or tap it to see its moves.';
-    } else if (phase === 'confirm') status = 'Tap Confirm on the board to end your turn, or Undo to change it.';
+    } else if (phase === 'confirm') status = 'Tap ✓ next to your dice to end your turn, or Undo to change it.';
     else if (phase === 'tutor' && tutorWarn) status = `Tutor: this play loses ${tutorWarn.loss.toFixed(2)}. Better: ${brief([...tutorWarn.best.play.moves].sort((a, b) => b.from - a.from || b.to - a.to))}.`;
     else if (phase === 'bot') status = `${bot.name} is thinking…`;
   }
