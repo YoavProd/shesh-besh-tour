@@ -8,6 +8,7 @@ const M = 12; // frame
 const BW = 26; // bar width
 const TW = 30; // bear-off tray width
 const GAP = 6;
+const CONFIRM_D = 34; // the round Confirm button beside your dice
 const MIDH = 48; // strip between the halves (dice live here)
 let CW = 28; // point width; grows in landscape so the board fills the width
 let R = 13; // checker radius
@@ -150,6 +151,8 @@ export interface BoardProps {
   /** The last roll, left resting where your dice go until you roll again (5-2 before any roll). */
   idleDice?: [number, number];
   onDiceTap?: () => void;
+  /** Your moves are made and wait for Confirm: a Confirm button sits where your dice are, instead of beside the board. */
+  onConfirm?: () => void;
   /** Nobody can double any more (Crawford game, dead cube, or the cube is at 64): drawn dimmed. */
   cubeOff?: boolean;
   /** Mirror the board so the bear-off tray is on the left. */
@@ -221,7 +224,7 @@ function Checker({ x, y, owner, cls = '', label }: { x: number; y: number; owner
 }
 
 export function Board(props: BoardProps) {
-  const { pos, movable, selected, dests, dice, cube, flight, burst, hint, rollable, idleDice = [5, 2], onDiceTap, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
+  const { pos, movable, selected, dests, dice, cube, flight, burst, hint, rollable, idleDice = [5, 2], onDiceTap, onConfirm, canDouble, cubeOff, mirror, onCubeTap, plays = [], marks = [], onTap, onDragStart, onDrop } = props;
   flipH = !!mirror; // module-wide like the rest of the geometry, set before anything is placed
   const svgRef = useRef<SVGSVGElement>(null);
   const flyRef = useRef<SVGGElement>(null);
@@ -273,6 +276,13 @@ export function Board(props: BoardProps) {
     return [r.x, r.y];
   };
 
+  // Waiting for Confirm: the dice stay in view and slide over to make room for a small button beside them.
+  const diceSize = dice && dice.values.length === 4 ? 24 : 32;
+  const diceW = dice ? (dice.values.length - 1) * (diceSize + 8) + diceSize : 0;
+  const groupW = diceW + (dice ? 8 : 0) + CONFIRM_D;
+  const home = X(M + 9 * CW + BW);
+  const confirmX = home + groupW / 2 - CONFIRM_D / 2;
+
   const down = (e: PointerEvent) => {
     const [x, y] = toSvg(e);
     const pip = pipAt(x, y);
@@ -301,6 +311,7 @@ export function Board(props: BoardProps) {
     drag.current = null;
     setDragXY(null);
     if (d?.moved) onDrop(d.from, pipAt(x, y));
+    else if (onConfirm && Math.abs(x - confirmX) < CONFIRM_D / 2 + 8 && Math.abs(y - MID) < CONFIRM_D / 2 + 8) onConfirm();
     else if (canDouble && Math.abs(x - X(trayX + TW / 2)) < 22 && Math.abs(y - (cube.owner === 0 ? MID + 34 : MID)) < 22) onCubeTap?.();
     else if (rollable && !dice && Math.abs(x - X(M + 9 * CW + BW)) < 38 && Math.abs(y - MID) < 22) onDiceTap?.(); // just the two dice on your side
     else onTap(pipAt(x, y));
@@ -364,9 +375,10 @@ export function Board(props: BoardProps) {
     const size = dice.values.length === 4 ? 24 : 32;
     const gap = size + 8;
     const cx = X(dice.owner === 0 ? M + 9 * CW + BW : M + 3 * CW);
-    const left = cx - ((dice.values.length - 1) * gap) / 2;
+    // With the Confirm button beside them, the dice sit at the left of the group.
+    const left = onConfirm ? home - groupW / 2 + size / 2 : cx - ((dice.values.length - 1) * gap) / 2;
     // Keyed by owner and values: a new roll (e.g. the bot's after you were stuck) remounts the dice instead of reusing the old faces.
-    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k]} size={size} spin={!dice.still} />));
+    dice.values.forEach((v, k) => diceEls.push(<Die key={`d${dice.owner}-${dice.values.join('')}-${k}`} x={left + k * gap} y={MID} value={v} used={dice.used[k] && !onConfirm} size={size} spin={!dice.still} />));
   } else if (rollable) {
     const cx = X(M + 9 * CW + BW);
     diceEls.push(<Die key={`i0-${idleDice[0]}`} x={cx - 20} y={MID} value={idleDice[0]} used={false} size={32} idle />, <Die key={`i1-${idleDice[1]}`} x={cx + 20} y={MID} value={idleDice[1]} used={false} size={32} idle />);
@@ -374,6 +386,27 @@ export function Board(props: BoardProps) {
       <text key="it" x={cx} y={MID + 32} class="board-hint" text-anchor="middle">
         TAP TO ROLL
       </text>,
+    );
+  }
+
+  if (onConfirm) {
+    diceEls.push(
+      <g
+        key="confirm"
+        class="board-confirm"
+        role="button"
+        tabIndex={0}
+        aria-label="Confirm your move"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onConfirm();
+          }
+        }}
+      >
+        <circle cx={confirmX} cy={MID} r={CONFIRM_D / 2} />
+        <path d={`M${confirmX - 8} ${MID + 0.5}l5.5 5.5L${confirmX + 9} ${MID - 6}`} />
+      </g>,
     );
   }
 

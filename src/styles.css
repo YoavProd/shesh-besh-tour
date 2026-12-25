@@ -2964,3 +2964,13 @@ button.primary.pulse::after { animation: sheen 3.6s ease-in-out infinite; }
    row is too narrow, instead of cutting the move to "24 → 21, …". */
 .plays li > button:first-child { flex-wrap: wrap; row-gap: 2px; }
 .plays .pl { flex: 1 1 9em; white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Confirm (Settings: confirm each move): a small round check beside your dice, which stay in view. */
+.board-confirm { cursor: pointer; animation: board-confirm-in 0.15s ease-out; }
+.board-confirm circle { fill: var(--gold); stroke: var(--gold-hi); stroke-width: 1; }
+.board-confirm path { fill: none; stroke: var(--accent-text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.board-confirm:focus-visible { outline: none; }
+.board-confirm:focus-visible circle { stroke: var(--text); stroke-width: 2.5; }
+.board-confirm:active { filter: brightness(0.88); }
+@keyframes board-confirm-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-confirm { animation: none; } }
