@@ -16,6 +16,8 @@ import { explain, features, themeOf } from '../src/explain';
 import { LESSONS } from '../src/lessons';
 import { bestCubeAnswer, cubeVerdict } from '../src/lessons/grade';
 import { notate } from '../src/lessons/notation';
+import { POOL } from '../src/puzzles/pool';
+import type { QuizItem } from '../src/lessons/types';
 import type { Puzzle, PuzzleTheme, Difficulty } from '../src/puzzles/types';
 
 const b = readFileSync('src/engine/gnubg-nets.bin');
@@ -62,7 +64,17 @@ function topTwo(pos: Position, dice: [number, number]): { best: RankedPlay; seco
   return { best, second, gap: best.equity - second.equity };
 }
 
-const sgn = (n: number) => (n >= 0 ? `+${n.toFixed(2)}` : `−${(-n).toFixed(2)}`);
+/** How much better the best play does, as games out of 100 (or gammons, when both win as often). */
+function inGames(best: RankedPlay, second: RankedPlay): string {
+  const n = (x: number) => Math.round(x * 100);
+  const other = notate(second.play.moves);
+  const [w, w2, g, g2, l, l2] = [best.win, second.win, best.winGammon, second.winGammon, best.loseGammon, second.loseGammon].map(n);
+  const wins = w === w2 ? `You win about ${w} games in 100, the same as with ${other}` : `You win about ${w} games in 100, against ${w2} for ${other}`;
+  if (w > w2) return `${wins}.`;
+  if (g > g2) return `${wins}, but more of your wins are gammons: ${g} instead of ${g2}.`;
+  if (l < l2) return `${wins}, but you lose fewer gammons: ${l} instead of ${l2}.`;
+  return `${wins}. It is very close.`;
+}
 const probs = (r: RankedPlay) => [r.win, r.winGammon, r.winBackgammon, r.loseGammon, r.loseBackgammon] as [number, number, number, number, number];
 
 function themeFor(pos: Position, best: RankedPlay): PuzzleTheme {
@@ -81,36 +93,41 @@ const add = (p: Puzzle) => {
   return true;
 };
 
-/** A generated checker puzzle: why = explain.ts headline plus the two equities. */
+/** A generated checker puzzle: why = explain.ts headline plus how often each play wins. */
 function generated(id: string, pos: Position, dice: [number, number], theme?: PuzzleTheme): Puzzle | null {
   const t = topTwo(pos, dice);
   if (!t || t.gap < GAP) return null;
-  const ex = explain(pos, { moves: t.best.play.moves, equity: t.best.equity, probs: probs(t.best), result: t.best.play.result }, { moves: t.second.play.moves, equity: t.second.equity, probs: probs(t.second), result: t.second.play.result }, 'your opponent', 'the runner-up');
+  const ex = explain(pos, { moves: t.best.play.moves, equity: t.best.equity, probs: probs(t.best), result: t.best.play.result }, { moves: t.second.play.moves, equity: t.second.equity, probs: probs(t.second), result: t.second.play.result }, 'your opponent', 'the next best move');
   const best = notate(t.best.play.moves);
-  const why = `${ex.headline} ${best} scores ${sgn(t.best.equity)}, against ${sgn(t.second.equity)} for ${notate(t.second.play.moves)}.`;
+  const why = `${ex.headline.replace(/ \(\d\.\d+\)/, '')} ${inGames(t.best, t.second)}`;
   return { id, kind: 'checker', xgid: xgid(state(pos, dice)), best, why, theme: theme ?? themeFor(pos, t.best), difficulty: difficulty(t.gap), gap: Math.round(t.gap * 1000) / 1000 };
 }
 
 // ---- 1. lesson quiz items ----
 let lessonN = 0;
-for (const l of LESSONS)
-  l.quiz.forEach((q, i) => {
-    const s = parseIds(q.xgid)!;
-    const id = `lesson:${l.id}:${i}`;
-    if (q.kind === 'cube') {
-      const d = cubeDecision(s.pos, s.onRoll, s.cube.owner, 2);
-      const right = bestCubeAnswer(d, s.doubled);
-      const wrong = s.doubled ? (right === 'take' ? 'pass' : 'take') : right === 'double' ? 'no double' : 'double';
-      const gap = cubeVerdict(d, s.doubled, wrong).loss;
-      if (gap < GAP) return;
-      if (add({ id, kind: 'cube', xgid: q.xgid, best: right, why: q.why, theme: 'Cube', difficulty: difficulty(gap), gap: Math.round(gap * 1000) / 1000 })) lessonN++;
-      return;
-    }
-    if (s.onRoll !== 0) throw new Error(`${id}: expected the human on roll`);
-    const t = topTwo(s.pos, s.dice!);
-    if (!t || t.gap < GAP) return;
-    if (add({ id, kind: 'checker', xgid: q.xgid, best: notate(t.best.play.moves), why: q.why, theme: LESSON_THEME[l.id] ?? themeFor(s.pos, t.best), difficulty: difficulty(t.gap), gap: Math.round(t.gap * 1000) / 1000 })) lessonN++;
-  });
+/** Race cube decisions that were lesson questions until the race lesson moved ahead of the cube; they stay as puzzles. */
+const RACE_CUBE: QuizItem[] = [
+  { kind: 'cube', xgid: 'XGID=-ABAABABAABA-aaaaababaaba-:0:0:1:00:0:0:0:0:10', best: 'no double', why: 'You lead by only 2 steps and win about 63 games in 100. That is not enough yet: in a race, wait until you lead by about 8 steps for every 100 you need.' },
+  { kind: 'cube', xgid: 'XGID=-ABAABABAABAaa-baabaaabaa-:0:0:1:00:0:0:0:0:10', best: 'double', why: 'You lead by 10 steps and win about 78 games in 100. They can still just take, but after one good roll of yours they would pass, so double now.' },
+  { kind: 'cube', xgid: 'XGID=-AC-CAAAA-ABAab-abaaac-c--:0:0:-1:D:0:0:0:0:10', best: 'take', why: 'You are 6 steps behind, 95 to 89, and still win about 30 games in 100. You need about 25 to take, so take.' },
+];
+const items = LESSONS.flatMap((l) => (l.id === 'race-pip-count' ? RACE_CUBE.map((q, i) => ({ l, q, id: `race:${i}` })) : l.quiz.map((q, i) => ({ l, q, id: `lesson:${l.id}:${i}` }))));
+items.forEach(({ l, q, id }) => {
+  const s = parseIds(q.xgid)!;
+  if (q.kind === 'cube') {
+    const d = cubeDecision(s.pos, s.onRoll, s.cube.owner, 2);
+    const right = bestCubeAnswer(d, s.doubled);
+    const wrong = s.doubled ? (right === 'take' ? 'pass' : 'take') : right === 'double' ? 'no double' : 'double';
+    const gap = cubeVerdict(d, s.doubled, wrong).loss;
+    if (gap < GAP) return;
+    if (add({ id, kind: 'cube', xgid: q.xgid, best: right, why: q.why, theme: 'Cube', difficulty: difficulty(gap), gap: Math.round(gap * 1000) / 1000 })) lessonN++;
+    return;
+  }
+  if (s.onRoll !== 0) throw new Error(`${id}: expected the human on roll`);
+  const t = topTwo(s.pos, s.dice!);
+  if (!t || t.gap < GAP) return;
+  if (add({ id, kind: 'checker', xgid: q.xgid, best: notate(t.best.play.moves), why: q.why, theme: LESSON_THEME[l.id] ?? themeFor(s.pos, t.best), difficulty: difficulty(t.gap), gap: Math.round(t.gap * 1000) / 1000 })) lessonN++;
+});
 console.log(`lessons: ${lessonN}`);
 
 // ---- 2. engine fixtures ----
@@ -145,6 +162,10 @@ console.log(`opening: ${openN}`);
 
 const counts = (k: keyof Puzzle) => out.reduce<Record<string, number>>((m, p) => ((m[String(p[k])] = (m[String(p[k])] ?? 0) + 1), m), {});
 console.log(`total: ${out.length}`, counts('theme'), counts('difficulty'), counts('kind'));
+
+// Puzzles already in the pool keep their place, so a rebuild with the same positions never changes a day's puzzle.
+const place = new Map(POOL.map((p, i) => [p.xgid, i]));
+out.sort((x, y) => (place.get(x.xgid) ?? Infinity) - (place.get(y.xgid) ?? Infinity) || 0);
 
 const body = out.map((p) => `  ${JSON.stringify(p)},`).join('\n');
 writeFileSync(

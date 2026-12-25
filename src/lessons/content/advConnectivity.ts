@@ -2,20 +2,22 @@ import type { Lesson } from '../types';
 
 export const advConnectivity: Lesson = {
   id: 'adv-connectivity',
-  title: 'Connectivity: keep your army together',
+  title: 'Stay connected: keep your checkers together',
+  teaches: ['connectivity'],
+  takeaway: 'Never leave one checker far behind the rest.',
   themes: ['connectivity', 'stragglers', 'back checkers', 'shots'],
   concept: {
-    text: 'Connectivity decides how many rolls the opponent has to hit you. Checkers within six pips of each other can cover and rescue one another.\n\n- A blot near the rest of your army is hit far less often than a lone straggler.\n- Count the shots out of 36 before you choose.\n\nA lone checker on your 22 point faces **27** rolls. Brought home to the midpoint, it faces **none**.',
+    text: 'Checkers within six steps of each other are _connected_: one number on the dice can bring them together. A checker left far behind has nobody to help it.\n\n- Bring your last checkers along with the rest.\n- If you must leave a blot, leave it near friends.\n- Compare plays by their shots, out of 36.\n\nHere, the checker on your 24 point is 11 steps from the next one. It is on its own.',
     xgid: 'XGID=-ab-BCC-B--AbC---c-bc-b-A-:0:0:1:00:0:0:0:0:10',
     highlight: [24, 13],
   },
   example: {
     xgid: 'XGID=-a-a--EBC---dC---cAdb---A-:0:0:1:36:0:0:0:0:10',
     steps: [
-      { caption: 'You rolled 6-3. Your back checkers are split: one on your 24 point and one on your 18 point, the opponent\'s bar point.', highlight: [24, 18] },
-      { caption: 'The 6 joins the back checker to its partner, making an anchor on the 18 point and leaving nothing on the 24 point.', move: '24/18', highlight: [18] },
-      { caption: 'The 3 brings a builder down from the midpoint to the 10 point. The only blot left is on the 10 point, and 8 of the 36 rolls hit it.', move: '13/10', highlight: [10] },
-      { caption: 'Score at 2-ply: **+0.25** for 24/18 13/10.\n\nHitting with 6/3* 24/18 leaves a blot on the 3 point that 19 of 36 rolls can hit. It scores +0.18.', highlight: [18, 13] },
+      { caption: 'You rolled 6-3. Your two back checkers are apart, on your 24 and 18 points.', highlight: [24, 18] },
+      { caption: 'The 6 brings them together. On your 18 point they are safe, and only 5 steps from your midpoint.', move: '24/18', highlight: [18] },
+      { caption: 'The 3 brings a builder down to your 10 point. It is your only blot, and 8 of 36 rolls hit it.', move: '13/10', highlight: [10] },
+      { caption: 'You win about 57 games in 100. Hitting on your 3 point instead of moving the builder gives them 19 shots, and you win 55.', highlight: [18, 13] },
     ],
   },
   quiz: [
@@ -23,25 +25,25 @@ export const advConnectivity: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-b----E-D---eE---c-e--A---:0:0:1:54:0:0:0:0:10',
       best: '22/18/13',
-      why: 'Running the lone checker from 22 through 18 to the midpoint leaves no blot, so 0 of 36 rolls hit. The split 13/8 13/9 leaves blots on 9 and 22 that 31 of 36 rolls hit. Score at 2-ply: **+0.497** (65.4% wins) for the run, against +0.270 (56.8%) for the split.',
+      why: 'Your last checker runs from your 22 point to your midpoint and joins the others. No roll hits you, and you win about 65 games in 100. Leaving it behind to bring two builders down (13/8 13/9) gives them 31 shots, and wins 57.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-b----E-D---eD---c-e--A-A-:0:0:1:64:0:0:0:0:10',
       best: '24/18 22/18',
-      why: 'Both back checkers land together on the 18 point, so 0 of 36 rolls hit. The point-making alternative 8/2 6/2 leaves back blots on 22 and 24 that 31 rolls hit. Score at 2-ply: **+0.305** (58.1% wins) for the anchor, against +0.153 for the 2 point.',
+      why: 'Your two back checkers meet on your 18 point, so 0 of 36 rolls hit you. That wins about 58 games in 100. Making your 2 point leaves both of them alone, with 31 shots, and wins 53.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-b----E-D---eE---c-eA-----:0:0:1:64:0:0:0:0:10',
       best: '20/14/10',
-      why: 'The straggler on 20 runs all 10 pips to the 10 point, leaving one blot that only 5 of 36 rolls hit. Splitting with 20/14 13/9 leaves blots on 9 and 14 that 14 of 36 rolls hit. Score at 2-ply: **+0.631** for the full run, against +0.454 for the split.',
+      why: 'One checker is far behind, on your 20 point. Run it all the way to your 10 point, close to the others: only 5 of 36 rolls hit it, and you win about 67 games in 100. Stopping halfway (20/14 13/9) leaves two blots and 14 shots, and wins 62.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-b----D-D---eD---cBe-A----:0:0:1:66:0:0:0:0:10',
       best: '21/15/9 13/7(2)',
-      why: 'The 21 checker runs to 9 with two 6s, leaving a single blot on 9 that just 5 of 36 rolls hit. Using all four 6s for 13/7(4) strands the 21 checker alone, and 25 of 36 rolls hit it. Score at 2-ply: **+0.690** (66.7% wins) for the run, against +0.529 for 13/7(4).',
+      why: 'Two 6s bring your last checker to your 9 point, and two more make your bar point. Only 5 of 36 rolls hit you, and you win about 67 games in 100. Stacking four checkers on your bar point leaves the last one alone with 25 shots, and wins 63.',
     },
   ],
 };

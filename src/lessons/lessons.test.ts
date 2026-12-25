@@ -5,8 +5,9 @@ import { applyStep, canStep } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
 import { ARCS, arcOf, LESSONS } from './index';
-import { bestCubeAnswer, checkerAnswers, parseItem, QUIZ_PLIES } from './grade';
+import { bestCubeAnswer, checkerAnswers, cubeQuestion, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
+import { copyOf, TERMS, termsIn } from './terms';
 import type { QuizItem } from './types';
 
 beforeAll(() => {
@@ -16,8 +17,6 @@ beforeAll(() => {
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 const sentences = (t: string) => t.split(/[.!?]["')]?\s+/).filter(Boolean).length;
-/** Arc 6, and Bearing in (written for the old Advanced list), may run longer until stage (b) sets per-arc limits. */
-const longForm = (id: string) => id === 'adv-bear-in' || arcOf(LESSONS.find((l) => l.id === id)!).id === 'pro';
 const allItems = LESSONS.flatMap((l) => l.quiz.map((q, i) => ({ l, q, i })));
 
 describe('lesson content', () => {
@@ -41,10 +40,9 @@ describe('lesson content', () => {
 
   for (const l of LESSONS) {
     describe(l.id, () => {
-      it('has 3 to 5 quiz items and a short concept card', () => {
+      it('has 3 to 5 quiz items', () => {
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
-        expect(words(l.concept.text)).toBeLessThanOrEqual(longForm(l.id) ? 90 : 45);
         expect(l.themes.length).toBeGreaterThan(0);
       });
 
@@ -68,14 +66,48 @@ describe('lesson content', () => {
         }
       });
 
-      it('writes each "why" in one or two plain sentences with a number', () => {
+      it('gives a number in each "why"', () => {
         for (const q of l.quiz) {
           expect(q.why).toMatch(/\d/);
-          expect(sentences(q.why), q.why).toBeLessThanOrEqual(longForm(l.id) ? 4 : 2);
         }
       });
     });
   }
+});
+
+describe('plain words', () => {
+  it('teaches every glossary word, each in one lesson', () => {
+    expect(LESSONS.flatMap((l) => l.teaches).sort()).toEqual(TERMS.map((t) => t.key).sort());
+  });
+
+  LESSONS.forEach((l, at) => {
+    const arc = arcOf(l).id;
+    const copy = copyOf(l).join('\n');
+
+    it(`${l.id}: only uses words taught by now, and explains the ones it teaches`, () => {
+      const known = new Set(LESSONS.slice(0, at + 1).flatMap((x) => x.teaches));
+      expect(termsIn(copy).filter((k) => !known.has(k))).toEqual([]);
+      const text = [l.concept.text, ...l.example.steps.map((s) => s.caption), ...l.quiz.map((q) => q.why)].join('\n');
+      const marked = [...text.matchAll(/_([^_]+)_/g)].flatMap((m) => termsIn(m[1]));
+      for (const k of l.teaches) {
+        expect(TERMS.some((t) => t.key === k), k).toBe(true);
+        expect(marked, `marks the first use of ${k}`).toContain(k);
+      }
+    });
+
+    it(`${l.id}: has no engine scores`, () => {
+      expect(copy).not.toMatch(/[+−-]\d+\.\d/);
+      expect(copy).not.toMatch(/\b(ply|equity|engine rates|scores?)\b/i);
+      if (arc !== 'cube') expect(copy).not.toMatch(/%/);
+    });
+
+    it(`${l.id}: is short, and ends on a takeaway`, () => {
+      expect(words(l.concept.text)).toBeLessThanOrEqual(arc === 'pro' ? 90 : 60);
+      for (const q of l.quiz) expect(sentences(q.why), q.why).toBeLessThanOrEqual(['coming-home', 'pro'].includes(arc) ? 4 : 3);
+      expect(l.takeaway).toBeTruthy();
+      expect(words(l.takeaway)).toBeLessThanOrEqual(15);
+    });
+  });
 });
 
 describe('quiz positions agree with the engine', () => {
@@ -103,5 +135,15 @@ describe('quiz positions agree with the engine', () => {
     const cubeQuiz = LESSONS.find((l) => l.id === 'cube-take-point')!.quiz;
     expect(cubeQuiz).toHaveLength(4);
     expect(cubeQuiz.map((q) => q.best).sort()).toEqual(['double', 'no double', 'pass', 'take']);
+  });
+});
+
+describe('the question above a cube item', () => {
+  const ask = (id: string, i: number) => cubeQuestion(parseIds(LESSONS.find((l) => l.id === id)!.quiz[i].xgid)!);
+  it('says who has the cube', () => {
+    expect(ask('cube-doubling', 0)).toBe('It is your turn, before you roll. The cube is in the middle. Double or not?');
+    expect(ask('cube-redouble', 0)).toBe('It is your turn, before you roll. You own the cube, on 2. Redouble or not?');
+    expect(ask('cube-take-point', 0)).toBe('Your opponent doubles. Take or pass?');
+    expect(ask('cube-redouble', 2)).toBe('Your opponent redoubles to 4. Take or pass?');
   });
 });

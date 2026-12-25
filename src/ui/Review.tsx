@@ -246,7 +246,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
   // Why a tapped play ranks where it does: only worked out for the one open row (each run searches every roll).
   const altWhy = alts && sel !== null && alts[sel] && alts.length > 1 && e
     ? sel === 0
-      ? explain(e.start, alts[0], alts[1], bot.name, 'the runner-up')
+      ? explain(e.start, alts[0], alts[1], bot.name, 'the next best move')
       : explain(e.start, alts[0], alts[sel], bot.name, 'this play')
     : null;
   /** Animate a play from the position before it, one checker at a time, then settle back to the arrows. */

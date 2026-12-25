@@ -2,10 +2,12 @@ import type { Lesson } from '../types';
 
 export const priming: Lesson = {
   id: 'priming',
-  title: 'Priming: building a wall',
+  title: 'Priming: build a wall',
+  teaches: ['prime', 'spare'],
+  takeaway: 'Build your points side by side. A wall beats scattered points.',
   themes: ['priming', 'points', 'blocking'],
   concept: {
-    text: 'A prime is six made points in a row: checkers behind it cannot escape. Even four or five in a row make escaping hard. Make points next to each other, and trap or hit the checkers stuck behind your wall.',
+    text: "Points next to each other make a wall, called a _prime_. Four or five in a row are very hard to get over, and six in a row can't be jumped by any roll. So build your points side by side, in front of their back checkers, and keep those checkers stuck behind them.",
     xgid: 'XGID=--a-BBB-CA--cC---bbc--bBb-:0:0:1:00:0:0:0:0:10',
     highlight: [8, 6, 5, 4],
   },
@@ -13,10 +15,10 @@ export const priming: Lesson = {
     // The opening 3-1 from the starting position.
     xgid: 'XGID=-b----E-C---eE---c-e----B-:0:0:1:31:0:0:0:0:10',
     steps: [
-      { caption: 'The classic start: you hold your 8 and 6 points. A roll of 3-1 can add your 5 point right next to the 6 point.', highlight: [8, 6] },
-      { caption: 'The 3 brings a checker from the 8 point to the 5 point.', move: '8/5', highlight: [5] },
-      { caption: 'The 1 brings another from the 6 point. Two checkers make your 5 point.', move: '6/5', highlight: [5] },
-      { caption: 'You now hold the 6 and 5 points side by side. Each point you add next to them narrows the way out for their back checkers. The engine rates 8/5 6/5 at +0.22, against −0.01 for 13/10 24/23.', highlight: [6, 5] },
+      { caption: 'This is the start of the game, and you rolled 3-1. You own your 8 and 6 points. Which new point would help them most?', highlight: [8, 6] },
+      { caption: 'The 3 goes from your 8 point to your 5 point.', move: '8/5', highlight: [5] },
+      { caption: 'The 1 comes from your 6 point and joins it. You have made your golden point.', move: '6/5', highlight: [5] },
+      { caption: 'Your 8, 6 and 5 points now stand in the way of their two back checkers. You win about 55 games in 100; quieter plays win about 50.', highlight: [6, 5] },
     ],
   },
   quiz: [
@@ -24,25 +26,25 @@ export const priming: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-a-a-BDaC--AbC---c-bBcb---:0:0:1:16:0:0:0:0:10',
       best: '8/7* 13/7',
-      why: 'Hitting on your 7 point and covering it puts 8, 7, 6 and 5 in a row: a four-point wall that also sends a checker back. It scores +0.80, against +0.53 for 13/7*/6.',
+      why: 'Hit on your bar point and cover it in the same move. Now your 8, 7, 6 and 5 points form a wall of four, with one more of their checkers stuck behind it. You win about 71 games in 100, against 63 for hitting and moving on to your 6 point.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=---b-aECD--AbB---a-bbbab--:0:0:1:61:0:0:0:0:10',
       best: '11/5* 6/5',
-      why: 'Making your 5 point on top of their blot gives you 8, 7, 6 and 5 in a row and hits. It scores +0.85, against +0.20 for just running 11/4.',
+      why: 'Hit on your golden point and put two checkers there. That gives you four points in a row, from 8 down to 5, with their checker on the bar. You win about 77 games in 100; walking by with 11/4 wins 59.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=--a-BBB-CA--cC---bbc--bBb-:0:0:1:12:0:0:0:0:10',
       best: '8/7 9/7',
-      why: 'Making your 7 point completes five points in a row, from 8 down to 4. It scores +0.62, against +0.27 for 8/7 13/11, which leaves the wall one point short.',
+      why: 'You own your 4, 5, 6 and 8 points, with one hole on your bar point. Fill it and you have five in a row. You win about 68 games in 100, against 59 if only one checker goes there.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=---b--ECC---dC---babb--Ab-:0:0:1:65:0:0:0:0:10',
       best: '13/7 23/18*',
-      why: 'Their checker on your 18 point must pass your 6, 7 and 8 points, so hit it from your 23 point. The 6 adds a spare to your 7 point: 13/7 23/18* scores +0.40 at 2-ply, while 7/1 23/18*, which sends a wall checker home to your 1 point, is +0.17 at 0-ply.',
+      why: 'Hit their blot and it has to start again behind your wall of three. Use the 6 to add a _spare_, an extra checker, to your bar point. Play it from inside the wall instead (7/1), and you drop from about 63 wins in 100 to 57.',
     },
   ],
 };

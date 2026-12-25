@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../economy';
 import { ARCS, LESSONS } from './index';
-import { arcDone, lessonAfter, listArc, nextLessonId, openArcId } from './path';
+import type { Lesson } from './types';
+import { arcDone, earlierWords, lessonAfter, listArc, nextLessonId, openArcId } from './path';
 
 const prof = (lessons: Profile['lessons']) => ({ lessons }) as Profile;
 const done = { step: 'done', answers: {} } as const;
@@ -54,5 +55,25 @@ describe('the arc the list opens on', () => {
   });
   it('falls back to the next lesson\'s arc when nothing was picked', () => {
     expect(listArc(null, prof({}))).toBe('first-moves');
+  });
+});
+
+describe('words from lessons you have not done', () => {
+  const lesson = (id: string, text: string, teaches: string[]): Lesson => ({ id, title: id, themes: [], teaches, takeaway: '', concept: { text, xgid: '' }, example: { xgid: '', steps: [] }, quiz: [] });
+  const a = lesson('a', 'A _blot_ is alone.', ['blot']);
+  const b = lesson('b', 'An _anchor_ is no blot.', ['anchor']);
+  const c = lesson('c', 'An anchor beats a blot in a _race_.', ['race']);
+  const path = [a, b, c];
+
+  it('names the words and the earliest lesson that teaches one', () => {
+    expect(earlierWords(c, prof({}), path)).toEqual({ words: ['blot', 'anchor'], first: a });
+  });
+  it('leaves out words from finished lessons', () => {
+    expect(earlierWords(c, prof({ a: done }), path)).toEqual({ words: ['anchor'], first: b });
+  });
+  it('says nothing once every earlier lesson is done, or on the first lesson', () => {
+    expect(earlierWords(c, prof({ a: done, b: done }), path)).toEqual({ words: [], first: undefined });
+    expect(earlierWords(a, prof({}), path)).toEqual({ words: [], first: undefined });
+    expect(earlierWords(LESSONS[0], prof({})).words).toEqual([]);
   });
 });

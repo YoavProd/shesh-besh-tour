@@ -236,7 +236,7 @@ function explainPlay(start: Position, best: RankedPlay, alts: Alt[] | undefined,
   const top: Side = alts?.[0]
     ? sideOf(alts[0])
     : { moves: best.play.moves, result: best.play.result, equity: best.equity, probs: [best.win, best.winGammon, best.winBackgammon, best.loseGammon, best.loseBackgammon] };
-  if (!played) return explain(start, top, alts?.[1] ? sideOf(alts[1]) : null, opp, 'the runner-up');
+  if (!played) return explain(start, top, alts?.[1] ? sideOf(alts[1]) : null, opp, 'the next best move');
   const mine = alts?.find((a) => positionKey(playResult(start, a.moves)) === positionKey(played));
   return explain(start, top, mine ? sideOf(mine) : { moves: madeMoves, result: played, equity: playedEquity }, opp, 'your move');
 }
