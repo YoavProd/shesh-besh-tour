@@ -5,11 +5,11 @@ import type { Move, Position } from '../../engine/board';
 import { diceToUse } from '../../engine/moves';
 import { chancesCost, notate } from '../../review';
 import { shareOut } from '../../table/invite';
-import { shareText } from '../../table/reveal';
-import type { BlunderOfDay, Reveal, Split, SplitSide } from '../../table/types';
+import { shareText, spoils } from '../../table/reveal';
+import type { BlunderOfDay, Reveal, RevealStatus, Split, SplitSide } from '../../table/types';
 import { Board } from '../Board';
 import { IconChevronRight, IconPlay, IconShare } from '../icons';
-import { PlayerMark, dayLabel, houseOf, resultLabel } from './parts';
+import { PlayerMark, dayLabel, houseOf, movesLabel, resultLabel } from './parts';
 import { drawPoster, splitParts } from './poster';
 
 export interface RevealShowProps {
@@ -24,6 +24,11 @@ export interface RevealShowProps {
   /** Share the poster/result to WhatsApp (or the system share sheet). */
   onShared: () => void;
   onDone: () => void;
+  status?: RevealStatus;
+  /** An earlier day's reveal. */
+  past?: boolean;
+  /** Try the table again (offline, or your game not sent yet). */
+  onRetry?: () => void;
 }
 
 type Step = 'lineup' | 'split' | 'blunder' | 'poster';
@@ -55,7 +60,7 @@ const IconPause = ({ size = 18 }: { size?: number }) => (
   </svg>
 );
 
-export function RevealShow({ reveal, tableName, link, mirror, onReplaySplit, onShared, onDone }: RevealShowProps) {
+export function RevealShow({ reveal, tableName, link, mirror, onReplaySplit, onShared, onDone, status = 'ok', past = false, onRetry }: RevealShowProps) {
   const steps = useMemo<Step[]>(() => ['lineup', ...(reveal.headline ? (['split'] as Step[]) : []), ...(reveal.blunder ? (['blunder'] as Step[]) : []), 'poster'], [reveal]);
   const [k, setK] = useState(0);
   const step = steps[Math.min(k, steps.length - 1)];
@@ -69,7 +74,8 @@ export function RevealShow({ reveal, tableName, link, mirror, onReplaySplit, onS
   const skip = () => setK(steps.length - 1);
 
   // Only the lineup moves on by itself (never with reduced motion or once paused); the split and the blunder wait to be read.
-  const auto = step === 'lineup' && !still;
+  // A lineup that offers Retry stays put.
+  const auto = step === 'lineup' && !still && status !== 'offline' && status !== 'unposted';
   useEffect(() => {
     if (!auto || paused) return;
     const t = setTimeout(next, lineupMs(reveal.ranking.length));
@@ -121,13 +127,13 @@ export function RevealShow({ reveal, tableName, link, mirror, onReplaySplit, onS
       </header>
 
       <main class="tb-rv-stage" key={step} aria-live="polite">
-        {step === 'lineup' && <Lineup reveal={reveal} houseName={house.name} houseInitial={house.initial} headRef={headRef} />}
+        {step === 'lineup' && <Lineup reveal={reveal} status={status} past={past} onRetry={onRetry} houseName={house.name} houseInitial={house.initial} headRef={headRef} />}
         {step === 'split' && reveal.headline && <SplitStep split={reveal.headline} myId={myId} mirror={mirror} headRef={headRef} />}
         {step === 'blunder' && reveal.blunder && (
           <BlunderStep b={reveal.blunder} you={reveal.blunder.playerId === myId} loud={reveal.headline?.winner === 'even'} mirror={mirror} headRef={headRef} />
         )}
         {step === 'poster' && (
-          <PosterStep reveal={reveal} tableName={tableName} link={link} myId={myId} headRef={headRef} onReplaySplit={onReplaySplit} onShared={onShared} onDone={onDone} />
+          <PosterStep status={status} past={past} reveal={reveal} tableName={tableName} link={link} myId={myId} headRef={headRef} onReplaySplit={onReplaySplit} onShared={onShared} onDone={onDone} />
         )}
       </main>
 
@@ -152,21 +158,21 @@ type HeadRef = { current: HTMLHeadingElement | null };
 
 // ---- 1. the lineup ------------------------------------------------------
 
-function Lineup({ reveal, houseName, houseInitial, headRef }: { reveal: Reveal; houseName: string; houseInitial: string; headRef: HeadRef }) {
+function Lineup({ reveal, status, past, onRetry, houseName, houseInitial, headRef }: { reveal: Reveal; status: RevealStatus; past: boolean; onRetry?: () => void; houseName: string; houseInitial: string; headRef: HeadRef }) {
   const rows = reveal.ranking;
   const solo = rows.length <= 1;
   return (
     <section class="tb-lineup" aria-labelledby="tb-lineup-h">
       <p class="tb-eyebrow">{dayLabel(reveal.day)} · against the House</p>
       <h2 id="tb-lineup-h" ref={headRef} tabIndex={-1}>
-        {solo ? 'Your game today' : "Today's lineup"}
+        {past ? (solo ? 'Your game yesterday' : "Yesterday's lineup") : solo ? 'Your game today' : "Today's lineup"}
       </h2>
       <div class="tb-vs">
         <span class="avatar" aria-hidden="true">
           {houseInitial}
         </span>
         <span>
-          {houseName} dealt the same dice to {solo ? 'everyone who plays today' : 'everyone at the table'}
+          {houseName} dealt the same dice to {solo && status === 'solo' ? 'everyone who plays today' : 'everyone at the table'}
         </span>
       </div>
       <ol class="tb-ranks">
@@ -185,14 +191,46 @@ function Lineup({ reveal, houseName, houseInitial, headRef }: { reveal: Reveal; 
               {r.accuracy ?? '–'}
               {r.accuracy !== null && <small aria-hidden="true">/100</small>}
             </span>
-            <span class={`tb-rank-res ${r.won ? 'won' : 'lost'}`}>{resultLabel(r.won, r.points)}</span>
+            <span class={`tb-rank-res ${r.won ? 'won' : 'lost'}`}>
+              <span>{resultLabel(r.won, r.points, r.resigned)}</span> · <span>{movesLabel(r.decisions)}</span>
+            </span>
           </li>
         ))}
       </ol>
-      {solo && <p class="tb-note">Nobody else has played these dice with you yet. Invite someone and the reveal shows the move where your games split.</p>}
-      {!solo && reveal.waiting.length > 0 && <p class="tb-note">Still to play: {nameList(reveal.waiting)}</p>}
+      <LineupNote reveal={reveal} status={status} past={past} />
+      {onRetry && (status === 'offline' || status === 'unposted') && (
+        <button class="secondary small tb-retry" onClick={onRetry}>
+          Retry
+        </button>
+      )}
     </section>
   );
+}
+
+/** What the lineup can honestly say about everyone else. */
+function LineupNote({ reveal, status, past }: { reveal: Reveal; status: RevealStatus; past: boolean }) {
+  const solo = reveal.ranking.length <= 1;
+  const { waiting, sealed } = reveal;
+  let note: ComponentChildren = null;
+  if (status === 'solo') note = 'Nobody else has played these dice with you yet. Invite someone and the reveal shows the move where your games split.';
+  else if (status === 'offline') note = "Can't reach the table, so only your game is here.";
+  else if (status === 'unposted')
+    note = sealed.length ? (
+      <>
+        Your game hasn't reached the table yet. Played already: {nameList(sealed)}. Their games open once yours arrives.
+      </>
+    ) : (
+      "Your game hasn't reached the table yet."
+    );
+  else if (status === 'closed') note = "That day has closed, so this game couldn't be sent to the table.";
+  else if (waiting.length && !past)
+    note = (
+      <>
+        {solo ? "You're first. " : ''}Still to play: {nameList(waiting)}
+      </>
+    );
+  else if (solo) note = past ? 'Nobody else played that day.' : 'Nobody else is at this table yet. Invite someone and the reveal shows the move where your games split.';
+  return note ? <p class="tb-note">{note}</p> : null;
 }
 
 // ---- the frozen board ----------------------------------------------------
@@ -364,7 +402,11 @@ function PosterStep({
   onReplaySplit,
   onShared,
   onDone,
+  status,
+  past,
 }: {
+  status: RevealStatus;
+  past: boolean;
   reveal: Reveal;
   tableName: string;
   link: string;
@@ -377,19 +419,20 @@ function PosterStep({
   const house = houseOf(reveal.houseId);
   const solo = reveal.ranking.length <= 1;
   const h = reveal.headline;
+  const sealedShare = spoils(reveal, status);
   // Draw the picture as soon as the poster is up, so the share tap goes straight to the share sheet (iOS wants the tap).
   const [file, setFile] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   useEffect(() => {
     let live = true;
-    drawPoster(reveal, tableName)
+    drawPoster(reveal, tableName, sealedShare)
       .then((b) => live && setFile(b))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [reveal, tableName]);
+  }, [reveal, tableName, sealedShare]);
 
   const share = async () => {
     if (busy) return;
@@ -398,7 +441,7 @@ function PosterStep({
     try {
       let text: string;
       try {
-        text = shareText(reveal, tableName, link);
+        text = shareText(reveal, tableName, link, status, past);
       } catch {
         text = `The Table · ${tableName} · ${dayLabel(reveal.day)}`;
       }
@@ -430,6 +473,7 @@ function PosterStep({
               <span class="nm">
                 <Name n={r.name} />
                 {r.you && !solo ? ' (you)' : ''}
+                {r.resigned && <small> · resigned</small>}
               </span>
               <span class="acc" aria-label={r.accuracy === null ? 'accuracy not rated' : `accuracy ${r.accuracy} out of 100`}>
                 {r.accuracy ?? '–'}
@@ -447,13 +491,13 @@ function PosterStep({
             {house.name} dealt.{' '}
             {solo
               ? reveal.ranking[0]
-                ? `${resultLabel(reveal.ranking[0].won, reveal.ranking[0].points)}.`
+                ? `${resultLabel(reveal.ranking[0].won, reveal.ranking[0].points, reveal.ranking[0].resigned)}.`
                 : ''
               : `${wins} of ${reveal.ranking.length} beat the House.`}
           </span>
         </p>
-        {reveal.waiting.length > 0 && <p class="tb-poster-wait">Still to play: {nameList(reveal.waiting)}</p>}
-        {solo && <p class="tb-poster-invite">Invite someone to play the same dice</p>}
+        {!past && reveal.waiting.length > 0 && <p class="tb-poster-wait">Still to play: {nameList(reveal.waiting)}</p>}
+        {solo && status === 'solo' && <p class="tb-poster-invite">Invite someone to play the same dice</p>}
       </article>
 
       <div class="tb-poster-actions">
@@ -472,11 +516,11 @@ function PosterStep({
             </button>
           )}
           <button class="secondary" onClick={onDone}>
-            {solo ? 'Done' : 'Back to the table'}
+            {status === 'solo' ? 'Done' : 'Back to the table'}
           </button>
         </div>
         <p class="tb-share-note" role="status">
-          {note}
+          {note || (sealedShare ? "What you share hides scores and moves, so nobody's game is spoiled." : '')}
         </p>
       </div>
     </section>
