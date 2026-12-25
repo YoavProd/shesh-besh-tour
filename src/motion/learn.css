@@ -146,19 +146,14 @@
 @keyframes ls-pop { from { opacity: 0; transform: scale(0.5); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .blog.ls, .ls-swap, .ls-result, .ls-mark, .ls-course-bar i, .ls-track i, .ls-crest, .ls-crest::after,
-  .ls-sparks i, .ls-done-top *, .ls-done > button, .ls-dots li, .blog.ls:has(.ls-result.wrong) > .bl-board,
-  .blog.ls:has(.ls-result.right) > .bl-board::after { animation: none !important; }
+  .blog.ls, .ls-swap, .ls-result, .ls-mark, .ls-course-bar i, .ls-crest, .ls-crest::after, .ls-sparks i, .ls-done-top *, .ls-done > button, .ls-dots li, .blog.ls:has(.ls-result.wrong) > .bl-board, .blog.ls:has(.ls-result.right) > .bl-board::after { animation: none !important; }
   .ls-steps::after { transition: none; }
 }
 
 /* the landscape phone list is two columns, so a stem would join the wrong card: the numbers carry the path there */
-@media (orientation: landscape) and (max-height: 600px) {
-}
 
 /* ---------- list: every progress track shares one width ---------- */
 /* the track runs along the bottom of each tile, from the title's left edge to the right padding, so its width is the same on every tile */
-.ls-node .ls-track { position: absolute; left: 74px; right: 14px; bottom: 11px; margin-top: 0; }
 
 /* ---------- score pills: one compact mark per question (Q1 check, Q2 cross), colour and glyph together ---------- */
 .ls-dots li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; white-space: nowrap; }
