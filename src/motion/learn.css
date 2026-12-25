@@ -14,28 +14,49 @@
   animation: ls-fill 0.8s var(--ease-out) 0.15s backwards;
 }
 
-/* each lesson is a numbered node on a path: a gold stem joins a finished lesson to the next, a dotted one the rest */
-.ls-node { position: relative; margin-bottom: 16px; }
-.ls-node:not(:last-child)::after {
-  content: ''; position: absolute; left: 38px; top: 100%; width: 2px; height: 16px;
-  background: repeating-linear-gradient(to bottom, var(--line-strong) 0 3px, transparent 3px 6px);
+/* the path: one card per arc, its lessons as dots on a curve; the arc you're in opens to list them */
+.ls-arc {
+  align-self: start; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-m);
+  background: var(--surface-2); transition: opacity 0.2s var(--ease-out);
 }
-.ls-node.is-done:not(:last-child)::after { background: var(--gold); }
-.ls-num {
-  font-family: var(--font-display); font-size: 26px; line-height: 1; font-weight: 500;
-  color: var(--gold); font-variant-numeric: lining-nums tabular-nums;
+.ls-arc.is-open { border-color: var(--gold); box-shadow: var(--elevation-gold); }
+.ls-arc.is-ahead:not(.is-open) { opacity: 0.6; }
+.ls-arc-head {
+  display: block; width: 100%; padding: 12px 14px 6px; text-align: left;
+  background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
 }
-.ls-node:not(.is-next):not(.is-done) .ls-num { color: var(--muted); }
-.ls-node.is-next { border-color: var(--gold); box-shadow: var(--elevation-gold); }
-.ls-node.is-done .tile-icon { background: var(--gold); border-color: var(--gold-hi); color: var(--on-gold); box-shadow: none; }
+.ls-arc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ls-arc-name { display: flex; flex-direction: column; min-width: 0; }
+.ls-arc-name small { font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
+.ls-arc-name strong {
+  font-family: var(--font-display); font-weight: 500; font-size: calc(21px * var(--fs, 1)); line-height: 1.15; color: var(--ink);
+}
+.ls-arc-count { font-size: calc(13px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ls-arc.is-complete .ls-arc-count { color: var(--success); }
+.ls-curve { display: block; width: 100%; max-width: 320px; height: auto; margin: 6px auto 0; overflow: visible; }
+.ls-curve-way { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.ls-curve-done { fill: none; stroke: var(--gold); stroke-width: 2; }
+.ls-curve circle { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.ls-curve circle.is-done { fill: var(--gold); stroke: var(--gold); }
+.ls-curve circle.is-next { stroke: var(--gold-hi); stroke-width: 2.5; }
 
-/* how far through this lesson: concept, example, quiz */
-.ls-track { display: block; height: 3px; margin-top: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.ls-track i {
-  display: block; height: 100%; border-radius: inherit; background: var(--gold);
-  transform-origin: left; transform: scaleX(var(--f, 0));
-  animation: ls-fill 0.6s var(--ease-out) backwards;
+.ls-arc-body { padding: 2px 8px 10px; }
+.ls-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 6px; text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: inherit; font: inherit; cursor: pointer;
 }
+.ls-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
+.ls-row.is-done .ls-dot { background: var(--gold); border-color: var(--gold); }
+.ls-row.is-next .ls-dot { border: 2.5px solid var(--gold-hi); box-shadow: 0 0 0 3px var(--hairline-gold); }
+.ls-row-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ls-row-main strong { font-weight: 500; font-size: calc(15px * var(--fs, 1)); color: var(--ink); }
+.ls-row-main small { font-size: calc(12.5px * var(--fs, 1)); color: var(--muted); }
+.ls-side { flex: none; font-size: calc(13px * var(--fs, 1)); color: var(--muted); }
+.ls-start {
+  flex: none; padding: 4px 14px; border-radius: var(--radius-pill);
+  background: var(--gold); color: var(--on-gold); font-weight: 600; font-size: calc(13px * var(--fs, 1));
+}
+.ls-credit { margin: 8px 6px 0; }
 
 /* ---------- a lesson: the step rail under the stages ---------- */
 .ls-steps { position: relative; }
@@ -133,7 +154,6 @@
 
 /* the landscape phone list is two columns, so a stem would join the wrong card: the numbers carry the path there */
 @media (orientation: landscape) and (max-height: 600px) {
-  .ls-node:not(:last-child)::after { display: none; }
 }
 
 /* ---------- list: every progress track shares one width ---------- */

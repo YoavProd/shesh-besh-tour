@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { applyStep, canStep } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
-import { LESSONS, lessonsIn } from './index';
+import { ARCS, arcOf, LESSONS } from './index';
 import { bestCubeAnswer, checkerAnswers, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
 import type { QuizItem } from './types';
@@ -16,7 +16,8 @@ beforeAll(() => {
 
 const words = (t: string) => t.trim().split(/\s+/).length;
 const sentences = (t: string) => t.split(/[.!?]["')]?\s+/).filter(Boolean).length;
-const adv = new Set(LESSONS.filter((l) => l.track === 'advanced').map((l) => l.id));
+/** Arc 6, and Bearing in (written for the old Advanced list), may run longer until stage (b) sets per-arc limits. */
+const longForm = (id: string) => id === 'adv-bear-in' || arcOf(LESSONS.find((l) => l.id === id)!).id === 'pro';
 const allItems = LESSONS.flatMap((l) => l.quiz.map((q, i) => ({ l, q, i })));
 
 describe('lesson content', () => {
@@ -26,9 +27,16 @@ describe('lesson content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
-  it('ships the ten basic lessons and six advanced ones, in teaching order', () => {
-    expect(lessonsIn('advanced').map((l) => l.id)).toEqual(['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing', 'adv-bear-in']);
-    expect(lessonsIn('basic').map((l) => l.id)).toEqual(['cube-take-point', 'opening-replies', 'opening-replies-2', 'safe-plays', 'priming', 'blitz', 'race-pip-count', 'bear-off-safe', 'cube-doubling', 'cube-redouble']);
+  it('orders the path in six arcs', () => {
+    expect(ARCS.map((a) => [a.id, a.lessons.map((l) => l.id)])).toEqual([
+      ['first-moves', ['opening-replies', 'opening-replies-2', 'safe-plays']],
+      ['counting', ['race-pip-count']],
+      ['game-plans', ['priming', 'blitz']],
+      ['coming-home', ['adv-bear-in', 'bear-off-safe']],
+      ['cube', ['cube-doubling', 'cube-take-point', 'cube-redouble']],
+      ['pro', ['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing']],
+    ]);
+    expect(LESSONS).toHaveLength(16);
   });
 
   for (const l of LESSONS) {
@@ -36,7 +44,7 @@ describe('lesson content', () => {
       it('has 3 to 5 quiz items and a short concept card', () => {
         expect(l.quiz.length).toBeGreaterThanOrEqual(3);
         expect(l.quiz.length).toBeLessThanOrEqual(5);
-        expect(words(l.concept.text)).toBeLessThanOrEqual(l.track === 'advanced' ? 90 : 45);
+        expect(words(l.concept.text)).toBeLessThanOrEqual(longForm(l.id) ? 90 : 45);
         expect(l.themes.length).toBeGreaterThan(0);
       });
 
@@ -63,7 +71,7 @@ describe('lesson content', () => {
       it('writes each "why" in one or two plain sentences with a number', () => {
         for (const q of l.quiz) {
           expect(q.why).toMatch(/\d/);
-          expect(sentences(q.why), q.why).toBeLessThanOrEqual(adv.has(l.id) ? 4 : 2);
+          expect(sentences(q.why), q.why).toBeLessThanOrEqual(longForm(l.id) ? 4 : 2);
         }
       });
     });

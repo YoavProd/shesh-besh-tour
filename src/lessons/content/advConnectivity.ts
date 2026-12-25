@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advConnectivity: Lesson = {
   id: 'adv-connectivity',
   title: 'Connectivity: keep your army together',
-  track: 'advanced',
   themes: ['connectivity', 'stragglers', 'back checkers', 'shots'],
   concept: {
     text: 'Connectivity decides how many rolls the opponent has to hit you. Checkers within six pips of each other can cover and rescue one another.\n\n- A blot near the rest of your army is hit far less often than a lone straggler.\n- Count the shots out of 36 before you choose.\n\nA lone checker on your 22 point faces **27** rolls. Brought home to the midpoint, it faces **none**.',

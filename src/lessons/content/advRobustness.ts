@@ -3,7 +3,6 @@ import type { Lesson } from '../types';
 export const advRobustness: Lesson = {
   id: 'adv-robustness',
   title: 'Robustness: a shot is a cost, not a verdict',
-  track: 'advanced',
   themes: ['robustness', 'safety', 'shots'],
   concept: {
     text: 'Counting shots is where the analysis **starts**, not where it ends.\n\n- Count the rolls that hit you, out of 36.\n- Ask what a hit would cost you.\n- Ask what the safe play gives up.\n\nA play that leaves a few shots can still win, because it makes a point or keeps a useful builder. The engine scores the whole picture, so compare equity, not shot counts alone.',
