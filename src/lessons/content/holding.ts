@@ -25,17 +25,17 @@ export const holding: Lesson = {
   quiz: [
     {
       kind: 'checker',
-      // Two anchors (21 and 23); 83 steps behind.
-      xgid: 'XGID=--B-ACBB-A------b--bcBeBc-:0:0:1:42:0:0:0:0:10',
+      // 138 to 102, one anchor (20).
+      xgid: 'XGID=--B-ACBA-b--aB-B--cdBab-b-:0:0:1:42:0:0:0:0:10',
       best: '7/3 5/3',
-      why: 'You are far behind, so keep both anchors and use the time to build. Your 3 point is one more home point they would have to get past after a hit. You win about 44 games in 100; running with 21/17/15 gives up an anchor, leaves 27 shots, and wins 32.',
+      why: "You are 36 steps behind, so stay on your anchor and use the time to build. Now you own four of the six points in your home board, and no roll hits you. You win about 39 games in 100; 7/3 6/4 breaks up your 6 point and wins 35, and running with 20/16/14 wins 32.",
     },
     {
       kind: 'checker',
-      // Two anchors (20 and 22) against their home board; 91 steps behind.
-      xgid: 'XGID=---BBBB------C--bb-cBbBbd-:0:0:1:46:0:0:0:0:10',
-      best: '13/9 13/7',
-      why: 'Four home points and two anchors: just what you want while you wait. Use your midpoint checkers for the roll, and nothing good breaks up. You win about 54 games in 100, against 45 if you break your 6 point and 39 if you run with a back checker.',
+      // 108 to 92, one anchor (21).
+      xgid: 'XGID=-B-CCAB----b-B--b-bd-B-cb-:0:0:1:45:0:0:0:0:10',
+      best: '13/9 13/8',
+      why: "You are 16 steps behind, so your anchor stays and your midpoint moves. Bring both checkers down together: leave one there, as 13/9/4 does, and 12 of 36 rolls hit it. You win about 37 games in 100, against 32 if you split them or run with 21/17/12.",
     },
     {
       kind: 'checker',

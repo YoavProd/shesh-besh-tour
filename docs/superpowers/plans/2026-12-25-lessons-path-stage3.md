@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | `first-roll` Your first roll: making points | first in First moves | blot, make-point, back-checker (moved from `opening-replies`, now the second lesson) | opening 4-2: 8/4 6/4 | openings 6-1, 5-3, 6-5, 5-2 |
 | `shots` Shots: how many rolls hit you | first in Counting | direct-shot, indirect-shot (new terms) | 5-4: 13/8 13/9, 2 shots against 12 | four plays where some blot must stay; best leaves it 8 steps away |
-| `holding` Holding: wait on an anchor | after Priming | holding-game (new term) | 4-1: 24/20 6/5 makes the anchor | build while waiting (4-2, 6-4), leave with a double (3-3) |
+| `holding` Holding: wait on an anchor | after Priming | holding-game (new term) | 4-1: 24/20 6/5 makes the anchor | build while waiting (4-2, 5-4), leave with a double (3-3); one anchor only, no back games |
 | `pick-a-plan` Picking your plan | last in Game plans | none | 5-5: ahead, run | attack, wall, hold, run |
 
 A player who finished `opening-replies` before this ships will see `first-roll` recommended next; that is the path working as designed.

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ARCS, LESSONS, type Arc } from '../lessons';
-import { arcDone, listArc, nextLessonId, type PickedArc } from '../lessons/path';
+import { arcAhead, arcDone, listArc, nextLessonId, type PickedArc } from '../lessons/path';
 import { progressOf, score } from '../lessons/progress';
 import type { Lesson } from '../lessons/types';
 import type { Profile } from '../economy';
@@ -57,7 +57,6 @@ export function LessonList({ profile, openLesson }: { profile: Profile; openLess
   const next = nextLessonId(profile);
   const [open, setOpen] = useState<string>(listArc(lastArc, profile));
   const pick = (id: string) => ((lastArc = { arc: id, next }), setOpen(id));
-  const nextArc = ARCS.findIndex((a) => a.lessons.some((l) => l.id === next));
   const doneCount = LESSONS.filter((l) => progressOf(profile, l.id).step === 'done').length;
   return (
     <>
@@ -77,9 +76,8 @@ export function LessonList({ profile, openLesson }: { profile: Profile; openLess
         const isOpen = arc.id === open;
         const d = arcDone(arc, profile);
         const complete = d === arc.lessons.length;
-        const ahead = nextArc >= 0 && i > nextArc;
         return (
-          <section class={`ls-arc${isOpen ? ' is-open' : ''}${complete ? ' is-complete' : ''}${ahead ? ' is-ahead' : ''}`}>
+          <section class={`ls-arc${isOpen ? ' is-open' : ''}${complete ? ' is-complete' : ''}${arcAhead(arc, profile) ? ' is-ahead' : ''}`}>
             <button class="ls-arc-head" aria-expanded={isOpen} onClick={() => pick(arc.id)}>
               <span class="ls-arc-top">
                 <span class="ls-arc-name">

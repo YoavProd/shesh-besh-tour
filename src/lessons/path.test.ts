@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Profile } from '../economy';
 import { ARCS, LESSONS } from './index';
 import type { Lesson } from './types';
-import { arcDone, earlierWords, lessonAfter, listArc, nextLessonId, openArcId } from './path';
+import { arcAhead, arcDone, earlierWords, lessonAfter, listArc, nextLessonId, openArcId } from './path';
 
 const prof = (lessons: Profile['lessons']) => ({ lessons }) as Profile;
 const done = { step: 'done', answers: {} } as const;
@@ -47,6 +47,12 @@ describe('the lesson path', () => {
 
   it('counts done lessons per arc', () => {
     expect(arcDone(ARCS[0], prof({ 'safe-plays': done }))).toBe(1);
+  });
+
+  it('fades arcs after your next lesson, but never one you finished', () => {
+    const p = prof(Object.fromEntries(ARCS[4].lessons.map((l) => [l.id, done])));
+    expect(ARCS.map((a) => arcAhead(a, p))).toEqual([false, true, true, true, false, true]);
+    expect(ARCS.some((a) => arcAhead(a, prof(Object.fromEntries(LESSONS.map((l) => [l.id, done])))))).toBe(false);
   });
 
   it('copes with a save from before lessons existed', () => {

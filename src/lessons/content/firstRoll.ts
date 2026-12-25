@@ -4,7 +4,7 @@ export const firstRoll: Lesson = {
   id: 'first-roll',
   title: 'Your first roll: making points',
   teaches: ['make-point', 'blot', 'back-checker'],
-  takeaway: 'First look for a new point. If there is none, prepare one.',
+  takeaway: 'First look for a new point. If there is none, prepare one, or run.',
   themes: ['opening', 'making points'],
   concept: {
     text: "Your first roll sets up the game. The best thing it can do is _make a point_: put two of your checkers together, so your opponent can't land there. A checker left alone is a _blot_, and it can be hit. So look for a roll that brings two checkers to the same place.",
@@ -38,13 +38,13 @@ export const firstRoll: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-b----E-C---eE---c-e----B-:0:0:1:65:0:0:0:0:10',
       best: '24/18/13',
-      why: 'A 6-5 makes no new point, but it does something else well: it brings one back checker all the way to your 13 point, where your others keep it safe. That is the hardest trip on the board, done in one roll. You win about 53 games in 100, against 51 if you stop halfway.',
+      why: 'A 6-5 makes no new point, but it does something else well: it brings one back checker all the way to your 13 point, where your others keep it safe. That is the hardest trip on the board, done in one roll, and well worth leaving the other one alone for now. You win about 53 games in 100, against 51 if you stop halfway.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=-b----E-C---eE---c-e----B-:0:0:1:52:0:0:0:0:10',
       best: '13/8 24/22',
-      why: 'No new point here, so prepare one: the 5 brings a fresh checker to your 8 point. With the 2, move a back checker up, or bring another down to your 11 point: both are fine. You win about 50 games in 100, against 48 if you move one checker all the way to your crowded 6 point.',
+      why: 'No new point here, so prepare one: the 5 brings a fresh checker to your 8 point. With the 2, move a back checker up, or bring another down to your 11 point: both are fine. You win about 50 games in 100, against 49 for 13/8 6/4, where a hit in your home board costs you more steps, and 48 for 13/8/6.',
     },
   ],
 };

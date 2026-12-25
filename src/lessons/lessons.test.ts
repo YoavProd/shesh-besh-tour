@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyStep, canStep } from '../engine/board';
+import { applyStep, canStep, own } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
 import { arcOf, LESSONS } from './index';
@@ -61,6 +61,16 @@ describe('lesson content', () => {
       });
     });
   }
+});
+
+describe('holding questions', () => {
+  // Two anchors far behind is a back game: a riskier plan the lessons do not teach.
+  const items = [...LESSONS.find((l) => l.id === 'holding')!.quiz, LESSONS.find((l) => l.id === 'pick-a-plan')!.quiz[2]];
+  for (const q of items)
+    it(`${q.xgid} has one anchor in their home board`, () => {
+      const { pos } = parseIds(q.xgid)!;
+      expect([19, 20, 21, 22, 23, 24].filter((p) => own(pos, 0, p) >= 2)).toHaveLength(1);
+    });
 });
 
 describe('plain words', () => {

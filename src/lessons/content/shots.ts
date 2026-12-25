@@ -40,13 +40,13 @@ export const shots: Lesson = {
       kind: 'checker',
       xgid: 'XGID=-BBb--BBC--A-C--a-bdcab---:0:0:1:43:0:0:0:0:10',
       best: '13/9/6',
-      why: 'The blot on your 11 point is 8 steps from their checkers, so leave it: only 2 of 36 rolls hit. Move a checker from your midpoint to safety instead. You win about 64 games in 100; bringing the blot closer with 11/7/4 makes it a direct shot for 11 rolls, and wins 52.',
+      why: 'The blot on your 11 point is 8 steps from their checkers, so leave it: only 2 of 36 rolls hit. Move a checker from your midpoint to safety instead. You win about 64 games in 100; 11/7 13/10 leaves an indirect shot too, but for 4 rolls, and wins 61, while 11/7/4 leaves a direct shot and wins 52.',
     },
     {
       kind: 'checker',
       xgid: 'XGID=--CbBBD-----B---cB-bbbaba-:0:0:1:65:0:0:0:0:10',
       best: '17/11 17/12',
-      why: 'Move both checkers off your 17 point. One ends up alone on your 11 point, but that is an indirect shot from 8 steps away: 5 of 36 rolls. You win about 66 games in 100; 17/11/6 leaves the other one a single step in front of three checkers, a direct shot for 11 rolls, and wins 56.',
+      why: "Move both checkers off your 17 point: the one alone on your 11 point is an indirect shot, 5 of 36 rolls. You win about 66 games in 100. Playing 12/6/1 leaves one shot fewer, but it buries a checker on your 1 point and wins 60; 17/11/6 leaves a direct shot for 11 rolls, and wins 56.",
     },
   ],
 };
