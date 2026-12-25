@@ -103,6 +103,75 @@ interface LobbyProps {
   resume: () => void;
   startChampMatch: () => void;
   cloud: Cloud;
+  /** The Table: today's dice card on the Play tab. */
+  today?: TodayDice;
+  /** The Table: an invite you put off ("Not now"); a banner on the Play tab reopens it. */
+  seat?: SavedSeat;
+}
+
+/** An invite waiting on this device: the table's name and how to sit down. */
+export interface SavedSeat {
+  tableName: string;
+  onSit: () => void;
+}
+
+/** "{table} saved you a seat": the invite you said "Not now" to. */
+function SeatBanner({ seat }: { seat: SavedSeat }) {
+  return (
+    <section class="seat-banner" aria-label="Your invitation">
+      <p>
+        <bdi>{seat.tableName}</bdi> saved you a seat
+      </p>
+      <button class="primary small" onClick={seat.onSit}>
+        Sit down
+      </button>
+    </section>
+  );
+}
+
+/** What the lobby's "Today's dice" card needs from The Table. */
+export interface TodayDice {
+  /** Today's House (the bot everyone plays). */
+  house: string;
+  /** Today's game is already played: the card opens the reveal. */
+  played: boolean;
+  /** You sit at a table: the secondary action goes there instead of starting one. */
+  atTable: boolean;
+  /** Play today's dice, or open the reveal once played. */
+  onPlay: () => void;
+  /** Start a table, or go to yours. */
+  onTable: () => void;
+}
+
+/** The Table in the lobby: the same dice for everyone today. */
+function TodayDiceCard({ today }: { today: TodayDice }) {
+  return (
+    <section class="play-card daily-card" aria-label="Today's dice">
+      <div class="daily-head">
+        <span class="daily-dice" aria-hidden="true">
+          <IconDice size={20} />
+        </span>
+        <div>
+          <h2 class="daily-title">Today's dice</h2>
+          <p class="daily-line">
+            {today.played ? (
+              "You've played today's dice. See how everyone else played them."
+            ) : (
+              <>
+                Everyone gets the same roll. Play whenever you have a few minutes. <b>{today.house}</b> deals today.
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+      <button class="secondary daily-go" onClick={today.onPlay}>
+        {today.played ? 'See the reveal' : "Play today's dice"}
+      </button>
+      <button class="play-change" onClick={today.onTable}>
+        {today.atTable ? 'Go to your table' : 'Start a table with family or friends'}
+      </button>
+    </section>
+  );
 }
 
 export function Lobby(props: LobbyProps) {
@@ -150,7 +219,7 @@ function ResumeBanner({ profile, resume }: LobbyProps) {
   if (!profile.game) return null;
   const b = botById(profile.game.botId);
   const ctx = profile.game.ctx;
-  const where = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)!.name : ctx.type === 'train' ? 'Training' : 'Championship';
+  const where = ctx.type === 'table' ? TABLES.find((t) => t.id === ctx.id)!.name : ctx.type === 'train' ? 'Training' : ctx.type === 'daily' ? "Today's dice" : 'Championship';
   return (
     <button class="tile resume" onClick={resume}>
       <TileIcon icon={IconPlay} />
@@ -225,6 +294,8 @@ function PlayTab(props: LobbyProps) {
         />
       )}
       <ResumeBanner {...props} />
+      {props.seat && <SeatBanner seat={props.seat} />}
+      {props.today && <TodayDiceCard today={props.today} />}
       <section class={`play-card${usable.kind === 'table' ? ' is-comp' : ''}`}>
         <span class="play-tag">{first ? 'Training match' : sum.tag}</span>
         <h2 class="play-who">{sum.who}</h2>

@@ -31,7 +31,9 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin,woff2}'] },
+        cleanupOutdatedCaches: true, globPatterns: ['**/*.{js,css,html,svg,png,bin,woff2}'],
+        // The link-preview image is only fetched by WhatsApp and other link previews, never by the app.
+        globIgnores: ['og-table.png'] },
     }),
   ],
   test: { include: ['src/**/*.test.ts'] },
