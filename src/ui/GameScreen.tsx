@@ -777,7 +777,7 @@ export function GameScreen({ profile, update, onExit, onAgain, onReview, onRemat
       rating.current.then(async () => {
         const { entries, at } = saveReview(true); // like practice: no coins, no stats; the review, blunder log and PR log keep it
         const lr: LastReview = { botId: bot.id, won, entries, at: at ?? Date.now(), seed: g.current.seed, points: won ? points : -points };
-        const r = dailyResultFrom(lr, daily.day, bot.id);
+        const r = dailyResultFrom(lr, daily.day, bot.id, resigned === true);
         onDailyEnd?.(r);
         if (!alive.current) return;
         // One scale only, the one the reveal uses: accuracy out of 100, higher is better (no PR or luck here).

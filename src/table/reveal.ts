@@ -2,7 +2,7 @@
 import { BOTS } from '../economy';
 import { applyStep, canStep, type Move, type Position, positionKey } from '../engine/board';
 import { type CubeEntry, type MoveEntry, notate, type ReviewEntry, toneOf } from '../review';
-import type { BlunderOfDay, DailyResult, RankRow, Reveal, Split, SplitSide, TableIdentity, TableSeat } from './types';
+import type { BlunderOfDay, DailyResult, RankRow, Reveal, RevealStatus, Split, SplitSide, TableIdentity, TableSeat } from './types';
 
 /** Equity differences under this count as the same quality of choice. */
 /** Losses closer than this are a draw: small equity gaps (often gammon value) read as nonsense next to near-equal win chances. */
@@ -114,7 +114,7 @@ export function buildReveal(me: TableIdentity, mine: DailyResult, seats: TableSe
   const order = (s: TableSeat & { result: DailyResult }) => s.result.accuracy ?? -1;
   const ranked = played
     .map((s, i) => ({ s, i }))
-    .sort((p, q) => order(q.s) - order(p.s) || q.s.result.points - p.s.result.points || p.i - q.i)
+    .sort((p, q) => Number(!!p.s.result.resigned) - Number(!!q.s.result.resigned) || order(q.s) - order(p.s) || q.s.result.points - p.s.result.points || p.i - q.i)
     .map((p) => p.s);
   const ranking: RankRow[] = ranked.map((s) => ({
     playerId: s.playerId,
@@ -122,6 +122,8 @@ export function buildReveal(me: TableIdentity, mine: DailyResult, seats: TableSe
     accuracy: s.result.accuracy,
     won: s.result.won,
     points: s.result.points,
+    ...(s.result.resigned ? { resigned: true } : {}),
+    decisions: s.result.entries.length,
     you: s.playerId === me.playerId,
   }));
 
@@ -151,8 +153,10 @@ export function buildReveal(me: TableIdentity, mine: DailyResult, seats: TableSe
       blunder.caption += blunder.turn! > headline.turn ? ' (a later turn)' : ' (an earlier turn)';
   }
 
-  const waiting = all.filter((s) => s.playerId !== me.playerId && !played.includes(s as TableSeat & { result: DailyResult })).map((s) => s.name);
-  return { day: mine.day, houseId: mine.houseId, ranking, splits, headline, blunder, waiting };
+  const others = all.filter((s) => s.playerId !== me.playerId && !played.includes(s as TableSeat & { result: DailyResult }));
+  const waiting = others.filter((s) => s.playedAt === null).map((s) => s.name);
+  const sealed = others.filter((s) => s.playedAt !== null).map((s) => s.name);
+  return { day: mine.day, houseId: mine.houseId, ranking, splits, headline, blunder, waiting, sealed };
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -169,24 +173,49 @@ const pct = (x: number | null) => (x === null ? '' : ` (${Math.round(x * 100)}%)
 const cubeVerb: Record<NonNullable<SplitSide['action']>, string> = { double: 'doubled', 'no double': 'held the cube', take: 'took', pass: 'passed' };
 const sideText = (s: SplitSide) => `${s.name} ${s.action ? cubeVerb[s.action] : `played ${s.playedText}`}${s.action ? '' : pct(s.win)}`;
 
+/** While someone can still play, a share must not give away scores or moves. */
+export const spoils = (r: Reveal, status: RevealStatus) => status === 'offline' || status === 'unposted' || (status === 'ok' && r.waiting.length > 0);
+
+/** The names in a teaser, alphabetical so the order says nothing about who did better. */
+export const playedNames = (r: Reveal) => [...r.ranking.map((x) => x.name), ...r.sealed].sort((a, b) => a.localeCompare(b));
+
+/** "Abba and Yoav split at move 1." with no moves or verdict; '' without a split. */
+export function splitTeaser(r: Reveal): string {
+  const h = r.headline;
+  if (!h) return '';
+  const [a, b] = [h.a.name, h.b.name].sort((x, y) => x.localeCompare(y));
+  return `${a} and ${b} split at move ${h.turn}.`;
+}
+
 /** The WhatsApp message: a few lines of results plus the invite link. */
-export function shareText(r: Reveal, tableName: string, link: string): string {
+export function shareText(r: Reveal, tableName: string, link: string, status: RevealStatus = 'ok', past = false): string {
   const lines = [['The Table', tableName.trim(), dayLabel(r.day)].filter(Boolean).join(' · ')];
   const house = BOTS.find((b) => b.id === r.houseId)?.name ?? 'the House';
+  if (spoils(r, status)) {
+    const done = playedNames(r);
+    const total = done.length + r.waiting.length;
+    lines.push(status === 'ok' ? `${done.length} of ${total} played: ${done.join(', ')}.` : `Played: ${done.join(', ')}.`);
+    const teaser = splitTeaser(r);
+    if (teaser) lines.push(teaser);
+    if (r.waiting.length) lines.push(`${r.waiting.join(', ')}: your turn.`);
+    lines.push(`Same dice for you: ${link}`);
+    return lines.join('\n');
+  }
   if (r.ranking.length <= 1) {
     const me = r.ranking[0];
     const acc = me?.accuracy;
-    lines.push(`I played today's dice against ${house}: ${acc === null || acc === undefined ? 'no rated moves' : `${acc}% accuracy`}${me ? `, ${me.won ? 'won' : 'lost'}` : ''}.`);
+    const outcome = me ? (me.resigned ? ', resigned' : me.won ? ', won' : ', lost') : '';
+    lines.push(`I played today's dice against ${house}: ${acc === null || acc === undefined ? 'no rated moves' : `${acc}% accuracy`}${outcome}.`);
     lines.push(`Play the same dice and see who reads them better: ${link}`);
     return lines.join('\n');
   }
-  r.ranking.forEach((row, i) => lines.push(`${i + 1}. ${row.name} ${row.accuracy ?? '–'}`));
+  r.ranking.forEach((row, i) => lines.push(`${i + 1}. ${row.name} ${row.accuracy ?? '–'}${row.resigned ? ` (resigned after ${row.decisions})` : ''}`));
   const h = r.headline;
   if (h) {
     const verdict = h.winner === 'even' ? 'Both fine.' : `${(h.winner === 'a' ? h.a : h.b).name} was right.`;
     lines.push(`Split at move ${h.turn}: ${sideText(h.a)}, ${sideText(h.b)}. ${verdict}`);
   }
-  if (r.waiting.length) lines.push(`Still to play: ${r.waiting.join(', ')}.`);
-  lines.push(`Same dice for you: ${link}`);
+  if (r.waiting.length && !past) lines.push(`Still to play: ${r.waiting.join(', ')}.`);
+  lines.push(`${past ? "Today's dice" : 'Same dice for you'}: ${link}`);
   return lines.join('\n');
 }

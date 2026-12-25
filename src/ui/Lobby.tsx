@@ -135,6 +135,8 @@ export interface TodayDice {
   house: string;
   /** Today's game is already played: the card opens the reveal. */
   played: boolean;
+  /** Today's game is half played. */
+  resume: boolean;
   /** You sit at a table: the secondary action goes there instead of starting one. */
   atTable: boolean;
   /** Play today's dice, or open the reveal once played. */
@@ -165,7 +167,7 @@ function TodayDiceCard({ today }: { today: TodayDice }) {
         </div>
       </div>
       <button class="secondary daily-go" onClick={today.onPlay}>
-        {today.played ? 'See the reveal' : "Play today's dice"}
+        {today.played ? 'See the reveal' : today.resume ? "Resume today's dice" : "Play today's dice"}
       </button>
       <button class="play-change" onClick={today.onTable}>
         {today.atTable ? 'Go to your table' : 'Start a table with family or friends'}

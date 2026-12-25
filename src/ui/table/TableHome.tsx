@@ -17,6 +17,15 @@ export interface TableHomeProps {
   seats: TableSeat[] | 'loading' | 'offline';
   /** Your game today, once played. */
   playedToday: DailyResult | null;
+  /** Today's game is half played. */
+  resume: boolean;
+  /** Your game hasn't reached this table yet. */
+  unsent: boolean;
+  /** Yesterday at this table, when you and someone else played: the scores line. */
+  yesterday: string | null;
+  onYesterday: () => void;
+  /** Who played since you last opened the reveal. */
+  news: string[];
   /** Primary action before playing: start today's daily game. */
   onPlay: () => void;
   /** Primary action after playing: open the reveal. */
@@ -82,7 +91,15 @@ export function TableHome(p: TableHomeProps) {
         </div>
       </div>
 
-      <div class="tb-main">{table ? <Seats {...p} played={played} /> : <SoloHero />}</div>
+      <div class="tb-main">
+        {p.yesterday && (
+          <button class="secondary tb-yesterday" onClick={p.onYesterday}>
+            <strong>Yesterday's reveal</strong>
+            <span dir="auto">{p.yesterday}</span>
+          </button>
+        )}
+        {table ? <Seats {...p} played={played} /> : <SoloHero />}
+      </div>
 
       <footer class="tb-actions">
         {played && !table ? (
@@ -97,13 +114,20 @@ export function TableHome(p: TableHomeProps) {
             </button>
           </>
         ) : played ? (
-          <button class="primary big tb-primary" onClick={p.onReveal}>
-            See the reveal
-          </button>
+          <>
+            {p.news.length > 0 && (
+              <p class="tb-news" role="status">
+                New: <bdi>{p.news.join(', ')}</bdi> played since you looked
+              </p>
+            )}
+            <button class="primary big tb-primary" onClick={p.onReveal}>
+              See the reveal
+            </button>
+          </>
         ) : (
           <button class="primary big tb-primary" onClick={p.onPlay}>
             <IconDice size={18} />
-            Play today's dice
+            {p.resume ? "Resume today's dice" : "Play today's dice"}
           </button>
         )}
         {played && !table ? null : table ? (
@@ -163,7 +187,7 @@ function Seats(p: TableHomeProps & { played: boolean }) {
   const list = [...seats];
   if (!list.some((s) => s.playerId === myId)) list.push({ playerId: myId, name: myName, playedAt: playedToday?.at ?? null, result: playedToday });
   list.sort((a, b) => (a.playerId === myId ? -1 : b.playerId === myId ? 1 : (a.playedAt ?? Infinity) - (b.playedAt ?? Infinity)));
-  const done = list.filter((s) => s.playedAt !== null || (s.playerId === myId && played)).length;
+  const done = list.filter((s) => (s.playerId === myId ? played && !p.unsent : s.playedAt !== null)).length;
   return (
     <section class="tb-seats-wrap" aria-label="Seats at the table">
       <h3 class="tb-sub">
@@ -175,7 +199,8 @@ function Seats(p: TableHomeProps & { played: boolean }) {
           const res = me ? playedToday ?? s.result : s.result;
           const hasPlayed = me ? played : s.playedAt !== null;
           let state;
-          if (!hasPlayed) state = <span class="tb-state wait">{me ? 'Your turn' : 'Still to play'}</span>;
+          if (me && p.unsent) state = <span class="tb-state wait">Not sent yet</span>;
+          else if (!hasPlayed) state = <span class="tb-state wait">{me ? 'Your turn' : 'Still to play'}</span>;
           else if (!played && !me)
             state = (
               <span class="tb-state sealed">
@@ -187,7 +212,7 @@ function Seats(p: TableHomeProps & { played: boolean }) {
             state = (
               <span class="tb-state open">
                 <b>{res?.accuracy ?? '–'}</b>
-                <small>{res ? resultLabel(res.won, res.points) : 'Played'}</small>
+                <small>{res ? resultLabel(res.won, res.points, res.resigned) : 'Played'}</small>
               </span>
             );
           return <Seat name={me ? myName || s.name : s.name} you={me} done={hasPlayed}>{state}</Seat>;
