@@ -5,7 +5,7 @@ import { destinations, diceToUse, forcedRest, legalPlays, makeStep, nextSteps, s
 import { parseIds } from '../engine/ids';
 import type { Profile } from '../economy';
 import { LESSONS } from '../lessons';
-import { lessonAfter } from '../lessons/path';
+import { earlierWords, lessonAfter } from '../lessons/path';
 import { askQuestion, gradeQuizLive, Question } from '../lessons/live';
 import { Graded, parseItem } from '../lessons/grade';
 import { notate, parseStep, readablePlay, readableText } from '../lessons/notation';
@@ -23,28 +23,36 @@ const STAGES: { id: 'concept' | 'example' | 'quiz'; label: string }[] = [
   { id: 'quiz', label: 'Quiz' },
 ];
 
-/** **bold** markers in lesson copy become <strong>. */
-const bold = (text: string) => text.split(/\*\*(.+?)\*\*/).map((t, i) => (i % 2 ? <strong>{t}</strong> : t));
+/** In lesson copy, _a new word_ becomes <em> where it is explained and **a key phrase** becomes <strong>. */
+const marked = (text: string) => text.split(/(\*\*.+?\*\*|_[^_]+_)/).map((t) => (t.startsWith('**') ? <strong>{t.slice(2, -2)}</strong> : /^_.+_$/.test(t) ? <em class="ls-term">{t.slice(1, -1)}</em> : t));
 
-/** Lesson copy as plain sentences for reading aloud: no bold markers, bullets or line breaks. */
-const plain = (text: string) => readableText(text.replace(/\*\*/g, '').replace(/^- /gm, '').replace(/\s*\n+\s*/g, ' '));
+/** Lesson copy as plain sentences for reading aloud: no markers, bullets or line breaks. */
+const plain = (text: string) => readableText(text.replace(/\*\*|_/g, '').replace(/^- /gm, '').replace(/\s*\n+\s*/g, ' '));
 
-/** Lesson prose: a blank line starts a new paragraph, lines starting "- " make a bullet list, **bold** marks a key term. */
+/** Lesson prose: a blank line starts a new paragraph, lines starting "- " make a bullet list, _new words_ and **key phrases** stand out. */
 const Prose = ({ text }: { text: string }) => (
   <>
     {text.split('\n\n').map((block) =>
       block.startsWith('- ') ? (
         <ul class="ls-list">
           {block.split('\n').map((l) => (
-            <li>{bold(readableText(l.slice(2)))}</li>
+            <li>{marked(readableText(l.slice(2)))}</li>
           ))}
         </ul>
       ) : (
-        <p class="ls-body">{bold(readableText(block))}</p>
+        <p class="ls-body">{marked(readableText(block))}</p>
       ),
     )}
   </>
 );
+
+/** Up to two words by name, then how many more: "blot, anchor and 3 more words". */
+const listed = (words: string[]) => {
+  const named = words.slice(0, 2).map((w) => <em class="ls-term">{w}</em>);
+  const more = words.length - named.length;
+  if (named.length === 1) return named[0];
+  return more ? <>{named[0]}, {named[1]} and {more} more {more === 1 ? 'word' : 'words'}</> : <>{named[0]} and {named[1]}</>;
+};
 
 /** Pips (1–24) a play touches, to outline them on the board. */
 const touched = (moves: Move[]) => [...new Set(moves.flatMap((m) => [m.from, m.to]).filter((p) => p >= 1 && p <= 24))];
@@ -155,6 +163,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
           <p class="ls-score">
             {score(lp)} of {total} right
           </p>
+          <p class="ls-takeaway">{lesson.takeaway}</p>
           <ul class="ls-dots" aria-label="Your answers">
             {lesson.quiz.map((_, i) => (
               <li class={lp.answers[i] ?? ''} style={`--i:${i}`}>
@@ -195,6 +204,7 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
 
   if (stage === 'concept') {
     const s = parseIds(lesson.concept.xgid)!;
+    const before = earlierWords(lesson, profile);
     return (
       <div class="blog ls">
         {header}
@@ -202,6 +212,14 @@ export function Lesson({ id, profile, update, onExit, onOpen }: { id: string; pr
         <LessonBoard profile={profile} pos={s.pos} marks={lesson.concept.highlight} cube={cubeOf(s)} />
         <section class="bl-panel ls-text" aria-label="Concept">
           <Speak text={plain(lesson.concept.text)} />
+          {before.first && (
+            <p class="ls-before">
+              This uses {listed(before.words)} from earlier lessons.{' '}
+              <button class="ls-before-go" onClick={() => onOpen(before.first!.id)}>
+                Start with {before.first.title}
+              </button>
+            </p>
+          )}
           <Prose text={lesson.concept.text} />
         </section>
         <nav class="actions bl-nav" aria-label="Lesson navigation">
@@ -457,7 +475,6 @@ export function Quiz({ item, profile, header, steps, count, nextText, panelName 
                   {graded!.right ? <IconCheck size={18} /> : <IconXCircle size={18} />}
                 </span>
                 {graded!.right ? 'Correct' : 'Not this time'}
-                {!graded!.right && graded!.loss > 0.0005 && <span class="ls-loss"> · gives up {graded!.loss.toFixed(2)} in equity</span>}
               </p>
               <dl class="ls-ans">
                 <dt>You chose</dt>
@@ -473,7 +490,7 @@ export function Quiz({ item, profile, header, steps, count, nextText, panelName 
             <div class="ls-why">
               <h3>Why</h3>
               {readableText(item.why).split(/(?<=[.!?])\s+/).map((t) => (
-                <p>{bold(t)}</p>
+                <p>{marked(t)}</p>
               ))}
             </div>
           </>

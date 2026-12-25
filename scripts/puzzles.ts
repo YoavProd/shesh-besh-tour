@@ -85,7 +85,7 @@ const add = (p: Puzzle) => {
 function generated(id: string, pos: Position, dice: [number, number], theme?: PuzzleTheme): Puzzle | null {
   const t = topTwo(pos, dice);
   if (!t || t.gap < GAP) return null;
-  const ex = explain(pos, { moves: t.best.play.moves, equity: t.best.equity, probs: probs(t.best), result: t.best.play.result }, { moves: t.second.play.moves, equity: t.second.equity, probs: probs(t.second), result: t.second.play.result }, 'your opponent', 'the runner-up');
+  const ex = explain(pos, { moves: t.best.play.moves, equity: t.best.equity, probs: probs(t.best), result: t.best.play.result }, { moves: t.second.play.moves, equity: t.second.equity, probs: probs(t.second), result: t.second.play.result }, 'your opponent', 'the next best move');
   const best = notate(t.best.play.moves);
   const why = `${ex.headline} ${best} scores ${sgn(t.best.equity)}, against ${sgn(t.second.equity)} for ${notate(t.second.play.moves)}.`;
   return { id, kind: 'checker', xgid: xgid(state(pos, dice)), best, why, theme: theme ?? themeFor(pos, t.best), difficulty: difficulty(t.gap), gap: Math.round(t.gap * 1000) / 1000 };
