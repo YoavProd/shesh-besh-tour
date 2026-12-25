@@ -1,13 +1,17 @@
 import { cubeTakePoint } from './content/cubeTakePoint';
+import { firstRoll } from './content/firstRoll';
 import { openingReplies } from './content/openingReplies';
 import { bearOff } from './content/bearOff';
 import { blitz } from './content/blitz';
 import { cubeDoubling } from './content/cubeDoubling';
 import { cubeRedouble } from './content/cubeRedouble';
 import { openingReplies2 } from './content/openingReplies2';
+import { holding } from './content/holding';
+import { pickAPlan } from './content/pickAPlan';
 import { priming } from './content/priming';
 import { racePipCount } from './content/racePipCount';
 import { safePlays } from './content/safePlays';
+import { shots } from './content/shots';
 import { advConnectivity } from './content/advConnectivity';
 import { advNonCommitment } from './content/advNonCommitment';
 import { advRobustness } from './content/advRobustness';
@@ -30,9 +34,9 @@ export interface Arc {
  * counting, game plans, coming home, the cube, then advanced principles.
  */
 export const ARCS: Arc[] = [
-  { id: 'first-moves', title: 'First moves', lessons: [openingReplies, openingReplies2, safePlays] },
-  { id: 'counting', title: 'Counting', lessons: [racePipCount] },
-  { id: 'game-plans', title: 'Game plans', lessons: [priming, blitz] },
+  { id: 'first-moves', title: 'First moves', lessons: [firstRoll, openingReplies, openingReplies2, safePlays] },
+  { id: 'counting', title: 'Counting', lessons: [shots, racePipCount] },
+  { id: 'game-plans', title: 'Game plans', lessons: [priming, holding, blitz, pickAPlan] },
   { id: 'coming-home', title: 'Coming home', lessons: [advBearIn, bearOff] },
   { id: 'cube', title: 'The cube', lessons: [cubeDoubling, cubeTakePoint, cubeRedouble] },
   {

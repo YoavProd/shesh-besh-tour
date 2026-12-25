@@ -16,6 +16,13 @@ export function openArcId(p: Pick<Profile, 'lessons'>): string {
 }
 
 /** How many of an arc's lessons are done. */
+/** An arc after your next lesson's arc that still has lessons left: the list fades it. */
+export const arcAhead = (arc: Arc, profile: Profile): boolean => {
+  const next = nextLessonId(profile);
+  const at = ARCS.findIndex((a) => a.lessons.some((l) => l.id === next));
+  return at >= 0 && ARCS.indexOf(arc) > at && arcDone(arc, profile) < arc.lessons.length;
+};
+
 export const arcDone = (arc: Arc, p: Pick<Profile, 'lessons'>): number => arc.lessons.filter((l) => isDone(p, l.id)).length;
 
 /** The lesson after this one along the whole path, crossing arcs. */

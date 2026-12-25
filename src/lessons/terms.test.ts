@@ -23,6 +23,11 @@ describe('the glossary', () => {
     expect(termsIn('They double')).toEqual(['double']);
   });
 
+  it('tells direct and indirect shots apart', () => {
+    expect(termsIn('an indirect shot')).toEqual(['shot', 'indirect-shot']);
+    expect(termsIn('two direct shots')).toEqual(['shot', 'direct-shot']);
+  });
+
   it('ignores moves and dice', () => {
     expect(termsIn('13/7* 8/7 with 6-1, or 8/5(2) and bar/22')).toEqual([]);
   });
