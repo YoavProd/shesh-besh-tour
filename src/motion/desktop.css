@@ -2,7 +2,7 @@
    Large screens only: tablets and desktops. Every query also requires a screen at least 600px tall,
    so phones (portrait and landscape, 430px tall at most) keep their own rules unchanged. */
 
-/* ---------- lobby tabs: a comfortable column; tables and lessons side by side on desktop widths ---------- */
+/* ---------- lobby tabs: a comfortable column; tables side by side on desktop widths ---------- */
 @media (min-width: 768px) and (min-height: 600px) {
   .lobby { max-width: 880px; }
   .hero { padding-left: 24px; padding-right: 24px; }
@@ -24,8 +24,9 @@
     column-gap: 16px;
   }
   .tab-body > *, .tab-pane > * { grid-column: 1 / -1; }
-  /* Tables and lessons are the lists that sit in two columns; single actions (Blunder log, Train, Open) keep the full row. */
-  .tab-body > .tile.venue, .tab-pane > .tile.venue, .tab-body > .ls-arc, .tab-pane > .ls-arc { grid-column: auto; }
+  /* Tables sit in two columns; single actions (Blunder log, Train, Open) keep the full row. So do the lesson arcs: the open one
+     is far taller than the rest, and beside a closed one it would leave a hole. */
+  .tab-body > .tile.venue, .tab-pane > .tile.venue { grid-column: auto; }
 }
 @media (min-width: 1200px) and (min-height: 600px) {
   .lobby { max-width: 1040px; }
