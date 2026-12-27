@@ -286,6 +286,8 @@
 .setup-loan { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: calc(13px * var(--fs, 1)); color: var(--ink-muted); }
 
 .play-card { position: relative; text-align: center; padding: 18px 18px 14px; border-radius: var(--radius-l); border: 1px solid var(--hairline-gold); background: linear-gradient(180deg, var(--surface-2), var(--surface-1)); box-shadow: inset 0 1px 0 #ffffff26; }
+/* the banners and cards stacked at the top of Play keep the same gap as the tiles */
+.pane-play > .seat-banner + .play-card, .pane-play > .play-card + .play-card { margin-top: 10px; }
 .play-card::before { content: ""; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
 .play-tag { display: inline-block; font-size: calc(10.5px * var(--fs, 1)); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--hairline-gold); border-radius: 99px; padding: 4px 11px; }
 .play-card.is-comp .play-tag { color: var(--surface-0); background: var(--gold); border-color: var(--gold); }
@@ -295,7 +297,7 @@
 .play-go { width: 100%; min-height: 52px; margin-top: 16px; font-size: calc(16px * var(--fs, 1)); }
 .play-change { margin-top: 6px; min-height: 40px; background: none; border: 0; color: var(--ink-muted); font: 500 calc(13px * var(--fs, 1)) var(--font-sans); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
 .play-change:hover { color: var(--gold-hi); }
-.play-next { margin-top: 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 0 4px; font-size: calc(12px * var(--fs, 1)); color: var(--ink-muted); }
+.play-next { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 0 4px; font-size: calc(12px * var(--fs, 1)); color: var(--ink-muted); }
 .play-next b { color: var(--text); font-weight: 500; }
 .play-bar { flex-basis: 100%; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
 .play-bar b { display: block; height: 100%; background: var(--gold); }
