@@ -117,3 +117,34 @@
   .pane-tour > .career .career-track { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
   .pane-tour > .career .career-next { margin: 0; text-align: right; }
 }
+
+/* ---------- AX-1: narrow phones (320 to 360 wide, iPhone SE) ---------- */
+@media (orientation: portrait) {
+  /* The 96px floor on secondary buttons pushed Roll off the screen when four actions share the row. */
+  .game .actions .secondary { min-width: 0; }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+  .game .actions { gap: 6px; }
+  .game .actions button { padding-left: 4px; padding-right: 4px; letter-spacing: 0.06em; font-size: calc(11px * var(--fs, 1)); }
+  /* Result card: a long label (Drill misses) wraps inside its button instead of spilling over the edge. */
+  .card .row.rc-actions > button { white-space: normal; line-height: 1.15; letter-spacing: 0.06em; }
+  /* Setup sheet: the opponent names and table lengths stay on one line inside their cells. */
+  .setup-bots { gap: 4px; }
+  .setup-bot { min-width: 0; font-size: 10.5px; letter-spacing: -0.01em; }
+  .setup-bot i { width: 46px; height: 46px; }
+  .setup-len { white-space: nowrap; font-size: 12px; padding: 0 2px; }
+  /* Review header: the checker-plays line has no room beside the PR and the tools. */
+  .review .sum-line .sum-sub { display: none; }
+  /* Blunder log header: "1 of 3" (the word would be cut to "Mista"). */
+  .blog .bl-ctx-w { display: none; }
+}
+
+/* ---------- AX-1: small landscape phones (568 to 700 wide) ---------- */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 700px) {
+  /* Two columns leave a tile about 220px wide: cup names wrapped and the prize ran into Enter. One column instead. */
+  .tab-body > .tile:not(.resume), .tab-pane > .tile:not(.resume) { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  /* Result card: drop the crest so the stats are not hidden under the sticky buttons. */
+  .card.result:has(.rc-stats) .crest { display: none; }
+}
