@@ -19,7 +19,10 @@ export const timeLabel = (at: number) => {
 };
 
 /** "Won +2" / "Lost −1". */
-export const resultLabel = (won: boolean, points: number) => (won ? `Won +${Math.abs(points)}` : `Lost −${Math.abs(points)}`);
+export const resultLabel = (won: boolean, points: number, resigned?: boolean) => `${resigned ? 'Resigned' : won ? 'Won' : 'Lost'} ${won ? '+' : '−'}${Math.abs(points)}`;
+
+/** "1 move" / "12 moves". */
+export const movesLabel = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`;
 
 /** The House bot for a day's houseId (a stand-in if the id is unknown). */
 export const houseOf = (id: string): Bot => BOTS.find((b) => b.id === id) ?? { id, name: 'The House', initial: 'H', level: 1, line: '' };

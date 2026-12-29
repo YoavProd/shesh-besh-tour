@@ -1,4 +1,5 @@
 /** The reveal's poster as a picture (PNG) for the share sheet: the same card as on screen, drawn on a canvas. */
+import { playedNames, splitTeaser } from '../../table/reveal';
 import type { Reveal, Split, SplitSide } from '../../table/types';
 import { dayLabel, houseOf, resultLabel } from './parts';
 
@@ -144,7 +145,7 @@ function stillToPlay(ctx: CanvasRenderingContext2D, names: string[], cx: number,
 }
 
 /** Draw the poster and return it as a PNG, or null when there is no canvas (old browsers, tests). */
-export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blob | null> {
+export async function drawPoster(reveal: Reveal, tableName: string, sealed = false): Promise<Blob | null> {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -153,7 +154,9 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
   if (!ctx) return null;
   const { display, sans } = await fontsReady();
   const myId = reveal.ranking.find((r) => r.you)?.playerId ?? '';
-  const solo = reveal.ranking.length <= 1;
+  // Sealed: names only, in neutral order; no ranks, scores, results or moves.
+  const ranking = sealed ? playedNames(reveal).map((name) => ({ name, you: false, accuracy: null, won: false, points: 0, resigned: false })) : reveal.ranking;
+  const solo = !sealed && reveal.ranking.length <= 1;
   const house = houseOf(reveal.houseId);
   const inner = W - 2 * PAD;
 
@@ -192,7 +195,7 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
   y += 40;
 
   // The ranking: up to 7 rows, the viewer's row on a gold-tinted band.
-  const rows = reveal.ranking.slice(0, 7);
+  const rows = ranking.slice(0, 7);
   const rowH = rows.length > 5 ? 82 : 100;
   for (const [i, r] of rows.entries()) {
     const cy = y + rowH / 2;
@@ -206,7 +209,7 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    if (!solo) {
+    if (!solo && !sealed) {
       ctx.fillStyle = i === 0 ? C.goldHi : C.gold;
       ctx.font = `italic 500 56px ${display}`;
       ctx.textAlign = 'left';
@@ -217,6 +220,14 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
     ctx.font = `${r.you ? 600 : 400} 42px ${sans}`;
     ctx.textAlign = 'left';
     ctx.fillText(r.you && !solo ? `\u2068${fit(ctx, r.name, inner - 620)}\u2069 (you)` : fit(ctx, r.name, inner - 520), PAD + 150, cy + 14);
+    if (sealed) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = C.muted;
+      ctx.font = `500 28px ${sans}`;
+      ctx.fillText('Played', W - PAD, cy + 11);
+      y += rowH;
+      continue;
+    }
     // The score, with a small "/100" so it reads as accuracy out of 100. Inter: Cormorant's old-style figures make "91" read as "9I".
     ctx.textAlign = 'right';
     ctx.font = `500 26px ${sans}`;
@@ -230,24 +241,25 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
     ctx.fillText(r.accuracy === null ? '–' : String(r.accuracy), W - PAD - unit, cy + 24);
     ctx.fillStyle = r.won ? C.success : C.danger;
     ctx.font = `500 28px ${sans}`;
-    ctx.fillText(resultLabel(r.won, r.points), W - PAD - 130 - unit, cy + 11);
+    ctx.fillText(resultLabel(r.won, r.points, r.resigned), W - PAD - 130 - unit, cy + 11);
     y += rowH;
   }
-  if (reveal.ranking.length > rows.length) {
+  if (ranking.length > rows.length) {
     ctx.fillStyle = C.muted;
     ctx.font = `400 28px ${sans}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`+ ${reveal.ranking.length - rows.length} more`, W / 2, y + 30);
+    ctx.fillText(`+ ${ranking.length - rows.length} more`, W / 2, y + 30);
     y += 50;
   }
   y += 30;
 
   // The headline of the split, in italics like a pull quote.
-  if (reveal.headline) {
+  const quote = !reveal.headline ? '' : sealed ? splitTeaser(reveal) : splitSentence(reveal.headline, myId, true);
+  if (quote) {
     ctx.fillStyle = C.ink;
     ctx.font = `italic 500 50px ${display}`;
     ctx.textAlign = 'center';
-    const lines = wrap(ctx, splitSentence(reveal.headline, myId, true), inner - 40).slice(0, 4);
+    const lines = wrap(ctx, quote, inner - 40).slice(0, 4);
     for (const l of lines) {
       y += 60;
       ctx.fillText(l, W / 2, y);
@@ -257,7 +269,9 @@ export async function drawPoster(reveal: Reveal, tableName: string): Promise<Blo
 
   // The House, and how the table did against it; then who is still to play or the invite.
   const wins = reveal.ranking.filter((r) => r.won).length;
-  const houseLine = solo
+  const houseLine = sealed
+    ? `${house.name} dealt. Scores open once you play.`
+    : solo
     ? `${house.name} dealt. ${reveal.ranking[0] ? `${resultLabel(reveal.ranking[0].won, reveal.ranking[0].points)}.` : ''}`
     : `${house.name} dealt. ${wins} of ${reveal.ranking.length} beat the House.`;
   const bottom = H - PAD - 40;

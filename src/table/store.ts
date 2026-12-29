@@ -43,7 +43,9 @@ export function loadTableState(): TableState {
         const codes = Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [];
         if (codes.length) pending[k] = codes;
       }
-    return { identity, tables, current, played, pending };
+    const seen: Record<string, string[]> = {};
+    if (isObj(s.seen)) for (const [k, v] of Object.entries(s.seen)) if (Array.isArray(v)) seen[k] = v.filter((c): c is string => typeof c === 'string');
+    return { identity, tables, current, played, pending, ...(Object.keys(seen).length ? { seen } : {}) };
   } catch {
     return empty();
   }
@@ -132,6 +134,14 @@ export function markPosted(s: TableState, day: DayKey, code: string): TableState
   if (left.length) pending[day] = left;
   else delete pending[day];
   return { ...s, pending };
+}
+
+/** Remember whose games a reveal showed you; only this day and the one before are worth keeping. */
+export function markSeen(s: TableState, day: DayKey, code: string, ids: string[]): TableState {
+  const seen: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(s.seen ?? {})) if (dayNumber(k.split('|')[0]) >= dayNumber(day) - 1) seen[k] = v;
+  seen[`${day}|${code}`] = ids;
+  return { ...s, seen };
 }
 
 /** The web app's address (on the phone apps, the public web app). */

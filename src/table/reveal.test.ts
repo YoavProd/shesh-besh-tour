@@ -175,7 +175,8 @@ describe('buildReveal', () => {
     expect(r.splits).toHaveLength(1);
     expect(r.splits[0].with).toBe('a');
     expect(r.splits[0].split!.turn).toBe(3);
-    expect(r.waiting).toEqual(['Ima', 'Sealed']);
+    expect(r.waiting).toEqual(['Ima']);
+    expect(r.sealed).toEqual(['Sealed']);
   });
 
   it('leads with the split against the player just above you, else the nearest split', () => {
@@ -267,15 +268,31 @@ describe('shareText', () => {
   const link = 'https://yoavprod.github.io/shesh-besh-tour/?table=ABCDefgh&tn=Benazar';
 
   it('lists the table and leads with the split', () => {
-    const r = buildReveal(yoav, result(game([0, 0, 0, 0]), 87), [seat(abba, result(game([0, 0, 1, 0]), 92)), seat(ima, null)]);
+    const r = buildReveal(yoav, result(game([0, 0, 0, 0]), 87), [seat(abba, result(game([0, 0, 1, 0]), 92))]);
     const t = shareText(r, 'Benazar family', link);
     const lines = t.split('\n');
     expect(lines[0]).toBe('The Table · Benazar family · Fri 18 Dec');
     expect(lines[1]).toBe('1. Abba 92');
     expect(lines[2]).toBe('2. Yoav 87');
     expect(lines[3]).toMatch(/^Split at move 3: Yoav played .+ \(60%\), Abba played .+ \(55%\)\. Yoav was right\.$/);
-    expect(t).toContain('Still to play: Ima.');
     expect(lines.at(-1)).toBe(`Same dice for you: ${link}`);
+  });
+
+  it('while someone can still play: names and the split turn, no scores or moves', () => {
+    const r = buildReveal(yoav, result(game([0, 0, 0, 0]), 87), [seat(abba, result(game([0, 0, 1, 0]), 92)), seat(ima, null)]);
+    for (const status of ['ok', 'offline', 'unposted'] as const) {
+      const t = shareText(r, 'Benazar family', link, status);
+      expect(t).toContain('Abba and Yoav split at move 3.');
+      expect(t).toContain('Ima: your turn.');
+      expect(t.replace(link, '').replace('Fri 18 Dec', '').replace(/\d of \d played|at move \d/g, '')).not.toMatch(/\d|right|fine/);
+    }
+    expect(shareText(r, 'Benazar family', link, 'closed')).toContain('1. Abba 92'); // a closed day is over: nothing to spoil
+  });
+
+  it('a resigned game ranks below every finished one, however accurate', () => {
+    const r = buildReveal(yoav, result(game([0, 0]), 40), [seat(abba, { ...result(game([0]), 100), resigned: true })]);
+    expect(r.ranking.map((x) => x.name)).toEqual(['Yoav', 'Abba']);
+    expect(r.ranking[1]).toMatchObject({ resigned: true, decisions: 1 });
   });
 
   it('alone: your accuracy and an invite', () => {

@@ -60,7 +60,7 @@ describe('table api', () => {
     expect(seats[6].result).toBeNull();
     const rev = buildReveal(me, r, seats);
     expect(rev.ranking).toHaveLength(1);
-    expect(rev.waiting).toContain('NoDice');
+    expect(rev.sealed).toContain('NoDice'); // posted, but the game couldn't be read
     expect(seats[0]).toEqual({ playerId: me.playerId, name: 'Yoav', playedAt: Date.parse('2026-12-18T08:00:00Z'), result: r });
     expect(seats[1]).toEqual({ playerId: 'p_0123456789abcdef', name: 'Abba', playedAt: null, result: null });
     expect(seats.filter((s) => s.playerId === me.playerId)).toHaveLength(1);

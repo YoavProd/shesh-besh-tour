@@ -478,3 +478,11 @@ button.ghost.tb-skip { min-height: 44px; padding: 0 6px 0 10px; }
 @media (max-height: 430px) {
   .tb-join-seal { display: none; }
 }
+
+/* Yesterday's reveal, and who has played since you looked. */
+.tb-main button.tb-yesterday { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-bottom: 12px; padding: 10px 14px; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; }
+.tb-yesterday strong { font-size: calc(14px * var(--fs, 1)); }
+.tb-yesterday span { font-size: calc(13px * var(--fs, 1)); color: var(--muted); font-weight: 400; }
+.tb-news { margin: 0; text-align: center; font-size: calc(13px * var(--fs, 1)); color: var(--ink); }
+.tb-retry { display: block; margin: 8px auto 0; }
+.tb-rank-res span { white-space: nowrap; }

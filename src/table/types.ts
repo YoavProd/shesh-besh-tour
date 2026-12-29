@@ -33,6 +33,8 @@ export interface DailyResult {
   points: number;
   /** 0–100 (review.ts accuracy), null when no decision was rated. */
   accuracy: number | null;
+  /** You resigned: ranked below every finished game. */
+  resigned?: boolean;
   /** Every rated decision, in order (the same entries the review uses). */
   entries: ReviewEntry[];
   at: number;
@@ -58,7 +60,12 @@ export interface TableState {
   played: Record<DayKey, DailyResult>;
   /** Codes a result still has to be posted to (offline when the game ended), by day. */
   pending: Record<DayKey, string[]>;
+  /** Public ids of the others whose games you had seen in a reveal, by 'day|code'. */
+  seen?: Record<string, string[]>;
 }
+
+/** How complete a reveal is: at no table, up to date, table unreachable, your game not sent yet, or the day is over. */
+export type RevealStatus = 'solo' | 'ok' | 'offline' | 'unposted' | 'closed';
 
 // ---- the reveal --------------------------------------------------------
 
@@ -99,6 +106,9 @@ export interface RankRow {
   accuracy: number | null;
   won: boolean;
   points: number;
+  resigned?: boolean;
+  /** Rated decisions in the game. */
+  decisions: number;
   /** This row is the viewer. */
   you: boolean;
 }
@@ -127,4 +137,6 @@ export interface Reveal {
   blunder: BlunderOfDay | null;
   /** Members of the table who haven't played yet today (names). */
   waiting: string[];
+  /** Members who played but whose games are still closed to you (yours hasn't reached the table). */
+  sealed: string[];
 }

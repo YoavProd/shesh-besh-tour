@@ -3,7 +3,7 @@ import { accuracy, type LastReview } from '../review';
 import type { DailyResult, DayKey } from './types';
 
 /** The day's result from the finished game's review (entries in the order they were rated: checker plays and cube decisions). */
-export function dailyResultFrom(lr: LastReview, day: DayKey, houseId: string): DailyResult {
+export function dailyResultFrom(lr: LastReview, day: DayKey, houseId: string, resigned = false): DailyResult {
   return {
     v: 1,
     day,
@@ -12,6 +12,7 @@ export function dailyResultFrom(lr: LastReview, day: DayKey, houseId: string): D
     won: lr.won,
     points: lr.points ?? (lr.won ? 1 : -1),
     accuracy: accuracy(lr.entries),
+    ...(resigned ? { resigned: true } : {}),
     entries: lr.entries,
     at: lr.at,
   };
