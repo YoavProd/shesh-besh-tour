@@ -2,7 +2,7 @@ import { CHECKERS, other, own, Player, Position } from './board';
 
 export type WinKind = 'single' | 'gammon' | 'backgammon';
 
-export interface GameResult {
+interface GameResult {
   winner: Player;
   kind: WinKind;
   multiplier: 1 | 2 | 3;

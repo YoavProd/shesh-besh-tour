@@ -1,7 +1,6 @@
 import type { RollEntry } from './dice-stats';
 import { BAR, Move, Player, Position, positionKey } from './engine/board';
 import type { CubeDecision, RankedPlay } from './engine/gnubg';
-import { explain } from './explain';
 import { explainCube } from './explainCube';
 
 export type Tone = 'best' | 'good' | 'doubtful' | 'error' | 'blunder';
@@ -94,7 +93,7 @@ export const errorRates = (entries: ReviewEntry[]) => {
 };
 // shortcut: bot decisions aren't rated (a 2-ply search per bot turn), add them to the worker queue after the bot's turn to show bot PR.
 
-export const PR_BANDS: [number, string][] = [[4, 'World class'], [8, 'Expert'], [14, 'Intermediate'], [Infinity, 'Beginner']];
+const PR_BANDS: [number, string][] = [[4, 'World class'], [8, 'Expert'], [14, 'Intermediate'], [Infinity, 'Beginner']];
 export const prBand = (pr: number) => PR_BANDS.find(([max]) => pr < max)![1];
 export const PR_LEGEND =
   'PR (performance rating) is the average equity you gave away per decision, scaled so it is easy to read. Lower is better: under 4 is world class, under 8 expert, under 14 intermediate, above that beginner. Checker plays are your moves; cube decisions are when you doubled, took or passed.';
@@ -119,11 +118,6 @@ export function describe(moves: Move[]): string {
     i += n;
   }
   return out.length ? `${cap(out.join(', then '))}.` : 'Pass.';
-}
-
-/** One-line reason the best play is better (see explain.ts for the full comparison). `playedResult` is your play, when it differs. */
-export function why(start: Position, bestMoves: Move[], bestResult: Position, playedResult: Position | null, bot: string): string {
-  return explain(start, { moves: bestMoves, result: bestResult }, playedResult ? { moves: [], result: playedResult } : null, bot).headline;
 }
 
 /** Board points (1–24) a play touches, for highlighting. */

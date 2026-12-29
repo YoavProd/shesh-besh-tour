@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 /** Sitting down: from an invite link, or creating a new table. Asks for your name the first time. */
-export interface JoinTableProps {
+interface JoinTableProps {
   mode: 'invite' | 'create';
   /** Invite: the table's label from the link. Create: empty, the player names it. */
   tableName: string;

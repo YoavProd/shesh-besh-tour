@@ -146,19 +146,14 @@
 @keyframes ls-pop { from { opacity: 0; transform: scale(0.5); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .blog.ls, .ls-swap, .ls-result, .ls-mark, .ls-course-bar i, .ls-track i, .ls-crest, .ls-crest::after,
-  .ls-sparks i, .ls-done-top *, .ls-done > button, .ls-dots li, .blog.ls:has(.ls-result.wrong) > .bl-board,
-  .blog.ls:has(.ls-result.right) > .bl-board::after { animation: none !important; }
+  .blog.ls, .ls-swap, .ls-result, .ls-mark, .ls-course-bar i, .ls-crest, .ls-crest::after, .ls-sparks i, .ls-done-top *, .ls-done > button, .ls-dots li, .blog.ls:has(.ls-result.wrong) > .bl-board, .blog.ls:has(.ls-result.right) > .bl-board::after { animation: none !important; }
   .ls-steps::after { transition: none; }
 }
 
 /* the landscape phone list is two columns, so a stem would join the wrong card: the numbers carry the path there */
-@media (orientation: landscape) and (max-height: 600px) {
-}
 
 /* ---------- list: every progress track shares one width ---------- */
 /* the track runs along the bottom of each tile, from the title's left edge to the right padding, so its width is the same on every tile */
-.ls-node .ls-track { position: absolute; left: 74px; right: 14px; bottom: 11px; margin-top: 0; }
 
 /* ---------- score pills: one compact mark per question (Q1 check, Q2 cross), colour and glyph together ---------- */
 .ls-dots li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; white-space: nowrap; }
@@ -179,12 +174,13 @@
 /* ---------- lesson footer: the action row fills the width; a primary beside a secondary shares it ---------- */
 .blog.ls > .bl-nav { display: flex; gap: 8px; width: 100%; }
 .blog.ls > .bl-nav > button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+/* the forward action has the longest label, so it gets the room at every text size */
+.blog.ls > .bl-nav > button:first-child:not(:last-child) { flex: 0.8 1 0; }
+.blog.ls > .bl-nav > button:last-child { flex: 1.4 1 0; }
 
-/* landscape: the right column is narrow, so the forward action gets the room and the label stays on one line */
+/* landscape: the right column is narrow, so the labels tighten to stay on one line */
 @media (orientation: landscape) and (max-height: 600px) {
   .blog.ls > .bl-nav > button { font-size: calc(13px * var(--fs, 1)); letter-spacing: 0.12em; padding: 0 10px; }
-  .blog.ls > .bl-nav > button:first-child:not(:last-child) { flex: 0.8 1 0; }
-  .blog.ls > .bl-nav > button:last-child { flex: 1.4 1 0; }
 }
 
 /* short landscape: the completion column must fit the height, so the crest, gaps and buttons shrink */

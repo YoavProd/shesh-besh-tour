@@ -9,7 +9,7 @@
 .verdict .tm { width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
 
 /* Each panel rises in when its move or mistake changes (the parent is keyed by position), so navigation feels like turning a page. */
-.review-text, .alts, .bl-panel, .dr-reveal, .alt-detail { animation: rise-sm 0.24s var(--ease-out) backwards; }
+.review-text, .alts, .bl-panel, .dr-reveal { animation: rise-sm 0.24s var(--ease-out) backwards; }
 
 /* Move strip: the dots arrive left to right once; the open move lifts. */
 .strip .dot { animation: pop-spring 0.36s var(--ease-spring) backwards; animation-delay: min(calc(var(--k, 0) * 22ms), 280ms); transition: transform 0.25s var(--ease-spring), opacity 0.2s; }
@@ -74,8 +74,7 @@
 .why-more[open] .why-list li { animation: rise-sm 0.22s var(--ease-out) backwards; animation-delay: min(calc(var(--k, 0) * 40ms), 200ms); }
 
 @media (prefers-reduced-motion: reduce) {
-  .review-text, .alts, .alts li, .alt-detail, .bl-panel, .dr-reveal, .bl-list li, .bl-sheet > *, .bl-empty > *, .bl-tone,
-  .strip .dot, .summary .score-ring, .dc-act, .dc-exp, .dc-cell, .why-more[open] .why-list li, .dr-opts button, .dr-grade button { animation: none !important; }
+  .review-text, .alts, .alts li, .bl-panel, .dr-reveal, .bl-list li, .bl-sheet > *, .bl-empty > *, .bl-tone, .strip .dot, .summary .score-ring, .dc-act, .dc-exp, .dc-cell, .why-more[open] .why-list li, .dr-opts button, .dr-grade button { animation: none !important; }
   .strip .dot, .bl-tool, .fchip, .bl-list button, .alts li > button, .dc-seg button { transition: none; }
   .bl-tool:active, .fchip:active, .dr-opts button:active, .dr-grade button:active, .rv-nav button:active, .bl-nav button:active, .strip .dot:active { transform: none; }
 }
@@ -130,9 +129,6 @@
 
 /* Watch a play: a round play button at the end of each ranked row; the details open under both. */
 .alts li { display: grid; grid-template-columns: minmax(0, 1fr) 40px; column-gap: 6px; align-items: center; }
-.alts li > .alt-detail { grid-column: 1 / -1; }
-.alts-cols { grid-template-columns: 22px minmax(0, 1fr) 40px 52px 40px; }
 .alts li > button.alt-play { grid-template-columns: none; justify-self: center; width: 36px; height: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--hairline-gold); background: var(--surface-2); color: var(--gold); cursor: pointer; }
 .alts li > button.alt-play.on { background: var(--gold); color: var(--surface-0); }
 .alt-play:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.alts-legend { display: block; margin-top: 2px; color: var(--muted); font-size: calc(11px * var(--fs, 1)); }

@@ -10,14 +10,14 @@ export const SUPABASE_URL = 'https://qvueniefauytsblxtdwv.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_EDO5Q5teV_Wa_l0Empje2w__5p2rutL';
 
 /** Project the anonymous usage events go to (see analytics.ts). */
-export const ANALYTICS_URL = 'https://qvueniefauytsblxtdwv.supabase.co';
+const ANALYTICS_URL = 'https://qvueniefauytsblxtdwv.supabase.co';
 
 /**
  * Accounts are ON for everyone. To switch them off again, set this to false and redeploy: guests are
  * unaffected, signed-in players just stop syncing and keep their progress on the device. While false,
  * ?accounts=1 / ?accounts=0 turns them on or off for one browser.
  */
-export const ACCOUNTS_ENABLED = true;
+const ACCOUNTS_ENABLED = true;
 const FLAG = 'sbt.accounts';
 
 export function accountsEnabled(): boolean {
@@ -35,7 +35,7 @@ export function accountsEnabled(): boolean {
 /** Google refuses sign-in inside an app's embedded web view, so the iOS app offers the email code only (native Google sign-in is a follow-up). */
 export const googleAvailable = () => GOOGLE_ENABLED && !Capacitor.isNativePlatform();
 /** Google sign-in is parked until a Google OAuth client is set up in Supabase (the code path is ready). */
-export const GOOGLE_ENABLED = false;
+const GOOGLE_ENABLED = false;
 
 export const platform = (): 'web' | 'ios' | 'android' => {
   const p = Capacitor.getPlatform();

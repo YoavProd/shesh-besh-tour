@@ -14,6 +14,7 @@ project is too; see `COPYING`.
 npm install
 npm run dev     # local dev server
 npm test        # rules, bots, economy, and the gnubg port checked against real gnubg output
+# after editing src/engine/net.wat:  npx -p wabt@1.0.36 -c "node scripts/build-net-wasm.mjs"
 ```
 
 ## Licence

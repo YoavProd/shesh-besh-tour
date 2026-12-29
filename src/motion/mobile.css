@@ -89,7 +89,7 @@
   .review .boardwrap .board { height: 100%; }
   /* The nav labels stay one size at any text size, so NEXT MISTAKE never overflows its button. */
   .review .rv-nav button { font-size: calc(11px * var(--fs, 1)); letter-spacing: 0.14em; }
-  .review .alts .tag, .review .alts .pill { white-space: nowrap; }
+  .review .alts .tag { white-space: nowrap; }
 }
 
 /* ---------- Tour on landscape phones ---------- */

@@ -63,7 +63,7 @@ export function own(s: Position, p: Player, pip: number): number {
 }
 
 /** Opponent checkers sitting at player p's pip (1..24). */
-export function enemy(s: Position, p: Player, pip: number): number {
+function enemy(s: Position, p: Player, pip: number): number {
   const v = s.points[toIndex(p, pip)];
   return p === 0 ? Math.max(-v, 0) : Math.max(v, 0);
 }

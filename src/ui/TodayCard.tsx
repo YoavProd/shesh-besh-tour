@@ -26,7 +26,7 @@ const colX = (c: number, flip: boolean) => {
 const geom = (i: number, flip: boolean) => (i >= 12 ? { top: true, x: colX(i - 12, flip) } : { top: false, x: colX(11 - i, flip) });
 
 /** A small, read-only picture of a position for the lobby card: points, checkers (with a count past five) and the bar. */
-export function MiniBoard({ pos, mirror }: { pos: Position; mirror: boolean }) {
+function MiniBoard({ pos, mirror }: { pos: Position; mirror: boolean }) {
   const pieces: JSX.Element[] = [];
   const stack = (owner: Player, cx: number, top: boolean, n: number, room: number) => {
     const shown = Math.min(n, 5);
@@ -72,7 +72,7 @@ export function MiniBoard({ pos, mirror }: { pos: Position; mirror: boolean }) {
 }
 
 /** The question in a few words, as it reads on the card. */
-export function promptOf(p: Puzzle): string {
+function promptOf(p: Puzzle): string {
   const s = parseItem(p);
   if (p.kind === 'cube') return s.doubled ? 'Your opponent doubles. Take or pass?' : 'Your turn, cube in the middle. Double?';
   const [a, b] = s.dice!;

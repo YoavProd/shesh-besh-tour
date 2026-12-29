@@ -51,7 +51,7 @@ export const drillCount = (log: LogEntry[]) => log.filter(drillable).length;
 
 /** A training game yields about two drillable mistakes, so 5 games fill the drill. */
 export const PER_GAME = 2;
-export const gamesToUnlock = (count: number) => Math.max(1, Math.ceil((DRILL_MIN - count) / PER_GAME));
+const gamesToUnlock = (count: number) => Math.max(1, Math.ceil((DRILL_MIN - count) / PER_GAME));
 export const unlockText = (count: number) => {
   const n = gamesToUnlock(count);
   return `Play ${n} more training ${n === 1 ? 'game' : 'games'} to unlock`;

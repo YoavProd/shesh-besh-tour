@@ -15,9 +15,9 @@ export const PHASE_LABEL: Record<Phase, string> = { opening: 'Opening', midgame:
 export type Kind = 'checker' | 'cube';
 
 /** Smallest equity loss that is logged (GNU Backgammon's "doubtful"). */
-export const MIN_LOSS = 0.04;
+const MIN_LOSS = 0.04;
 /** The player's first turns of a game count as the opening. */
-export const OPENING_TURNS = 6;
+const OPENING_TURNS = 6;
 
 export interface LogEntry {
   /** Representative entry: `${game}:${index}`. */
@@ -70,7 +70,7 @@ export function phaseOf(s: Position, turn: number): Phase {
 }
 
 /** One decision, identified by what was on the board and what was asked. */
-export function decisionKey(e: ReviewEntry): string {
+function decisionKey(e: ReviewEntry): string {
   const p = positionKey(e.start);
   if (e.kind === 'cube') return `${p}|cube|${e.cube.value}|${e.cube.owner ?? '-'}|${e.action}`;
   return `${p}|${[...e.dice].sort().join('')}`;
@@ -126,6 +126,5 @@ export function applyFilters(log: LogEntry[], f: Filters): LogEntry[] {
     .sort(byWorst);
 }
 
-export const isDefaultFilters = (f: Filters) => f.sizes.join() === DEFAULT_FILTERS.sizes.join() && !f.types.length && !f.phases.length && !f.levels.length;
 /** How many filter groups differ from "show everything the log shows by default". */
 export const activeFilters = (f: Filters) => (f.sizes.join() === DEFAULT_FILTERS.sizes.join() ? 0 : 1) + (f.types.length ? 1 : 0) + (f.phases.length ? 1 : 0) + (f.levels.length ? 1 : 0);

@@ -6,13 +6,13 @@ import type { ReviewEntry } from './review';
  */
 
 /** PRs closer than this read as "about the same play". */
-export const PR_MARGIN = 1.5;
+const PR_MARGIN = 1.5;
 /** Net luck (points) beyond this reads as lucky or unlucky; matches luckWord's "about even" band. */
-export const LUCK_MARGIN = 0.3;
+const LUCK_MARGIN = 0.3;
 /** A miss worth naming on the card (and drilling): gnubg's "error" and worse. */
-export const MISS = 0.08;
+const MISS = 0.08;
 
-export interface ResultFacts {
+interface ResultFacts {
   won: boolean;
   /** Your PR (lower is better); null when nothing was rated. */
   myPr: number | null;

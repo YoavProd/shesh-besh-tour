@@ -110,7 +110,7 @@ interface LobbyProps {
 }
 
 /** An invite waiting on this device: the table's name and how to sit down. */
-export interface SavedSeat {
+interface SavedSeat {
   tableName: string;
   onSit: () => void;
 }

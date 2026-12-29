@@ -12,17 +12,17 @@ const ENDPOINT = 'https://qvueniefauytsblxtdwv.supabase.co/rest/v1/bg_events';
 // Publishable key: it can only insert into bg_events (RLS); it cannot read anything.
 const API_KEY = 'sb_publishable_EDO5Q5teV_Wa_l0Empje2w__5p2rutL';
 
-export type EventName = 'app_open' | 'consent_on' | 'game_start' | 'game_end' | 'hint_used' | 'review_opened' | 'champ_entered' | 'table_created' | 'table_joined' | 'daily_done' | 'reveal_viewed' | 'table_shared';
-export type Props = Record<string, string | number | boolean>;
+type EventName = 'app_open' | 'consent_on' | 'game_start' | 'game_end' | 'hint_used' | 'review_opened' | 'champ_entered' | 'table_created' | 'table_joined' | 'daily_done' | 'reveal_viewed' | 'table_shared';
+type Props = Record<string, string | number | boolean>;
 
 /**
  * The Table's events. bg_events only accepts the names in its check constraint, and one refused row drops the
  * whole batch, so these stay off until supabase/migrations/20261218120100_bg_events_table_names.sql is applied.
  */
 const TABLE_EVENTS: EventName[] = ['table_created', 'table_joined', 'daily_done', 'reveal_viewed', 'table_shared'];
-export const TABLE_EVENTS_LIVE = false;
+const TABLE_EVENTS_LIVE = false;
 export const sendable = (name: EventName, live = TABLE_EVENTS_LIVE) => live || !TABLE_EVENTS.includes(name);
-export type Consent = 'on' | 'off' | null;
+type Consent = 'on' | 'off' | null;
 
 interface Queued {
   name: EventName;
@@ -143,7 +143,7 @@ export function createAnalytics(d: Deps) {
   return { getConsent, setConsent, track, flush, setIdentity };
 }
 
-export const analytics = createAnalytics({
+const analytics = createAnalytics({
   storage: {
     getItem: (k) => localStorage.getItem(k),
     setItem: (k, v) => localStorage.setItem(k, v),

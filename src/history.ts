@@ -3,7 +3,7 @@ import type { LastReview } from './review';
 /** Finished, reviewable games kept on this device (device-local: never sent to the cloud copy). */
 export const HISTORY_MAX = 10;
 /** Serialized size above which the oldest games are dropped, so localStorage (about 5 MB) keeps room for the rest. */
-export const HISTORY_MAX_BYTES = 2_000_000;
+const HISTORY_MAX_BYTES = 2_000_000;
 
 const size = (lr: LastReview) => JSON.stringify(lr).length;
 

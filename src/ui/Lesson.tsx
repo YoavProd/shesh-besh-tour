@@ -14,6 +14,7 @@ import type { Lesson as LessonData, LessonProgress, QuizItem } from '../lessons/
 import { Board } from './Board';
 import { IconCheck, IconChevronLeft, IconChevronRight, IconTrophy, IconXCircle } from './icons';
 import { Speak } from './Speak';
+import { moveInput } from './moveInput';
 
 const noop = () => {};
 type Stage = 'concept' | 'example' | 'quiz' | 'summary';
@@ -399,22 +400,7 @@ export function Quiz({ item, profile, header, steps, count, nextText, panelName 
       if (found) answer(notate(found.moves));
     }
   };
-  const onTap = (pip: number | null) => {
-    if (!turn || !playing) return;
-    if (pip !== null && selected !== null && dests.has(pip)) return play(dests.get(pip)!);
-    if (pip !== null && movable.includes(pip)) {
-      const d = destinations(turn, pip);
-      if (d.size === 1) return play([...d.values()][0]);
-      return setSelected(pip === selected ? null : pip);
-    }
-    setSelected(null);
-  };
-  const onDrop = (from: number, to: number | null) => {
-    if (!turn || !playing) return;
-    const d = destinations(turn, from);
-    if (to !== null && d.has(to)) return play(d.get(to)!);
-    setSelected(from);
-  };
+  const { onTap, onDrop } = moveInput({ turn, active: playing, selected, setSelected, movable, dests, play: play });
   const input: BoardInput | undefined = playing ? { movable, selected, dests: [...dests.keys()], onTap, onDragStart: (pip) => setSelected(pip), onDrop } : undefined;
 
   const question =

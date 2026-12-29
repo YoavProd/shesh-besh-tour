@@ -7,35 +7,11 @@ import { LastReview, type Alt, accuracy, chancesCost, costSplit, brief, countTon
 import { Board, Flight, lift, topSpot } from './Board';
 import { CubeReview } from './CubeReview';
 import { PipLine } from './PipLine';
-import { ToneMark, WhyDetails } from './WhyCard';
+import { TheNumbers, ToneMark, WhyDetails } from './WhyCard';
 import { IconChevronLeft, IconChevronRight, IconPlay, IconShare } from './icons';
 import { shareReview } from '../cloud/share';
 
 const noop = () => {};
-
-/** Good (best + good) against bad (doubtful, error, blunder) moves: a thin bar and two counts, for the end-of-game card. */
-export function ReviewTally({ entries }: { entries: ReviewEntry[] }) {
-  const c = countTones(entries);
-  const good = c.best + c.good;
-  const bad = c.doubtful + c.error + c.blunder;
-  if (good + bad === 0) return null;
-  return (
-    <div class="tally" role="img" aria-label={`${good} good ${good === 1 ? 'move' : 'moves'}, ${bad} ${bad === 1 ? 'mistake' : 'mistakes'}`}>
-      <div class="tally-bar" aria-hidden="true">
-        <i class="g" style={{ flexGrow: good }} />
-        <i class="b" style={{ flexGrow: bad }} />
-      </div>
-      <div class="tally-nums" aria-hidden="true">
-        <span class="g">
-          <ToneMark tone="good" /> {good} good
-        </span>
-        <span class="b">
-          <ToneMark tone={c.blunder ? 'blunder' : c.error ? 'error' : 'doubtful'} /> {bad} {bad === 1 ? 'mistake' : 'mistakes'}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 const pctOf = (x: number) => Math.round(x * 100);
 
@@ -73,7 +49,7 @@ function SelectedPlay({ k, a, best, why }: { k: number; a: Alt; best: Alt; why: 
 }
 
 /** Score ring, PR and tone counts; used on the review screen and the end-of-game card. */
-export function ReviewSummary({ entries, compact = false, onOpen }: { entries: ReviewEntry[]; compact?: boolean; onOpen?: () => void }) {
+function ReviewSummary({ entries, compact = false, onOpen }: { entries: ReviewEntry[]; compact?: boolean; onOpen?: () => void }) {
   const acc = accuracy(entries);
   if (acc === null) return null;
   const { pr, checker, cube } = errorRates(entries);
@@ -289,12 +265,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
                     <ToneMark tone="best" /> <b>Best move</b> <span class="mv">{show(m.played)}</span>
                     {alts && alts.length > 1 && m.why && <small>{m.why.replace(/^Why: /, '')}</small>}
                   </p>
-                  {alts && alts.length > 1 && m.more && m.more.length > 0 && (
-                    <details class="why-more">
-                      <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
-                      <WhyDetails more={m.more} />
-                    </details>
-                  )}
+                  {alts && alts.length > 1 && <TheNumbers theme={m.theme} more={m.more} />}
                 </>
               ) : (
                 <>
@@ -304,12 +275,7 @@ export function Review({ lr, mirror, onExit, shared = false }: { lr: LastReview;
                   <p class="verdict best">
                     <ToneMark tone="best" /> <b>Best</b> <span class="mv">{show(m.best)}</span> <small>{m.why.replace(/^Why: /, '')}</small>
                   </p>
-                  {m.more && m.more.length > 0 && (
-                    <details class="why-more">
-                      <summary>{m.theme ? `${m.theme}: the numbers` : 'The numbers'}</summary>
-                      <WhyDetails more={m.more} />
-                    </details>
-                  )}
+                  <TheNumbers theme={m.theme} more={m.more} />
                 </>
               )}
               <PipLine start={e.start} opp={bot.name} />

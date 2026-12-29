@@ -8,6 +8,7 @@ import { brief, notate, pointsOf } from '../review';
 import { Board } from './Board';
 import { IconChevronLeft, IconCheck, IconLock } from './icons';
 import { ToneMark, WhyDetails } from './WhyCard';
+import { moveInput } from './moveInput';
 
 const show = (mv: Move[]) => brief([...mv].sort((a, b) => b.from - a.from || b.to - a.to));
 const CUBE_TEXT = { double: 'Double', 'no double': 'No double', take: 'Take', pass: 'Pass' } as const;
@@ -152,22 +153,7 @@ export function Drill({ profile, update, onExit, games, only }: { profile: Profi
       setPlayed(positionKey(u.pos) === positionKey(best));
     }
   };
-  const onTap = (pip: number | null) => {
-    if (!turn || !playing) return;
-    if (pip !== null && selected !== null && dests.has(pip)) return play(dests.get(pip)!);
-    if (pip !== null && movable.includes(pip)) {
-      const d = destinations(turn, pip);
-      if (d.size === 1) return play([...d.values()][0]);
-      return setSelected(pip === selected ? null : pip);
-    }
-    setSelected(null);
-  };
-  const onDrop = (from: number, to: number | null) => {
-    if (!turn || !playing) return;
-    const d = destinations(turn, from);
-    if (to !== null && d.has(to)) return play(d.get(to)!);
-    setSelected(from);
-  };
+  const { onTap, onDrop } = moveInput({ turn, active: playing, selected, setSelected, movable, dests, play: play });
 
   const question = e.kind === 'cube' ? (e.action === 'take' || e.action === 'pass' ? 'Take or pass?' : 'Double or not?') : `Play the better move with ${m!.dice[0]}-${m!.dice[1]}.`;
 

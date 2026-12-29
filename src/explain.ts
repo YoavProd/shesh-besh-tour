@@ -35,7 +35,7 @@ export function playResult(start: Position, moves: Move[], me: Player = 0): Posi
   return moves.reduce((pos, m) => applyStep(pos, me, m.from, m.die).pos, start);
 }
 
-export interface Features {
+interface Features {
   /** Rolls (of 36) on which the opponent can hit a blot that would cost you 8+ pips. */
   hitRolls: number;
   /** Your costly lone checkers (pip -> rolls that hit it). */
@@ -153,7 +153,7 @@ const pct = (x: number) => Math.round(x * 100);
 const rollsPct = (n: number) => pct(n / 36);
 
 /** A point's name, the way players say it. */
-export function pointName(q: number): string {
+function pointName(q: number): string {
   if (q === 7) return 'bar point (7)';
   if (q === 5) return '5-point (the golden point)';
   if (q >= 19) return `${q}-point (their ${25 - q}-point)`;

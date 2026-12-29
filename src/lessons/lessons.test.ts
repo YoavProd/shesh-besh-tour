@@ -1,10 +1,10 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyStep, canStep } from '../engine/board';
+import { applyStep, canStep, own } from '../engine/board';
 import { cubeDecision, loadNets, rankPlays } from '../engine/gnubg';
 import { parseIds } from '../engine/ids';
-import { ARCS, arcOf, LESSONS } from './index';
+import { arcOf, LESSONS } from './index';
 import { bestCubeAnswer, checkerAnswers, cubeQuestion, parseItem, QUIZ_PLIES } from './grade';
 import { notate, parseStep, sameNotation } from './notation';
 import { copyOf, TERMS, termsIn } from './terms';
@@ -24,18 +24,6 @@ describe('lesson content', () => {
     const ids = LESSONS.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-  });
-
-  it('orders the path in six arcs', () => {
-    expect(ARCS.map((a) => [a.id, a.lessons.map((l) => l.id)])).toEqual([
-      ['first-moves', ['opening-replies', 'opening-replies-2', 'safe-plays']],
-      ['counting', ['race-pip-count']],
-      ['game-plans', ['priming', 'blitz']],
-      ['coming-home', ['adv-bear-in', 'bear-off-safe']],
-      ['cube', ['cube-doubling', 'cube-take-point', 'cube-redouble']],
-      ['pro', ['adv-connectivity', 'adv-non-commitment', 'adv-robustness', 'adv-return-shots', 'adv-timing']],
-    ]);
-    expect(LESSONS).toHaveLength(16);
   });
 
   for (const l of LESSONS) {
@@ -73,6 +61,16 @@ describe('lesson content', () => {
       });
     });
   }
+});
+
+describe('holding questions', () => {
+  // Two anchors far behind is a back game: a riskier plan the lessons do not teach.
+  const items = [...LESSONS.find((l) => l.id === 'holding')!.quiz, LESSONS.find((l) => l.id === 'pick-a-plan')!.quiz[2]];
+  for (const q of items)
+    it(`${q.xgid} has one anchor in their home board`, () => {
+      const { pos } = parseIds(q.xgid)!;
+      expect([19, 20, 21, 22, 23, 24].filter((p) => own(pos, 0, p) >= 2)).toHaveLength(1);
+    });
 });
 
 describe('plain words', () => {

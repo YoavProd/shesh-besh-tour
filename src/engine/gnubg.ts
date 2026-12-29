@@ -15,27 +15,17 @@
  * roll; each is 25 counts indexed by that side's own pip - 1, index 24 = bar.
  */
 import { CHECKERS, other, own, Player, Position, positionKey } from './board';
+import { BOARD, generate, results } from './fastMoves';
 import { legalPlays, Play, uniquePlays } from './moves';
+import { input, Net, Outputs, runNet, setupKernel } from './net';
 
-export type GBoard = [number[], number[]];
-type Outputs = [number, number, number, number, number]; // win, win g, win bg, lose g, lose bg
-
-interface Net {
-  nIn: number;
-  nHid: number;
-  nOut: number;
-  betaH: number;
-  betaO: number;
-  hw: Float32Array; // [input][hidden]
-  ow: Float32Array; // [output][hidden]
-  ht: Float32Array;
-  ot: Float32Array;
-}
+type Side = ArrayLike<number>;
+type GBoard = [Side, Side];
 
 let nets: { contact: Net; race: Net; crashed: Net; pContact: Net; pCrashed: Net; pRace: Net } | null = null;
 
 /** Load the converted gnubg weights (contact, race, crashed + the three pruning nets). */
-export function loadNets(buf: ArrayBuffer) {
+export function loadNets(buf: ArrayBuffer, simd = true) {
   let off = 0;
   const read = (): Net => {
     const [nIn, nHid, nOut] = new Int32Array(buf.slice(off, off + 12));
@@ -45,51 +35,12 @@ export function loadNets(buf: ArrayBuffer) {
     off += 4 * (2 + count);
     let p = 2;
     const take = (n: number) => f.subarray(p, (p += n));
-    return { nIn, nHid, nOut, betaH: f[0], betaO: f[1], hw: take(nIn * nHid), ow: take(nHid * nOut), ht: take(nHid), ot: take(nOut) };
+    return { nIn, nHid, betaH: f[0], betaO: f[1], hw: take(nIn * nHid), ow: take(nHid * nOut), ht: take(nHid), ot: take(nOut) };
   };
   nets = { contact: read(), race: read(), crashed: read(), pContact: read(), pCrashed: read(), pRace: read() };
-}
-
-// ---- neural net (lib/neuralnet.c, lib/sigmoid.h) ----------------------------
-
-/** e[k] = exp(k/10) / 10 */
-const E = Array.from({ length: 101 }, (_, k) => Math.exp(k / 10) / 10).concat(Math.exp(10) / 10);
-
-/** gnubg's piecewise-linear approximation of 1 / (1 + e^x). */
-function sigmoid(x: number): number {
-  if (x >= 0) {
-    if (x < 10) {
-      const x1 = 10 * x;
-      const i = Math.trunc(x1);
-      return 1 / (1 + E[i] * (10 - i + x1));
-    }
-    return 1 / 19931.370438230298;
-  }
-  if (x > -10) {
-    const x1 = -10 * x;
-    const i = Math.trunc(x1);
-    return 1 - 1 / (1 + E[i] * (10 - i + x1));
-  }
-  return 19930.370438230298 / 19931.370438230298;
-}
-
-function runNet(net: Net, input: Float64Array): Outputs {
-  const { nHid, nIn, hw, ow, ht, ot, betaH, betaO } = net;
-  const ar = Float64Array.from(ht);
-  for (let i = 0; i < nIn; i++) {
-    const v = input[i];
-    if (v === 0) continue;
-    const base = i * nHid;
-    for (let j = 0; j < nHid; j++) ar[j] += hw[base + j] * v;
-  }
-  for (let j = 0; j < nHid; j++) ar[j] = sigmoid(-betaH * ar[j]);
-  const out = [0, 0, 0, 0, 0] as Outputs;
-  for (let o = 0; o < 5; o++) {
-    let r = ot[o];
-    for (let j = 0; j < nHid; j++) r += ar[j] * ow[o * nHid + j];
-    out[o] = sigmoid(-betaO * r);
-  }
-  return out;
+  setupKernel(Object.values(nets), simd);
+  scored.clear();
+  ready.clear();
 }
 
 // ---- input encoding (eval.c, lib/inputs.c) ----------------------------------
@@ -122,14 +73,16 @@ for (let i = 0; i < 0x1000; i++) {
   escapes1[i] = c;
 }
 
-function escapesMask(b: number[], n: number) {
-  const m = n < 12 ? n : 12;
-  let af = 0;
-  for (let i = 0; i < m; i++) af |= (b[24 + i - n] >= 2 ? 1 : 0) << i;
-  return af;
+/** Bit k set when the side holds point k (two or more checkers there). */
+function madePoints(b: Side) {
+  let m = 0;
+  for (let k = 0; k < 24; k++) if (b[k] >= 2) m |= 1 << k;
+  return m;
 }
-const Escapes = (b: number[], n: number) => escapes0[escapesMask(b, n)];
-const Escapes1 = (b: number[], n: number) => escapes1[escapesMask(b, n)];
+// The made points among the (up to 12) a checker `n` pips from home has in front of it.
+const escapesMask = (made: number, n: number) => (made >>> (24 - n)) & ((1 << (n < 12 ? n : 12)) - 1);
+const Escapes = (made: number, n: number) => (n > 0 ? escapes0[escapesMask(made, n)] : escapes0[0]);
+const Escapes1 = (made: number, n: number) => (n > 0 ? escapes1[escapesMask(made, n)] : escapes1[0]);
 const msb32 = (n: number) => 31 - Math.clz32(n);
 
 // How many ways to hit from a distance of n pips (index n-1); entries index INTER.
@@ -155,10 +108,17 @@ const ROLLS: number[][] = [
   [0, 10, 14, -1], [1, 10, 19, -1], [3, 10, 22, -1], [6, 10, 26, -1], [0, 13, 18, -1], [1, 13, 21, -1],
   [3, 13, 25, -1], [6, 13, 28, -1], [10, 13, 30, -1],
 ];
+const F_ALL = Uint8Array.from(INTER, (x) => x[0]);
+const VIA = Uint8Array.from(INTER.flatMap((x) => x[1]));
+const FACES = Uint8Array.from(INTER, (x) => x[2]);
+const PIPS = Uint8Array.from(INTER, (x) => x[3]);
+const aHit = new Int32Array(39);
+const rollChequers = new Int32Array(21);
+const rollPips = new Int32Array(21);
 const BACKBONE_AC = [11, 11, 11, 11, 11, 11, 11, 6, 5, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 /** CalculateHalfInputs: contact features for `b` against `opp`, written at `a[o..]`. */
-function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
+function halfInputs(b: Side, opp: Side, a: Float32Array, o: number) {
   let i: number, j: number, k: number, n: number;
 
   let nOppBack: number;
@@ -231,24 +191,24 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
   // Pip loss and hitting chances.
   let nBoard = 0;
   for (i = 0; i < 6; i++) if (b[i] >= 2) nBoard++;
-  const aHit = new Int32Array(39);
+  aHit.fill(0);
   for (i = nBoard > 2 ? 23 : 21; i >= 0; i--) {
     if (opp[i] !== 1) continue;
     for (j = 24 - i; j < 25; j++) {
       if (!b[j] || (j < 6 && b[j] === 2)) continue;
       for (const c of COMBINATION[j - 24 + i]) {
-        const [fAll, inter, nFaces] = INTER[c];
+        const v = c * 3;
         let blocked = false;
-        if (fAll) {
-          if (nFaces > 1) for (k = 0; k < 3 && inter[k] > 0; k++) if (opp[i - inter[k]] > 1) blocked = true;
-        } else if (opp[i - inter[0]] > 1 && opp[i - inter[1]] > 1) blocked = true;
+        if (F_ALL[c]) {
+          if (FACES[c] > 1) for (k = 0; k < 3 && VIA[v + k] > 0; k++) if (opp[i - VIA[v + k]] > 1) blocked = true;
+        } else if (opp[i - VIA[v]] > 1 && opp[i - VIA[v + 1]] > 1) blocked = true;
         if (!blocked) aHit[c] |= 1 << j;
       }
     }
   }
 
-  const rollChequers = new Int32Array(21);
-  const rollPips = new Int32Array(21);
+  rollChequers.fill(0);
+  rollPips.fill(0);
   if (!b[24]) {
     for (i = 0; i < 21; i++) {
       n = -1;
@@ -256,8 +216,8 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
         const r = ROLLS[i][j];
         if (r < 0) break;
         if (!aHit[r]) continue;
-        const [, inter, nFaces, nPips] = INTER[r];
-        if (nFaces === 1) {
+        const nPips = PIPS[r];
+        if (FACES[r] === 1) {
           k = msb32(aHit[r]);
           if (n !== k || b[k] > 1) rollChequers[i]++;
           n = k;
@@ -267,8 +227,8 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
           if (!rollChequers[i]) rollChequers[i] = 1;
           k = msb32(aHit[r]);
           if (k - nPips + 1 > rollPips[i]) rollPips[i] = k - nPips + 1;
-          for (let l = 0; l < 3 && inter[l] > 0; l++)
-            if (opp[23 - k + inter[l]] === 1) {
+          for (let l = 0; l < 3 && VIA[r * 3 + l] > 0; l++)
+            if (opp[23 - k + VIA[r * 3 + l]] === 1) {
               rollChequers[i]++;
               break;
             }
@@ -282,13 +242,13 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
         const r = ROLLS[i][j];
         if (r < 0) break;
         if (!aHit[r]) continue;
-        const [, inter, nFaces, nPips] = INTER[r];
-        if (nFaces === 1) {
+        const nPips = PIPS[r];
+        if (FACES[r] === 1) {
           for (k = msb32(aHit[r]); k > 0; k--) {
             if (aHit[r] & (1 << k)) {
               if (n && k !== 24) break;
               if (k !== 24) {
-                const npip = INTER[ROLLS[i][1 - j]][3];
+                const npip = PIPS[ROLLS[i][1 - j]];
                 if (opp[npip - 1] > 1) break;
                 n = 1;
               }
@@ -300,8 +260,8 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
           if (!(aHit[r] & (1 << 24))) continue;
           if (!rollChequers[i]) rollChequers[i] = 1;
           if (25 - nPips > rollPips[i]) rollPips[i] = 25 - nPips;
-          for (k = 0; k < 3 && inter[k] > 0; k++)
-            if (opp[inter[k] + 1] === 1) {
+          for (k = 0; k < 3 && VIA[r * 3 + k] > 0; k++)
+            if (opp[VIA[r * 3 + k] + 1] === 1) {
               rollChequers[i]++;
               break;
             }
@@ -313,8 +273,8 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
       for (j = 0; j < 2; j++) {
         const r = ROLLS[i][j];
         if (!(aHit[r] & (1 << 24))) continue;
-        const [, , nFaces, nPips] = INTER[r];
-        if (nFaces !== 1) continue;
+        const nPips = PIPS[r];
+        if (FACES[r] !== 1) continue;
         rollChequers[i]++;
         if (25 - nPips > rollPips[i]) rollPips[i] = 25 - nPips;
       }
@@ -337,21 +297,23 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
     a[o + I.P2] = n2 / 36;
   }
 
-  a[o + I.BACKESCAPES] = Escapes(b, 23 - nOppBack) / 36;
-  a[o + I.BACKRESCAPES] = Escapes1(b, 23 - nOppBack) / 36;
+  const made = madePoints(b);
+  a[o + I.BACKESCAPES] = Escapes(made, 23 - nOppBack) / 36;
+  a[o + I.BACKRESCAPES] = Escapes1(made, 23 - nOppBack) / 36;
 
-  for (n = 36, i = 15; i < 24 - nOppBack; i++) if ((j = Escapes(b, i)) < n) n = j;
+  for (n = 36, i = 15; i < 24 - nOppBack; i++) if ((j = Escapes(made, i)) < n) n = j;
   a[o + I.ACONTAIN] = (36 - n) / 36;
   a[o + I.ACONTAIN2] = a[o + I.ACONTAIN] * a[o + I.ACONTAIN];
   if (nOppBack < 0) {
     i = 15;
     n = 36;
   }
-  for (; i < 24; i++) if ((j = Escapes(b, i)) < n) n = j;
+  for (; i < 24; i++) if ((j = Escapes(made, i)) < n) n = j;
   a[o + I.CONTAIN] = (36 - n) / 36;
   a[o + I.CONTAIN2] = a[o + I.CONTAIN] * a[o + I.CONTAIN];
 
-  for (n = 0, i = 6; i < 25; i++) if (b[i]) n += (i - 5) * b[i] * Escapes(opp, i);
+  const oppMade = madePoints(opp);
+  for (n = 0, i = 6; i < 25; i++) if (b[i]) n += (i - 5) * b[i] * Escapes(oppMade, i);
   a[o + I.MOBILITY] = n / 3600;
 
   j = 0;
@@ -422,7 +384,7 @@ function halfInputs(b: number[], opp: number[], a: Float64Array, o: number) {
   }
 }
 
-function baseInputs(g: GBoard, a: Float64Array) {
+function baseInputs(g: GBoard, a: Float32Array) {
   for (let s = 0; s < 2; s++) {
     const b = g[s];
     const o = s * 100;
@@ -441,24 +403,36 @@ function baseInputs(g: GBoard, a: Float64Array) {
   }
 }
 
-const menOff = (b: number[]) => 15 - b.reduce((x, y) => x + y, 0);
+function total(b: Side) {
+  let n = 0;
+  for (let i = 0; i < 25; i++) n += b[i];
+  return n;
+}
+const menOff = (b: Side) => 15 - total(b);
 
-function menOffAll(b: number[], a: Float64Array, o: number) {
-  const m = menOff(b);
-  if (m <= 5) [a[o], a[o + 1], a[o + 2]] = [m ? m / 5 : 0, 0, 0];
-  else if (m <= 10) [a[o], a[o + 1], a[o + 2]] = [1, (m - 5) / 5, 0];
-  else [a[o], a[o + 1], a[o + 2]] = [1, 1, (m - 10) / 5];
+function setOff(a: Float32Array, o: number, x: number, y: number, z: number) {
+  a[o] = x;
+  a[o + 1] = y;
+  a[o + 2] = z;
 }
 
-function menOffNonCrashed(b: number[], a: Float64Array, o: number) {
+function menOffAll(b: Side, a: Float32Array, o: number) {
   const m = menOff(b);
-  if (m <= 2) [a[o], a[o + 1], a[o + 2]] = [m ? m / 3 : 0, 0, 0];
-  else if (m <= 5) [a[o], a[o + 1], a[o + 2]] = [1, (m - 3) / 3, 0];
-  else [a[o], a[o + 1], a[o + 2]] = [1, 1, (m - 6) / 3];
+  if (m <= 5) setOff(a, o, m ? m / 5 : 0, 0, 0);
+  else if (m <= 10) setOff(a, o, 1, (m - 5) / 5, 0);
+  else setOff(a, o, 1, 1, (m - 10) / 5);
 }
 
-function contactInputs(g: GBoard, crashed: boolean): Float64Array {
-  const a = new Float64Array(250);
+function menOffNonCrashed(b: Side, a: Float32Array, o: number) {
+  const m = menOff(b);
+  if (m <= 2) setOff(a, o, m ? m / 3 : 0, 0, 0);
+  else if (m <= 5) setOff(a, o, 1, (m - 3) / 3, 0);
+  else setOff(a, o, 1, 1, (m - 6) / 3);
+}
+
+// Every encoder writes all of its net's inputs into the kernel's buffer, ready for runNet.
+function contactInputs(g: GBoard, crashed: boolean) {
+  const a = input;
   baseInputs(g, a);
   // gnubg: "I accidentally switched sides (0 and 1) when I trained the net"
   if (crashed) menOffAll(g[1], a, 200);
@@ -467,11 +441,10 @@ function contactInputs(g: GBoard, crashed: boolean): Float64Array {
   if (crashed) menOffAll(g[0], a, 225);
   else menOffNonCrashed(g[1], a, 225);
   halfInputs(g[0], g[1], a, 225);
-  return a;
 }
 
-function raceInputs(g: GBoard): Float64Array {
-  const a = new Float64Array(HALF_RACE_INPUTS * 2);
+function raceInputs(g: GBoard) {
+  const a = input;
   for (let s = 0; s < 2; s++) {
     const b = g[s];
     const o = s * HALF_RACE_INPUTS;
@@ -489,14 +462,13 @@ function raceInputs(g: GBoard): Float64Array {
     for (let k = 1; k < 4; k++) for (let i = 6 * k; i < 6 * k + 6; i++) if (b[i]) cross += b[i] * k;
     a[o + RI_NCROSS] = cross / 10;
   }
-  return a;
 }
 
 // ---- classification, terminal positions and sanity checks -------------------
 
-export type PosClass = 'over' | 'race' | 'crashed' | 'contact';
+type PosClass = 'over' | 'race' | 'crashed' | 'contact';
 
-export function classify(g: GBoard): PosClass {
+function classify(g: GBoard): PosClass {
   let nOppBack: number;
   let nBack: number;
   for (nOppBack = 24; nOppBack >= 0; --nOppBack) if (g[0][nOppBack]) break;
@@ -505,7 +477,7 @@ export function classify(g: GBoard): PosClass {
   if (nBack + nOppBack <= 22) return 'race';
   const N = 6;
   for (const b of g) {
-    const tot = b.reduce((x, y) => x + y, 0);
+    const tot = total(b);
     if (tot <= N) return 'crashed';
     if (b[0] > 1) {
       if (tot <= N + b[0]) return 'crashed';
@@ -517,11 +489,11 @@ export function classify(g: GBoard): PosClass {
 
 function evalOver(g: GBoard): Outputs {
   const out = [0, 0, 0, 0, 0] as Outputs;
-  const sum = (b: number[]) => b.reduce((x, y) => x + y, 0);
+  const sum = total;
   if (sum(g[0]) === 0) {
     if (sum(g[1]) === CHECKERS) {
       out[3] = 1;
-      out[4] = g[1].slice(18, 25).some((x) => x > 0) ? 1 : 0;
+      out[4] = Array.prototype.some.call(g[1], (x: number, i: number) => i >= 18 && x > 0) ? 1 : 0;
     }
     return out;
   }
@@ -529,7 +501,7 @@ function evalOver(g: GBoard): Outputs {
     out[0] = 1;
     if (sum(g[0]) === CHECKERS) {
       out[1] = 1;
-      out[2] = g[0].slice(18, 25).some((x) => x > 0) ? 1 : 0;
+      out[2] = Array.prototype.some.call(g[0], (x: number, i: number) => i >= 18 && x > 0) ? 1 : 0;
     }
   }
   return out;
@@ -594,8 +566,9 @@ export function evaluate(g: GBoard): Outputs {
   if (!nets) throw new Error('gnubg nets not loaded');
   const pc = classify(g);
   if (pc === 'over') return evalOver(g);
-  const out =
-    pc === 'race' ? runNet(nets.race, raceInputs(g)) : runNet(pc === 'crashed' ? nets.crashed : nets.contact, contactInputs(g, pc === 'crashed'));
+  if (pc === 'race') raceInputs(g);
+  else contactInputs(g, pc === 'crashed');
+  const out = runNet(pc === 'race' ? nets.race : pc === 'crashed' ? nets.crashed : nets.contact);
   sanityCheck(g, out);
   return out;
 }
@@ -603,7 +576,7 @@ export function evaluate(g: GBoard): Outputs {
 // ---- cubeful money equity (Janowski), as in gnubg's 0-ply hint ---------------
 
 /** Cube relative to the side on roll. */
-export type CubeSide = 'centre' | 'mine' | 'theirs';
+type CubeSide = 'centre' | 'mine' | 'theirs';
 
 const utility = (o: Outputs) => o[0] * 2 - 1 + (o[1] - o[3]) + (o[2] - o[4]);
 
@@ -637,7 +610,8 @@ function efficiency(g: GBoard, pc: PosClass, ctxPlies: number): number {
   const k = ctxPlies >= 2 ? 0 : 1;
   if (pc === 'over') return 0;
   if (pc !== 'race') return [0.68, 0.76][k];
-  const pips = g[1].reduce((t, n, i) => t + n * (i + 1), 0);
+  let pips = 0;
+  for (let i = 0; i < 25; i++) pips += g[1][i] * (i + 1);
   return Math.min([0.7, 0.8][k], Math.max(0.6, pips * [0.00125, 0.0025][k] + [0.55, 0.6][k]));
 }
 
@@ -685,23 +659,96 @@ interface Node {
   raw: number[];
 }
 
-/** Cubeless outputs and cubeful equities (one per cube position) for `roller` on roll at `pos`. */
-function cubeful(pos: Position, roller: Player, cubes: CI[], move: CI, ctx: number, plies: number): Node {
-  const g = toGBoard(pos, roller);
+/** One side each, mover first. */
+interface SearchBoard {
+  me: Uint8Array;
+  them: Uint8Array;
+  g: GBoard; // [them, me], gnubg's order for `me` on roll
+}
+const searchBoard = (bytes: Uint8Array): SearchBoard => {
+  const me = bytes.subarray(0, 25);
+  const them = bytes.subarray(25, BOARD);
+  return { me, them, g: [them, me] };
+};
+// The chosen reply at each search depth; the move generator's buffer is overwritten by the next roll.
+const chosen = [0, 1, 2].map(() => searchBoard(new Uint8Array(BOARD)));
+
+/** All 21 rolls, doubles counting once and the rest twice. */
+const ROLL_LIST: [number, number][] = [];
+for (let a = 1; a <= 6; a++) for (let b = 1; b <= a; b++) ROLL_LIST.push([a, b]);
+
+/** Play the best reply to one roll, then evaluate the resulting position one ply shallower. */
+function rollTerm(pos: SearchBoard, k: number, next: CI[], move: CI, ctx: number, plies: number): Term {
+  const [a, b] = ROLL_LIST[k];
+  const after = chosen[plies];
+  bestReply(pos, a, b, move, ctx, after);
+  return cubeful(after, next, { ...move, fMove: flip(move.fMove) }, ctx, plies - 1);
+}
+
+// ---- splitting a 2-ply node's 21 rolls across workers -------------------------
+
+/** One top-level 2-ply search: everything another worker needs to compute any of its rolls. */
+export interface SearchNode {
+  key: string;
+  board: Uint8Array;
+  next: CI[];
+  move: CI;
+  ctx: number;
+}
+export type Term = Pick<Node, 'out' | 'cf'>;
+
+const ready = new Map<string, Term[]>(); // rolls computed elsewhere
+const READY_MAX = 100;
+let wanted: Map<string, SearchNode> | null = null; // set while planning
+
+export function computeRoll(node: SearchNode, k: number): Term {
+  const { out, cf } = rollTerm(searchBoard(node.board), k, node.next, node.move, node.ctx, 2);
+  return { out, cf };
+}
+export const ROLL_COUNT = ROLL_LIST.length;
+
+export function supply(key: string, terms: Term[]) {
+  if (ready.size >= READY_MAX) ready.delete(ready.keys().next().value!);
+  ready.set(key, terms);
+}
+
+/**
+ * Run `search` without doing its 2-ply work: it either finishes (everything needed was already
+ * supplied) or returns the nodes still to compute. Their placeholder values are thrown away.
+ */
+export function plan<T>(search: () => T): { result: T } | { need: SearchNode[] } {
+  wanted = new Map();
+  try {
+    const result = search();
+    return wanted.size ? { need: [...wanted.values()] } : { result };
+  } finally {
+    wanted = null;
+  }
+}
+
+/** Cubeless outputs and cubeful equities (one per cube position) with `pos.me` on roll. */
+function cubeful(pos: SearchBoard, cubes: CI[], move: CI, ctx: number, plies: number): Node {
+  const g = pos.g;
   const pc = classify(g);
   if (pc !== 'over' && plies > 0) {
     const next = makeCubePos(cubes, true);
     const sumO = [0, 0, 0, 0, 0];
     const sumC = new Array(next.length).fill(0);
-    const moveOpp: CI = { ...move, fMove: flip(move.fMove) };
-    for (let a = 1; a <= 6; a++)
-      for (let b = 1; b <= a; b++) {
-        const w = a === b ? 1 : 2;
-        const after = bestMoveInEval(pos, roller, [a, b], move, ctx);
-        const r = cubeful(after, other(roller), next, moveOpp, ctx, plies - 1);
-        for (let i = 0; i < 5; i++) sumO[i] += w * r.out[i];
-        for (let i = 0; i < next.length; i++) sumC[i] += w * r.cf[i];
+    let terms: Term[] | undefined;
+    if (plies === 2 && (wanted || ready.size)) {
+      const key = `${String.fromCharCode(...pos.me, ...pos.them)}${ctx}${JSON.stringify([next, move])}`;
+      terms = ready.get(key);
+      if (!terms && wanted) {
+        wanted.set(key, { key, board: Uint8Array.from([...pos.me, ...pos.them]), next, move, ctx });
+        return { out: [0, 0, 0, 0, 0], cf: cubes.flatMap(() => [0, 0]), raw: cubes.flatMap(() => [0, 0]) };
       }
+    }
+    ROLL_LIST.forEach(([a, b], k) => {
+      const w = a === b ? 1 : 2;
+      const r = terms ? terms[k] : rollTerm(pos, k, next, move, ctx, plies);
+      for (let i = 0; i < 5; i++) sumO[i] += w * r.out[i];
+      for (let i = 0; i < next.length; i++) sumC[i] += w * r.cf[i];
+    });
     const out: Outputs = [1 - sumO[0] / 36, sumO[3] / 36, sumO[4] / 36, sumO[1] / 36, sumO[2] / 36];
     const raw = sumC.map((x) => -x / 36);
     return { out, cf: getECF3(raw, makeCubePos(cubes, false)), raw };
@@ -720,38 +767,83 @@ interface Scored {
   out: Outputs; // mover's cubeless outputs
 }
 
-/** ScoreMove: evaluate the position after `play` with the opponent on roll, then invert. */
-function scoreMove(play: Play, mover: Player, ci: CI, ctx: number, plies: number): Scored {
+/** ScoreMove: evaluate `after` (opponent on roll, as `after.me`), then invert. */
+function scoreBoard(after: SearchBoard, ci: CI, ctx: number, plies: number): Omit<Scored, 'play'> {
   const ciOpp: CI = { ...ci, fMove: flip(ci.fMove) };
-  const r = cubeful(play.result, other(mover), [ciOpp], ciOpp, ctx, plies);
+  const r = cubeful(after, [ciOpp], ciOpp, ctx, plies);
   const out: Outputs = [1 - r.out[0], r.out[3], r.out[4], r.out[1], r.out[2]];
-  return { play, score: -r.cf[0], score2: utility(out), out };
+  return { score: -r.cf[0], score2: utility(out), out };
 }
 
-const better = (a: Scored, b: Scored) => a.score > b.score || (a.score === b.score && a.score2 > b.score2);
-const bestOf = (xs: Scored[]) => xs.reduce((best, x) => (better(x, best) ? x : best));
+const scored = new Map<string, Omit<Scored, 'play'>>();
+const SCORED_MAX = 4000; // a few dozen turns
+
+function scoreMove(play: Play, mover: Player, ci: CI, ctx: number, plies: number): Scored {
+  const [them, me] = toGBoard(play.result, other(mover)); // the opponent is on roll after the play
+  const bytes = new Uint8Array(BOARD);
+  bytes.set(me);
+  bytes.set(them, 25);
+  // One turn asks about the same moves several times (hint, your rating, the ranked list), so keep their scores.
+  const key = `${String.fromCharCode(...bytes)}${ci.nCube},${ci.owner},${ci.fMove},${ctx},${plies}`;
+  let s = scored.get(key);
+  if (!s) {
+    s = scoreBoard(searchBoard(bytes), ci, ctx, plies);
+    if (wanted?.size) return { play, ...s }; // may hold placeholders: don't remember it
+    if (scored.size >= SCORED_MAX) scored.delete(scored.keys().next().value!);
+    scored.set(key, s);
+  }
+  return { play, ...s };
+}
+
+const better = (a: Omit<Scored, 'play'>, b: Omit<Scored, 'play'>) => a.score > b.score || (a.score === b.score && a.score2 > b.score2);
+
+// The roller's candidate positions for the current roll, seen from the opponent (who is then on roll).
+let candidates: SearchBoard[] = [];
+let candidateBytes = new Uint8Array(0);
+const scores: number[] = [];
+const keep: number[] = [];
 
 /** The roller's move inside the search: pruning nets shortlist, then 0-ply picks (FindBestMoveInEval). */
-function bestMoveInEval(pos: Position, roller: Player, dice: [number, number], ci: CI, ctx: number): Position {
-  const plays = uniquePlays(legalPlays(pos, roller, dice));
-  if (plays[0].moves.length === 0) return pos;
-  if (plays.length === 1) return plays[0].result;
-  const prune = 5 + Math.floor(Math.log2(plays.length));
-  const full = (list: Play[]) => bestOf(list.map((pl) => scoreMove(pl, roller, ci, ctx, 0))).play.result;
-  if (plays.length <= prune) return full(plays);
+function bestReply(pos: SearchBoard, a: number, b: number, ci: CI, ctx: number, into: SearchBoard) {
+  const n = generate(pos.me, pos.them, a, b);
+  if (n * BOARD > candidateBytes.length) {
+    candidateBytes = new Uint8Array(2 * n * BOARD);
+    candidates = Array.from({ length: 2 * n }, (_, i) => searchBoard(candidateBytes.subarray(i * BOARD, (i + 1) * BOARD)));
+  }
+  // Swap sides while copying: the opponent is on roll in every candidate.
+  for (let i = 0, o = 0; i < n; i++, o += BOARD)
+    for (let k = 0; k < 25; k++) {
+      candidateBytes[o + k] = results[o + 25 + k];
+      candidateBytes[o + 25 + k] = results[o + k];
+    }
+  const take = (i: number) => {
+    into.me.set(candidates[i].me);
+    into.them.set(candidates[i].them);
+  };
+  if (n === 1) return take(0); // includes "no legal move": the unchanged board
+  const prune = 5 + Math.floor(Math.log2(n));
+  const full = (list: number[] | null) => {
+    let bestI = -1;
+    let bestS: Omit<Scored, 'play'> | null = null;
+    for (let k = 0; k < (list ? list.length : n); k++) {
+      const i = list ? list[k] : k;
+      const s = scoreBoard(candidates[i], ci, ctx, 0);
+      if (!bestS || better(s, bestS)) [bestI, bestS] = [i, s];
+    }
+    take(bestI);
+  };
+  if (n <= prune) return full(null);
 
-  const scores: number[] = [];
-  const keep: number[] = [];
+  keep.length = 0;
   let cls: PosClass | null = null;
-  for (let i = 0; i < plays.length; i++) {
-    const g = toGBoard(plays[i].result, other(roller));
+  for (let i = 0; i < n; i++) {
+    const g = candidates[i].g;
     const pc = classify(g);
-    if (i === 0 ? pc === 'over' : pc !== cls) return full(plays);
+    if (i === 0 ? pc === 'over' : pc !== cls) return full(null);
     cls = pc;
     const net = pc === 'race' ? nets!.pRace : pc === 'crashed' ? nets!.pCrashed : nets!.pContact;
-    const input = new Float64Array(200);
     baseInputs(g, input);
-    const out = runNet(net, input);
+    const out = runNet(net);
     sanityCheck(g, out);
     scores[i] = utility(out); // opponent's equity: lower is better for the roller
     // Keep the `prune` lowest scores; keep[0] holds the worst of those (gnubg's bmovesi).
@@ -766,13 +858,18 @@ function bestMoveInEval(pos: Position, roller: Player, dice: [number, number], c
       keep[m] = i;
     }
   }
-  return full(keep.map((i) => plays[i]));
+  full(keep);
 }
 
 // ---- bridge to the app's board model ----------------------------------------
 
-export function toGBoard(pos: Position, onRoll: Player): GBoard {
-  const side = (p: Player) => [...Array.from({ length: 24 }, (_, i) => own(pos, p, i + 1)), pos.bar[p]];
+export function toGBoard(pos: Position, onRoll: Player): [number[], number[]] {
+  const side = (p: Player) => {
+    const out = new Array<number>(25);
+    for (let i = 0; i < 24; i++) out[i] = own(pos, p, i + 1);
+    out[24] = pos.bar[p];
+    return out;
+  };
   return [side(other(onRoll)), side(onRoll)];
 }
 
@@ -837,7 +934,11 @@ export interface CubeDecision {
  */
 export function cubeDecision(pos: Position, player: Player, cubeOwner: Player | null, plies: 0 | 2 = 2): CubeDecision {
   const ci: CI = { nCube: 1, owner: cubeOwner === null ? -1 : cubeOwner === player ? 0 : 1, fMove: 0 };
-  const r = cubeful(pos, player, [ci], ci, plies, plies);
+  const bytes = new Uint8Array(BOARD);
+  const [them, me] = toGBoard(pos, player);
+  bytes.set(me);
+  bytes.set(them, 25);
+  const r = cubeful(searchBoard(bytes), [ci], ci, plies, plies);
   const nd = r.raw[0];
   const dt = 2 * r.raw[1];
   const proper: CubeAction = nd > 1 && dt > 1 ? 'too good' : dt >= nd && 1 >= nd ? (dt >= 1 ? 'double, pass' : 'double, take') : 'no double';

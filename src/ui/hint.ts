@@ -5,25 +5,27 @@ import type { Probs } from '../resign';
 import type { RollEntry } from '../dice-stats';
 // Hashed file name, so a stale CDN or browser copy of older weights can never be loaded.
 import netsUrl from '../engine/gnubg-nets.bin?url';
+import { createPool, EngineWorker } from '../engine/pool';
 
-let worker: Worker | null = null;
+let pool: ReturnType<typeof createPool> | null = null;
 let ready: Promise<boolean> | null = null;
-let seq = 0;
-const pending = new Map<number, (result: unknown) => void>();
 
-/** Start the hint worker and hand it GNU Backgammon's weights (cached offline by the service worker). */
+/** How many engine workers to run: the 2-ply search is split between them. Leave a core for the page. */
+const workerCount = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+
+/** Start the hint workers and hand them GNU Backgammon's weights (cached offline by the service worker). */
 function init(): Promise<boolean> {
   ready ??= (async () => {
     try {
       const r = await fetch(netsUrl);
       if (!r.ok) throw new Error(String(r.status));
       const buf = await r.arrayBuffer();
-      worker = new Worker(new URL('../engine/hint.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = (e) => {
-        pending.get(e.data.id)?.(e.data.result ?? null);
-        pending.delete(e.data.id);
-      };
-      worker.postMessage({ nets: buf }, [buf]);
+      const workers = Array.from({ length: workerCount() }, () => {
+        const w = new Worker(new URL('../engine/hint.worker.ts', import.meta.url), { type: 'module' });
+        w.postMessage({ nets: buf }); // each gets its own copy
+        return w;
+      });
+      pool = createPool(workers as unknown as EngineWorker[]);
       return true;
     } catch {
       ready = null; // try again next time (e.g. first launch while offline)
@@ -35,11 +37,7 @@ function init(): Promise<boolean> {
 
 async function ask<T>(msg: object): Promise<T | null> {
   if (!(await init())) return null;
-  const id = ++seq;
-  return new Promise((res) => {
-    pending.set(id, res as (r: unknown) => void);
-    worker!.postMessage({ id, ...msg });
-  });
+  return pool!<T>(msg);
 }
 
 /** GNU Backgammon's 2-ply best play, computed in the background. null if the engine isn't available. */
